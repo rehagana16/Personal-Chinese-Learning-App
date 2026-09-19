@@ -1701,12 +1701,33 @@ Expected: JSON beginning `{"atoms":[{"atom":{"id":"final:iang"`
 
 Stop the API before continuing.
 
-- [ ] **Step 3: Write the Dockerfile**
+- [ ] **Step 3: Create `.dockerignore` at the repository root**
+
+The build context is the repo root, and pnpm's `node_modules` are symlinks into a
+host-absolute store. Copying them into the image shadows the correct Linux install
+and breaks `prisma generate`, so they must be excluded.
+
+```
+**/node_modules
+.git
+.env
+audio
+coverage
+dist
+*.log
+```
+
+- [ ] **Step 4: Write the Dockerfile**
 
 `docker/api.Dockerfile`:
 
 ```dockerfile
 FROM node:22-alpine
+
+# Prisma's schema engine needs OpenSSL, and probes for it by running the openssl
+# CLI. node:22-alpine ships neither the CLI nor the 1.1 compat libs, so without
+# this Prisma guesses openssl-1.1.x and the engine fails to load at startup.
+RUN apk add --no-cache openssl
 
 RUN corepack enable
 
@@ -1728,7 +1749,7 @@ EXPOSE 3000
 CMD ["sh", "-c", "pnpm --filter @app/api migrate && pnpm --filter @app/api start"]
 ```
 
-- [ ] **Step 4: Add the API service to compose**
+- [ ] **Step 5: Add the API service to compose**
 
 Add to `docker/compose.yml` under `services`, after the `db` service:
 
@@ -1748,7 +1769,7 @@ Add to `docker/compose.yml` under `services`, after the `db` service:
         condition: service_healthy
 ```
 
-- [ ] **Step 5: Verify the full stack comes up**
+- [ ] **Step 6: Verify the full stack comes up**
 
 Run: `docker compose -f docker/compose.yml up -d --build`
 Expected: both `db` and `api` reach running state.
@@ -1762,7 +1783,7 @@ Expected: `Loaded 11 atoms and 7 edges.`
 Run: `curl -s "localhost:3000/atoms/character:ming"`
 Expected: JSON with `"unlocked":false` and two entries in `parts`.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/server.ts docker
