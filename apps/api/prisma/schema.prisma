@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  createdAt    DateTime      @default(now())
+  reviewStates ReviewState[]
+}
+
+/// Atom ids are deterministic strings such as "component:ri" or "syllable:xiang3",
+/// so the seeder can re-run without creating duplicates.
+model Atom {
+  id       String  @id
+  kind     String
+  track    String
+  form     String
+  label    String
+  meaning  String?
+  pinyin   String?
+  mnemonic String?
+
+  parentEdges  Composition[] @relation("parent")
+  childEdges   Composition[] @relation("child")
+  reviewStates ReviewState[]
+
+  @@index([kind])
+  @@index([track])
+}
+
+model Composition {
+  id             String   @id @default(cuid())
+  parentId       String
+  childId        String
+  slotIndex      Int
+  layout         String
+  requiredSkills String[]
+
+  parent Atom @relation("parent", fields: [parentId], references: [id], onDelete: Cascade)
+  child  Atom @relation("child", fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, slotIndex])
+  @@index([childId])
+}
+
+/// One row per (user, atom, skill). FSRS fields are written by Plan 2; this plan
+/// only reads verifiedSuccesses and intervalDays to evaluate the mastery bar.
+model ReviewState {
+  id                String    @id @default(cuid())
+  userId            String
+  atomId            String
+  skill             String
+  stability         Float     @default(0)
+  difficulty        Float     @default(0)
+  intervalDays      Float     @default(0)
+  dueAt             DateTime?
+  reps              Int       @default(0)
+  verifiedSuccesses Int       @default(0)
+  lapses            Int       @default(0)
+  updatedAt         DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  atom Atom @relation(fields: [atomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, atomId, skill])
+  @@index([userId, dueAt])
+}
