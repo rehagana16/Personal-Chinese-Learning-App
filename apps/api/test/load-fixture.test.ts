@@ -24,4 +24,21 @@ describe('loadFixture', () => {
 
     expect(await testDb.user.count()).toBe(1);
   });
+
+  it('leaves row contents intact on a re-run, not just row counts', async () => {
+    await loadFixture(testDb);
+    await loadFixture(testDb);
+
+    const component = await testDb.atom.findUnique({ where: { id: 'component:ri' } });
+    expect(component).toMatchObject({ form: '日', kind: 'component', track: 'hanzi' });
+
+    const edge = await testDb.composition.findUnique({
+      where: { parentId_slotIndex: { parentId: 'character:ming', slotIndex: 0 } },
+    });
+    expect(edge).toMatchObject({
+      childId: 'component:ri',
+      layout: 'left-right',
+      requiredSkills: ['recognize', 'write'],
+    });
+  });
 });
