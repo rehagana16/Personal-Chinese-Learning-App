@@ -104,8 +104,8 @@ audio/
 - [ ] **Step 5: Create `.env.example`**
 
 ```
-DATABASE_URL=postgresql://app:app@localhost:5432/chinese
-TEST_DATABASE_URL=postgresql://app:app@localhost:5432/chinese_test
+DATABASE_URL=postgresql://app:app@localhost:5434/chinese
+TEST_DATABASE_URL=postgresql://app:app@localhost:5434/chinese_test
 PORT=3000
 ```
 
@@ -798,7 +798,7 @@ services:
       POSTGRES_PASSWORD: app
       POSTGRES_DB: chinese
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./initdb:/docker-entrypoint-initdb.d:ro
@@ -987,7 +987,7 @@ Expected: creates `apps/api/prisma/migrations/<timestamp>_init/migration.sql` an
 
 - [ ] **Step 4: Apply the migration to the test database and verify**
 
-Run: `DATABASE_URL="postgresql://app:app@localhost:5432/chinese_test" pnpm --filter @app/api exec prisma migrate deploy`
+Run: `DATABASE_URL="postgresql://app:app@localhost:5434/chinese_test" pnpm --filter @app/api exec prisma migrate deploy`
 Expected: `All migrations have been successfully applied.`
 
 Run: `docker compose -f docker/compose.yml exec db psql -U app -d chinese -c "\dt"`
