@@ -1,5 +1,9 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# esbuild (a vitest dependency) fetches its prebuilt platform binary in a
+# postinstall script. pnpm 10+ blocks dependency build scripts unless they are
+# listed here, and fails the install if any were skipped.
 allowBuilds:
-  esbuild: set this to true or false
+  esbuild: true
