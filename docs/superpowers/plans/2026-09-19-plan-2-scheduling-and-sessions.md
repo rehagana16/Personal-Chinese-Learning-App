@@ -1,0 +1,3646 @@
+# Plan 2: Scheduling and Sessions - Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Turn the atom graph into something studiable: FSRS scheduling, a session queue that cannot outrun the learner, server-authoritative grading, and unlock events emitted as reps are committed.
+
+**Architecture:** Three new pure units and one new API surface. `packages/scheduler` wraps `ts-fsrs` and owns nothing but card state transitions. `packages/domain` gains the queue builder (which items, in which order) and the graders (is this answer right), both pure. `apps/api` gains `Session` and `Rep` tables, a rep-commit service that grades, reschedules and recomputes unlocks inside one transaction, and the endpoints that drive a session.
+
+**Tech Stack:** Unchanged from Plan 1 (pnpm workspaces, TypeScript 5.9 ESM strict, zod, Vitest, Fastify 5, Prisma 5.22, Postgres 16, Docker Compose), plus `ts-fsrs` ^5.4.2.
+
+**Source spec:** `docs/superpowers/specs/2026-09-18-chinese-atom-graph-design.md`
+
+**Builds on:** Plan 1, merged to master. 38 tests passing. Pieces this plan uses directly:
+- `packages/contracts`: `atomSchema`, `compositionSchema`, `skillSchema` (`recognize|write|assemble|hear|say`), `atomKindSchema`, `trackSchema`, `layoutSchema`.
+- `packages/domain`: `buildGraph`, `isUnlocked`, `dependentsOf`, `computeNewlyUnlocked`, `meetsMasteryBar`, `MASTERY_MIN_SUCCESSES = 2`, `MASTERY_MIN_INTERVAL_DAYS = 1`.
+- `apps/api`: `createPrismaClient`, type `Db`, `loadGraph`, `loadMasteryLookup`, `buildApp({db, userId})`, `registerGraphRoutes`, the 11-atom/7-edge fixture, `DEFAULT_USER_ID = 'user:default'`, and `test/db-helper.ts` exporting `testDb` (which refuses to run unless `TEST_DATABASE_URL` names a `_test` database).
+
+---
+
+## Decisions this plan locks in
+
+These were open in the spec. They are settled here so no task has to improvise.
+
+**1. The client never reports correctness.** A submitted answer is a payload; the server grades it. The FSRS rating is derived: incorrect gives `again`, correct gives `good`, and an optional client `effort` hint of `hard` or `easy` upgrades a correct answer. A client cannot claim it was right.
+
+**2. Reps are rows, not JSON.** At session start the queue is written as `Rep` rows with a `position` and `status: 'pending'`. Resumability and ordering fall out of the schema, and a crash loses at most the rep in flight.
+
+**3. Only three skills are scheduled in this plan:** `recognize`, `write`, `assemble`.
+- `hear` and `say` need audio that the Plan 3 seeder produces. Scheduling them now would mean grading a listening drill with no sound, so the queue builder filters them out. `gradeAnswer` still handles speech because its `self_reported` provenance is the rail preventing tone-deaf ASR from unlocking anything.
+- Consequence: the pinyin track does not progress in this plan (its edges gate on `hear`). The hanzi track progresses fully.
+- `write` is graded here by recalling and typing the glyph. Plan 4 adds stroke-level grading for the same skill; it does not change the mastery semantics.
+
+**4. Day boundaries come from `APP_TIMEZONE`,** defaulting to `UTC`. Each answered rep stores a `dayKey` (`YYYY-MM-DD` in that zone) so streak and daily-goal queries never re-derive time zones at read time.
+
+**5. Unlock detection needs no `unlocked` column.** The commit service computes the mastery lookup before and after the update and diffs only the affected atom's dependents.
+
+---
+
+## File Structure
+
+| Path | Responsibility |
+| --- | --- |
+| `packages/contracts/src/session.ts` | zod schemas for answers, rep views, session views, submit payloads |
+| `packages/scheduler/src/state.ts` | `SchedulerState` and its conversion to and from a `ts-fsrs` `Card` |
+| `packages/scheduler/src/schedule.ts` | `emptySchedulerState`, `applyRating` - the only code that knows FSRS exists |
+| `packages/domain/src/rating.ts` | `deriveRating` - correctness plus effort to a rating, no FSRS types |
+| `packages/domain/src/queue.ts` | `newAtomBudget` (backlog throttle), `buildQueue`, `interleave` |
+| `packages/domain/src/grading.ts` | `gradeAnswer` - one branch per answer shape, pure |
+| `packages/domain/src/drill.ts` | `drillFor(kind, skill)` - which drill a rep uses |
+| `apps/api/prisma/schema.prisma` | adds `Session`, `Rep`; three columns on `ReviewState` |
+| `apps/api/src/scheduler/review-state-repo.ts` | `ReviewState` rows to and from `SchedulerState` |
+| `apps/api/src/graph/frontier-repo.ts` | unlocked but unstudied `(atom, skill)` pairs |
+| `apps/api/src/session/session-service.ts` | create, resume and complete a session; persist the queue |
+| `apps/api/src/session/rep-service.ts` | grade, reschedule, recompute unlocks in one transaction |
+| `apps/api/src/session/prompt-builder.ts` | build the renderable prompt for a rep (choices, slots) |
+| `apps/api/src/session/routes.ts` | the session endpoints |
+| `apps/api/src/stats/stats-service.ts` | `dayKeyFor`, daily progress, streak |
+| `apps/api/src/stats/routes.ts` | `GET /stats` |
+
+---
+
+### Task 1: Session and answer contracts
+
+**Files:**
+- Create: `packages/contracts/src/session.ts`
+- Modify: `packages/contracts/src/index.ts`
+- Test: `packages/contracts/test/session.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`packages/contracts/test/session.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { answerSchema, submitRepSchema } from '../src/index.js';
+
+describe('answerSchema', () => {
+  it('accepts a choice answer', () => {
+    expect(answerSchema.parse({ kind: 'choice', choiceId: 'component:ri' })).toEqual({
+      kind: 'choice',
+      choiceId: 'component:ri',
+    });
+  });
+
+  it('accepts a text answer', () => {
+    expect(answerSchema.parse({ kind: 'text', text: '日' })).toEqual({ kind: 'text', text: '日' });
+  });
+
+  it('accepts an assembly answer with ordered slots', () => {
+    const parsed = answerSchema.parse({
+      kind: 'assembly',
+      slots: [
+        { slotIndex: 0, atomId: 'component:ri' },
+        { slotIndex: 1, atomId: 'component:yue' },
+      ],
+    });
+
+    expect(parsed.kind).toBe('assembly');
+  });
+
+  it('accepts a speech answer', () => {
+    expect(answerSchema.parse({ kind: 'speech', transcript: 'ming' })).toMatchObject({
+      kind: 'speech',
+    });
+  });
+
+  it('rejects an unknown answer kind', () => {
+    expect(() => answerSchema.parse({ kind: 'telepathy' })).toThrow();
+  });
+
+  it('rejects an empty text answer, which would otherwise grade as a wrong guess', () => {
+    expect(() => answerSchema.parse({ kind: 'text', text: '' })).toThrow();
+  });
+
+  it('rejects an assembly answer with no slots', () => {
+    expect(() => answerSchema.parse({ kind: 'assembly', slots: [] })).toThrow();
+  });
+});
+
+describe('submitRepSchema', () => {
+  it('accepts an optional effort hint', () => {
+    expect(submitRepSchema.parse({ answer: { kind: 'text', text: '日' }, effort: 'hard' })).toEqual({
+      answer: { kind: 'text', text: '日' },
+      effort: 'hard',
+    });
+  });
+
+  it('rejects an unknown effort value', () => {
+    expect(() =>
+      submitRepSchema.parse({ answer: { kind: 'text', text: '日' }, effort: 'trivial' }),
+    ).toThrow();
+  });
+
+  it('strips a client-supplied correctness claim', () => {
+    const parsed = submitRepSchema.parse({
+      answer: { kind: 'text', text: '日' },
+      correct: true,
+    }) as Record<string, unknown>;
+
+    expect(parsed.correct).toBeUndefined();
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `pnpm --filter @app/contracts test`
+Expected: FAIL - `answerSchema` is not exported.
+
+- [ ] **Step 3: Write the implementation**
+
+`packages/contracts/src/session.ts`:
+
+```ts
+import { z } from 'zod';
+import { atomSchema, layoutSchema, skillSchema } from './atom.js';
+
+/** Which drill a rep presents. Stroke-level writing arrives in a later plan. */
+export const drillSchema = z.enum(['recognize-choice', 'recall-text', 'assemble', 'say-speech']);
+export type Drill = z.infer<typeof drillSchema>;
+
+export const ratingSchema = z.enum(['again', 'hard', 'good', 'easy']);
+export type Rating = z.infer<typeof ratingSchema>;
+
+export const effortSchema = z.enum(['hard', 'easy']);
+export type Effort = z.infer<typeof effortSchema>;
+
+export const provenanceSchema = z.enum(['verified', 'self_reported']);
+export type Provenance = z.infer<typeof provenanceSchema>;
+
+export const answerSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('choice'), choiceId: z.string().min(1) }),
+  z.object({ kind: z.literal('text'), text: z.string().min(1).max(64) }),
+  z.object({
+    kind: z.literal('assembly'),
+    slots: z
+      .array(z.object({ slotIndex: z.number().int().min(0), atomId: z.string().min(1) }))
+      .min(1),
+  }),
+  z.object({ kind: z.literal('speech'), transcript: z.string().min(1).max(200) }),
+]);
+export type Answer = z.infer<typeof answerSchema>;
+
+export const submitRepSchema = z.object({
+  answer: answerSchema,
+  effort: effortSchema.optional(),
+});
+export type SubmitRep = z.infer<typeof submitRepSchema>;
+
+/** One option presented by a recognize drill. */
+export const choiceSchema = z.object({ id: z.string().min(1), label: z.string().min(1) });
+
+/** One empty position an assemble drill must fill. */
+export const slotSchema = z.object({
+  slotIndex: z.number().int().min(0),
+  layout: layoutSchema,
+});
+
+export const repViewSchema = z.object({
+  id: z.string().min(1),
+  position: z.number().int().min(0),
+  atom: atomSchema,
+  skill: skillSchema,
+  drill: drillSchema,
+  isNew: z.boolean(),
+  choices: z.array(choiceSchema),
+  slots: z.array(slotSchema),
+  candidates: z.array(atomSchema),
+});
+export type RepView = z.infer<typeof repViewSchema>;
+
+export const sessionViewSchema = z.object({
+  id: z.string().min(1),
+  goalReps: z.number().int().min(1),
+  completedAt: z.string().nullable(),
+  reps: z.array(repViewSchema),
+});
+export type SessionView = z.infer<typeof sessionViewSchema>;
+
+export const repResultSchema = z.object({
+  correct: z.boolean(),
+  rating: ratingSchema,
+  provenance: provenanceSchema,
+  expected: z.string(),
+  newlyUnlocked: z.array(atomSchema),
+});
+export type RepResult = z.infer<typeof repResultSchema>;
+
+export const statsSchema = z.object({
+  dayKey: z.string().min(1),
+  repsToday: z.number().int().min(0),
+  goalReps: z.number().int().min(1),
+  goalMet: z.boolean(),
+  streakDays: z.number().int().min(0),
+  overdueCount: z.number().int().min(0),
+  newBudget: z.number().int().min(0),
+});
+export type Stats = z.infer<typeof statsSchema>;
+```
+
+Modify `packages/contracts/src/index.ts` to:
+
+```ts
+export * from './atom.js';
+export * from './api.js';
+export * from './session.js';
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `pnpm --filter @app/contracts test`
+Expected: PASS, 15 tests (5 from Plan 1 plus 10 here).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add packages/contracts
+git commit -m "feat(contracts): add session, answer and rep schemas"
+```
+
+---
+
+### Task 2: Scheduler package - card state round-trip
+
+**Files:**
+- Create: `packages/scheduler/package.json`
+- Create: `packages/scheduler/tsconfig.json`
+- Create: `packages/scheduler/src/state.ts`
+- Create: `packages/scheduler/src/index.ts`
+- Test: `packages/scheduler/test/state.test.ts`
+
+- [ ] **Step 1: Create the package manifest**
+
+`packages/scheduler/package.json`:
+
+```json
+{
+  "name": "@app/scheduler",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@app/contracts": "workspace:*",
+    "ts-fsrs": "^5.4.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
+```
+
+`packages/scheduler/tsconfig.json`:
+
+```json
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "test"]
+}
+```
+
+Run: `pnpm install`
+Expected: installs `ts-fsrs`. If it stops with `ERR_PNPM_IGNORED_BUILDS`, run `pnpm approve-builds --all` (the `--yes` flag needs a TTY that agent sessions lack) and report which packages were approved.
+
+- [ ] **Step 2: Write the failing test**
+
+`packages/scheduler/test/state.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { createEmptyCard } from 'ts-fsrs';
+import { cardToState, stateToCard } from '../src/index.js';
+
+const NOW = new Date('2026-09-19T10:00:00.000Z');
+
+describe('cardToState', () => {
+  it('projects a fresh card onto the persisted shape', () => {
+    const state = cardToState(createEmptyCard(NOW));
+
+    expect(state).toMatchObject({
+      stability: 0,
+      difficulty: 0,
+      intervalDays: 0,
+      reps: 0,
+      lapses: 0,
+      fsrsState: 0,
+      learningSteps: 0,
+      lastReviewAt: null,
+    });
+    expect(state.dueAt).toEqual(NOW);
+  });
+});
+
+describe('stateToCard', () => {
+  it('round-trips without losing any field FSRS needs', () => {
+    const original = createEmptyCard(NOW);
+    const restored = stateToCard(cardToState(original));
+
+    expect(restored.due).toEqual(original.due);
+    expect(restored.stability).toBe(original.stability);
+    expect(restored.difficulty).toBe(original.difficulty);
+    expect(restored.scheduled_days).toBe(original.scheduled_days);
+    expect(restored.learning_steps).toBe(original.learning_steps);
+    expect(restored.reps).toBe(original.reps);
+    expect(restored.lapses).toBe(original.lapses);
+    expect(restored.state).toBe(original.state);
+    expect(restored.last_review).toBeUndefined();
+  });
+
+  it('round-trips a reviewed card, preserving last_review', () => {
+    const reviewed = {
+      ...createEmptyCard(NOW),
+      stability: 4.5,
+      difficulty: 6.1,
+      scheduled_days: 3,
+      learning_steps: 2,
+      reps: 5,
+      lapses: 1,
+      last_review: new Date('2026-09-16T10:00:00.000Z'),
+    };
+
+    const restored = stateToCard(cardToState(reviewed));
+
+    expect(restored.stability).toBe(4.5);
+    expect(restored.difficulty).toBe(6.1);
+    expect(restored.scheduled_days).toBe(3);
+    expect(restored.learning_steps).toBe(2);
+    expect(restored.last_review).toEqual(new Date('2026-09-16T10:00:00.000Z'));
+  });
+});
+```
+
+- [ ] **Step 3: Run the test to verify it fails**
+
+Run: `pnpm --filter @app/scheduler test`
+Expected: FAIL - `cardToState` is not exported.
+
+- [ ] **Step 4: Write the implementation**
+
+`packages/scheduler/src/state.ts`:
+
+```ts
+import { createEmptyCard, type Card, type State } from 'ts-fsrs';
+
+/**
+ * The persisted projection of an FSRS card. Every field FSRS needs to continue
+ * scheduling must be here, or a reload would silently reset the card's history.
+ * `intervalDays` mirrors the card's `scheduled_days`, and is the field the
+ * mastery bar in @app/domain reads: a card still in sub-day learning steps has
+ * an interval of 0 and therefore cannot count as mastered.
+ */
+export interface SchedulerState {
+  stability: number;
+  difficulty: number;
+  intervalDays: number;
+  dueAt: Date;
+  reps: number;
+  lapses: number;
+  fsrsState: number;
+  learningSteps: number;
+  lastReviewAt: Date | null;
+}
+
+export function cardToState(card: Card): SchedulerState {
+  return {
+    stability: card.stability,
+    difficulty: card.difficulty,
+    intervalDays: card.scheduled_days,
+    dueAt: card.due,
+    reps: card.reps,
+    lapses: card.lapses,
+    fsrsState: card.state,
+    learningSteps: card.learning_steps,
+    lastReviewAt: card.last_review ?? null,
+  };
+}
+
+export function stateToCard(state: SchedulerState): Card {
+  const base = createEmptyCard(state.dueAt);
+
+  return {
+    ...base,
+    due: state.dueAt,
+    stability: state.stability,
+    difficulty: state.difficulty,
+    scheduled_days: state.intervalDays,
+    learning_steps: state.learningSteps,
+    reps: state.reps,
+    lapses: state.lapses,
+    state: state.fsrsState as State,
+    ...(state.lastReviewAt === null ? {} : { last_review: state.lastReviewAt }),
+  };
+}
+```
+
+`packages/scheduler/src/index.ts`:
+
+```ts
+export * from './state.js';
+```
+
+- [ ] **Step 5: Run the test to verify it passes**
+
+Run: `pnpm --filter @app/scheduler test`
+Expected: PASS, 3 tests.
+
+Note: `ts-fsrs` marks `elapsed_days` deprecated for removal in 6.0, so it is deliberately not persisted; `stateToCard` inherits whatever the empty card provides. If a test fails because `elapsed_days` turns out to be load-bearing in this version, report it rather than adding the column.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add packages/scheduler pnpm-lock.yaml pnpm-workspace.yaml
+git commit -m "feat(scheduler): add the persisted projection of an FSRS card"
+```
+
+---
+
+### Task 3: Scheduler package - applying a rating
+
+**Files:**
+- Create: `packages/scheduler/src/schedule.ts`
+- Modify: `packages/scheduler/src/index.ts`
+- Test: `packages/scheduler/test/schedule.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`packages/scheduler/test/schedule.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { applyRating, emptySchedulerState } from '../src/index.js';
+
+const NOW = new Date('2026-09-19T10:00:00.000Z');
+const LATER = new Date('2026-09-20T10:00:00.000Z');
+
+describe('emptySchedulerState', () => {
+  it('starts due immediately so a new atom is studiable at once', () => {
+    const state = emptySchedulerState(NOW);
+
+    expect(state.dueAt).toEqual(NOW);
+    expect(state.reps).toBe(0);
+    expect(state.intervalDays).toBe(0);
+  });
+});
+
+describe('applyRating', () => {
+  it('counts a rep and moves the due date forward on a good answer', () => {
+    const after = applyRating(emptySchedulerState(NOW), 'good', NOW);
+
+    expect(after.reps).toBe(1);
+    expect(after.dueAt.getTime()).toBeGreaterThan(NOW.getTime());
+    expect(after.lastReviewAt).toEqual(NOW);
+  });
+
+  it('gives a later due date for easy than for hard on the same card', () => {
+    const base = applyRating(emptySchedulerState(NOW), 'good', NOW);
+
+    const hard = applyRating(base, 'hard', LATER);
+    const easy = applyRating(base, 'easy', LATER);
+
+    expect(easy.dueAt.getTime()).toBeGreaterThan(hard.dueAt.getTime());
+  });
+
+  it('records a lapse when a reviewed card is failed', () => {
+    let state = applyRating(emptySchedulerState(NOW), 'easy', NOW);
+    state = applyRating(state, 'easy', LATER);
+    const lapsesBefore = state.lapses;
+
+    const failed = applyRating(state, 'again', new Date('2026-09-25T10:00:00.000Z'));
+
+    expect(failed.lapses).toBe(lapsesBefore + 1);
+  });
+
+  it('eventually reaches an interval of at least a day, which the mastery bar requires', () => {
+    let state = emptySchedulerState(NOW);
+    let now = NOW;
+
+    for (let i = 0; i < 4; i += 1) {
+      state = applyRating(state, 'easy', now);
+      now = new Date(state.dueAt.getTime());
+    }
+
+    expect(state.intervalDays).toBeGreaterThanOrEqual(1);
+  });
+
+  it('survives a round-trip through the persisted shape between reviews', () => {
+    const first = applyRating(emptySchedulerState(NOW), 'good', NOW);
+    const persisted = {
+      ...first,
+      dueAt: new Date(first.dueAt.toISOString()),
+      lastReviewAt: first.lastReviewAt === null ? null : new Date(first.lastReviewAt.toISOString()),
+    };
+
+    const second = applyRating(persisted, 'good', new Date(persisted.dueAt.getTime()));
+
+    expect(second.reps).toBe(2);
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `pnpm --filter @app/scheduler test`
+Expected: FAIL - `applyRating` is not exported.
+
+- [ ] **Step 3: Write the implementation**
+
+`packages/scheduler/src/schedule.ts`:
+
+```ts
+import { Rating, createEmptyCard, fsrs, generatorParameters, type Grade } from 'ts-fsrs';
+import type { Rating as DomainRating } from '@app/contracts';
+import { cardToState, stateToCard, type SchedulerState } from './state.js';
+
+/**
+ * Fuzz is disabled so a given card and rating always produce the same due date.
+ * Scheduling that varies run to run cannot be asserted in tests, and this app
+ * has one user whose review load does not need spreading across days.
+ */
+const scheduler = fsrs(generatorParameters({ enable_fuzz: false }));
+
+const GRADE_BY_NAME: Record<DomainRating, Grade> = {
+  again: Rating.Again,
+  hard: Rating.Hard,
+  good: Rating.Good,
+  easy: Rating.Easy,
+};
+
+export function emptySchedulerState(now: Date): SchedulerState {
+  return cardToState(createEmptyCard(now));
+}
+
+export function applyRating(
+  state: SchedulerState,
+  rating: DomainRating,
+  now: Date,
+): SchedulerState {
+  const { card } = scheduler.next(stateToCard(state), now, GRADE_BY_NAME[rating]);
+  return cardToState(card);
+}
+```
+
+Modify `packages/scheduler/src/index.ts` to:
+
+```ts
+export * from './state.js';
+export * from './schedule.js';
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `pnpm --filter @app/scheduler test`
+Expected: PASS, 8 tests in the package.
+
+If the "eventually reaches an interval of at least a day" test needs more than four easy reviews in this FSRS version, adjust the loop count and say so in your report. Do not change the mastery bar to accommodate it.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add packages/scheduler
+git commit -m "feat(scheduler): apply a rating to a card with fuzz disabled"
+```
+
+---
+
+### Task 4: Domain - deriving a rating from a graded answer
+
+**Files:**
+- Create: `packages/domain/src/rating.ts`
+- Modify: `packages/domain/src/index.ts`
+- Test: `packages/domain/test/rating.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`packages/domain/test/rating.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { deriveRating } from '../src/index.js';
+
+describe('deriveRating', () => {
+  it('rates a wrong answer again, whatever the learner claims about effort', () => {
+    expect(deriveRating(false)).toBe('again');
+    expect(deriveRating(false, 'easy')).toBe('again');
+    expect(deriveRating(false, 'hard')).toBe('again');
+  });
+
+  it('rates a correct answer good by default', () => {
+    expect(deriveRating(true)).toBe('good');
+  });
+
+  it('lets a correct answer be reported as hard or easy', () => {
+    expect(deriveRating(true, 'hard')).toBe('hard');
+    expect(deriveRating(true, 'easy')).toBe('easy');
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `pnpm --filter @app/domain test`
+Expected: FAIL - `deriveRating` is not exported.
+
+- [ ] **Step 3: Write the implementation**
+
+`packages/domain/src/rating.ts`:
+
+```ts
+import type { Effort, Rating } from '@app/contracts';
+
+/**
+ * Correctness is decided by the server from the submitted answer. The learner
+ * may only colour a correct answer as hard or easy; an incorrect answer is
+ * always `again`, so self-reported effort can never rescue a failed rep.
+ */
+export function deriveRating(correct: boolean, effort?: Effort): Rating {
+  if (!correct) return 'again';
+  if (effort === 'hard') return 'hard';
+  if (effort === 'easy') return 'easy';
+  return 'good';
+}
+```
+
+Modify `packages/domain/src/index.ts` to add, after the existing exports:
+
+```ts
+export * from './rating.js';
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `pnpm --filter @app/domain test`
+Expected: PASS, 18 tests in the package (15 from Plan 1 plus 3 here).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add packages/domain
+git commit -m "feat(domain): derive an FSRS rating from correctness and effort"
+```
+
+---
+
+### Task 5: Domain - the backlog throttle
+
+**Files:**
+- Create: `packages/domain/src/queue.ts`
+- Modify: `packages/domain/src/index.ts`
+- Test: `packages/domain/test/queue-budget.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`packages/domain/test/queue-budget.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import {
+  BACKLOG_THRESHOLD,
+  DEFAULT_DAILY_GOAL,
+  DEFAULT_NEW_BUDGET,
+  DEFAULT_OVERDUE_CAP,
+  newAtomBudget,
+} from '../src/index.js';
+
+describe('newAtomBudget', () => {
+  it('allows the full budget when nothing is overdue', () => {
+    expect(newAtomBudget(0)).toBe(DEFAULT_NEW_BUDGET);
+  });
+
+  it('still allows new atoms with a small backlog', () => {
+    expect(newAtomBudget(BACKLOG_THRESHOLD - 1)).toBe(DEFAULT_NEW_BUDGET);
+  });
+
+  it('stops introducing new atoms once the backlog reaches the threshold', () => {
+    expect(newAtomBudget(BACKLOG_THRESHOLD)).toBe(0);
+    expect(newAtomBudget(BACKLOG_THRESHOLD * 3)).toBe(0);
+  });
+
+  it('exposes the documented defaults', () => {
+    expect(DEFAULT_NEW_BUDGET).toBe(8);
+    expect(DEFAULT_DAILY_GOAL).toBe(40);
+    expect(DEFAULT_OVERDUE_CAP).toBe(60);
+    expect(BACKLOG_THRESHOLD).toBe(60);
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `pnpm --filter @app/domain test`
+Expected: FAIL - `newAtomBudget` is not exported.
+
+- [ ] **Step 3: Write the implementation**
+
+`packages/domain/src/queue.ts`:
+
+```ts
+import type { AtomKind, Skill, Track } from '@app/contracts';
+
+export const DEFAULT_NEW_BUDGET = 8;
+export const DEFAULT_DAILY_GOAL = 40;
+export const DEFAULT_OVERDUE_CAP = 60;
+export const BACKLOG_THRESHOLD = 60;
+
+/** Skills this plan can grade honestly. Hearing and speaking need seeded audio. */
+export const SCHEDULABLE_SKILLS: readonly Skill[] = ['recognize', 'write', 'assemble'];
+
+/**
+ * An unchecked frontier is how spaced-repetition apps die: new material keeps
+ * arriving while the review debt grows, every session becomes failure, and the
+ * learner stops. Once the backlog reaches the threshold, no new atoms are
+ * introduced until it clears. This is a rule, not a setting.
+ */
+export function newAtomBudget(overdueCount: number): number {
+  return overdueCount >= BACKLOG_THRESHOLD ? 0 : DEFAULT_NEW_BUDGET;
+}
+```
+
+Modify `packages/domain/src/index.ts` to add:
+
+```ts
+export * from './queue.js';
+```
+
+Note: `AtomKind` and `Track` are imported now because Tasks 6 and 7 add types that use them. If the compiler flags them as unused at this step, leave the import and continue - the next task consumes them.
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `pnpm --filter @app/domain test`
+Expected: PASS, 22 tests in the package.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add packages/domain
+git commit -m "feat(domain): add the backlog throttle governing new atoms"
+```
+
+---
+
+### Task 6: Domain - building the session queue
+
+**Files:**
+- Modify: `packages/domain/src/queue.ts`
+- Test: `packages/domain/test/queue.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`packages/domain/test/queue.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { buildQueue, type DueItem, type FrontierItem } from '../src/index.js';
+
+const NOW = new Date('2026-09-19T10:00:00.000Z');
+
+function due(atomId: string, skill: 'recognize' | 'write', minutesAgo: number): DueItem {
+  return { atomId, skill, dueAt: new Date(NOW.getTime() - minutesAgo * 60_000) };
+}
+
+function frontier(atomId: string, depth: number, track: 'hanzi' | 'pinyin'): FrontierItem {
+  return { atomId, skill: 'recognize', depth, track, kind: 'component' };
+}
+
+describe('buildQueue', () => {
+  it('returns nothing when there is nothing due and no budget', () => {
+    expect(buildQueue({ now: NOW, due: [], frontier: [], newBudget: 0, overdueCap: 60 })).toEqual([]);
+  });
+
+  it('puts overdue reviews before new atoms', () => {
+    const queue = buildQueue({
+      now: NOW,
+      due: [due('stroke:heng', 'write', 30)],
+      frontier: [frontier('component:ri', 1, 'hanzi')],
+      newBudget: 8,
+      overdueCap: 60,
+    });
+
+    expect(queue).toHaveLength(2);
+    expect(queue[0]).toMatchObject({ atomId: 'stroke:heng', isNew: false });
+    expect(queue[1]).toMatchObject({ atomId: 'component:ri', isNew: true });
+  });
+
+  it('orders overdue reviews oldest first', () => {
+    const queue = buildQueue({
+      now: NOW,
+      due: [due('b', 'write', 10), due('a', 'write', 90), due('c', 'write', 50)],
+      frontier: [],
+      newBudget: 0,
+      overdueCap: 60,
+    });
+
+    expect(queue.map((item) => item.atomId)).toEqual(['a', 'c', 'b']);
+  });
+
+  it('caps the overdue block so a large backlog is not an unfinishable session', () => {
+    const many = Array.from({ length: 100 }, (_, i) => due(`atom:${i}`, 'write', 100 - i));
+
+    const queue = buildQueue({ now: NOW, due: many, frontier: [], newBudget: 0, overdueCap: 60 });
+
+    expect(queue).toHaveLength(60);
+    expect(queue[0]?.atomId).toBe('atom:0');
+  });
+
+  it('honours the new-atom budget', () => {
+    const wide = Array.from({ length: 20 }, (_, i) => frontier(`atom:${i}`, 1, 'hanzi'));
+
+    expect(buildQueue({ now: NOW, due: [], frontier: wide, newBudget: 3, overdueCap: 60 })).toHaveLength(3);
+  });
+
+  it('introduces shallower atoms first so parts precede wholes', () => {
+    const queue = buildQueue({
+      now: NOW,
+      due: [],
+      frontier: [
+        frontier('character:ming', 3, 'hanzi'),
+        frontier('stroke:heng', 1, 'hanzi'),
+        frontier('component:ri', 2, 'hanzi'),
+      ],
+      newBudget: 2,
+      overdueCap: 60,
+    });
+
+    expect(queue.map((item) => item.atomId)).toEqual(['stroke:heng', 'component:ri']);
+  });
+
+  it('excludes hear and say, which need audio this plan does not have', () => {
+    const queue = buildQueue({
+      now: NOW,
+      due: [
+        { atomId: 'initial:x', skill: 'hear', dueAt: new Date(NOW.getTime() - 60_000) },
+        { atomId: 'final:iang', skill: 'say', dueAt: new Date(NOW.getTime() - 60_000) },
+        due('stroke:heng', 'write', 30),
+      ],
+      frontier: [{ atomId: 'tone:2', skill: 'hear', depth: 1, track: 'pinyin', kind: 'tone' }],
+      newBudget: 8,
+      overdueCap: 60,
+    });
+
+    expect(queue.map((item) => item.atomId)).toEqual(['stroke:heng']);
+  });
+
+  it('leaves items that are not yet due out of the queue', () => {
+    const queue = buildQueue({
+      now: NOW,
+      due: [{ atomId: 'stroke:heng', skill: 'write', dueAt: new Date(NOW.getTime() + 60_000) }],
+      frontier: [],
+      newBudget: 0,
+      overdueCap: 60,
+    });
+
+    expect(queue).toEqual([]);
+  });
+
+  it('is deterministic: the same input yields the same order', () => {
+    const input = {
+      now: NOW,
+      due: [due('a', 'write', 10), due('b', 'recognize', 20)],
+      frontier: [frontier('c', 1, 'hanzi'), frontier('d', 1, 'pinyin')],
+      newBudget: 8,
+      overdueCap: 60,
+    };
+
+    expect(buildQueue(input)).toEqual(buildQueue(input));
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `pnpm --filter @app/domain test`
+Expected: FAIL - `buildQueue` is not exported.
+
+- [ ] **Step 3: Write the implementation**
+
+Append to `packages/domain/src/queue.ts` (the `AtomKind`, `Skill` and `Track` imports are already at the top from Task 5):
+
+```ts
+export interface DueItem {
+  atomId: string;
+  skill: Skill;
+  dueAt: Date;
+}
+
+export interface FrontierItem {
+  atomId: string;
+  skill: Skill;
+  depth: number;
+  track: Track;
+  kind: AtomKind;
+}
+
+export interface QueueInput {
+  now: Date;
+  due: readonly DueItem[];
+  frontier: readonly FrontierItem[];
+  newBudget: number;
+  overdueCap: number;
+}
+
+export interface QueueItem {
+  atomId: string;
+  skill: Skill;
+  isNew: boolean;
+}
+
+function schedulable(skill: Skill): boolean {
+  return SCHEDULABLE_SKILLS.includes(skill);
+}
+
+export function buildQueue(input: QueueInput): QueueItem[] {
+  const overdue = input.due
+    .filter((item) => schedulable(item.skill) && item.dueAt.getTime() <= input.now.getTime())
+    .slice()
+    .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime() || a.atomId.localeCompare(b.atomId))
+    .slice(0, input.overdueCap)
+    .map((item) => ({ atomId: item.atomId, skill: item.skill, isNew: false }));
+
+  const fresh = input.frontier
+    .filter((item) => schedulable(item.skill))
+    .slice()
+    .sort((a, b) => a.depth - b.depth || a.atomId.localeCompare(b.atomId))
+    .slice(0, Math.max(0, input.newBudget))
+    .map((item) => ({ atomId: item.atomId, skill: item.skill, isNew: true }));
+
+  return [...overdue, ...fresh];
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `pnpm --filter @app/domain test`
+Expected: PASS, 31 tests in the package.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add packages/domain
+git commit -m "feat(domain): build a session queue from due reviews and the frontier"
+```
+
+---
+
+### Task 7: Domain - interleaving the queue
+
+The spec requires consecutive reps to differ in track and kind, because same-kind
+blocks let the learner pattern-match the answer format instead of the content.
+Separated from selection so each stays simple.
+
+**Files:**
+- Modify: `packages/domain/src/queue.ts`
+- Test: `packages/domain/test/interleave.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`packages/domain/test/interleave.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { groupOf, interleave, type InterleaveItem } from '../src/index.js';
+
+function item(id: string, group: string): InterleaveItem {
+  return { id, group };
+}
+
+describe('interleave', () => {
+  it('returns a single item unchanged', () => {
+    expect(interleave([item('a', 'x')]).map((i) => i.id)).toEqual(['a']);
+  });
+
+  it('breaks up a run of one group when another group is available', () => {
+    const out = interleave([
+      item('a1', 'a'),
+      item('a2', 'a'),
+      item('a3', 'a'),
+      item('b1', 'b'),
+      item('b2', 'b'),
+      item('b3', 'b'),
+    ]);
+
+    const groups = out.map((i) => i.group);
+    for (let i = 1; i < groups.length; i += 1) {
+      expect(groups[i]).not.toBe(groups[i - 1]);
+    }
+  });
+
+  it('keeps every item exactly once', () => {
+    const input = [item('a1', 'a'), item('a2', 'a'), item('b1', 'b'), item('c1', 'c')];
+
+    expect(interleave(input).map((i) => i.id).sort()).toEqual(['a1', 'a2', 'b1', 'c1']);
+  });
+
+  it('tolerates a single group, leaving order intact rather than failing', () => {
+    expect(interleave([item('a1', 'a'), item('a2', 'a'), item('a3', 'a')]).map((i) => i.id)).toEqual([
+      'a1',
+      'a2',
+      'a3',
+    ]);
+  });
+
+  it('is deterministic', () => {
+    const input = [item('a1', 'a'), item('a2', 'a'), item('b1', 'b'), item('b2', 'b')];
+
+    expect(interleave(input)).toEqual(interleave(input));
+  });
+});
+
+describe('groupOf', () => {
+  it('groups by track then kind', () => {
+    expect(groupOf('hanzi', 'stroke')).toBe('hanzi:stroke');
+    expect(groupOf('pinyin', 'tone')).toBe('pinyin:tone');
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `pnpm --filter @app/domain test`
+Expected: FAIL - `interleave` is not exported.
+
+- [ ] **Step 3: Write the implementation**
+
+Append to `packages/domain/src/queue.ts`:
+
+```ts
+export interface InterleaveItem {
+  id: string;
+  group: string;
+}
+
+/**
+ * Round-robins items across groups so consecutive entries differ where the data
+ * allows. Deterministic: groups are visited in first-appearance order and never
+ * shuffled, so a queue can be asserted in tests.
+ */
+export function interleave<T extends InterleaveItem>(items: readonly T[]): T[] {
+  const buckets = new Map<string, T[]>();
+  for (const item of items) {
+    const bucket = buckets.get(item.group) ?? [];
+    bucket.push(item);
+    buckets.set(item.group, bucket);
+  }
+
+  const order = [...buckets.keys()];
+  const out: T[] = [];
+  let cursor = 0;
+
+  while (out.length < items.length) {
+    let moved = false;
+
+    for (let step = 0; step < order.length; step += 1) {
+      const group = order[(cursor + step) % order.length];
+      const bucket = group === undefined ? undefined : buckets.get(group);
+      const next = bucket?.shift();
+      if (next === undefined) continue;
+
+      out.push(next);
+      cursor = (cursor + step + 1) % order.length;
+      moved = true;
+      break;
+    }
+
+    if (!moved) break;
+  }
+
+  return out;
+}
+
+/** The interleaving group for a queue item: track first, then atom kind. */
+export function groupOf(track: Track, kind: AtomKind): string {
+  return `${track}:${kind}`;
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `pnpm --filter @app/domain test`
+Expected: PASS, 37 tests in the package.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add packages/domain
+git commit -m "feat(domain): interleave the queue so adjacent reps differ"
+```
+
+---
+
+### Task 8: Domain - the graders
+
+**Files:**
+- Create: `packages/domain/src/drill.ts`
+- Create: `packages/domain/src/grading.ts`
+- Modify: `packages/domain/src/index.ts`
+- Test: `packages/domain/test/grading.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`packages/domain/test/grading.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { drillFor, gradeAnswer } from '../src/index.js';
+
+describe('drillFor', () => {
+  it('maps recognize to a choice drill', () => {
+    expect(drillFor('component', 'recognize')).toBe('recognize-choice');
+  });
+
+  it('maps write to typed recall', () => {
+    expect(drillFor('component', 'write')).toBe('recall-text');
+  });
+
+  it('maps assemble to the assembly drill', () => {
+    expect(drillFor('character', 'assemble')).toBe('assemble');
+  });
+
+  it('maps say to the speech drill', () => {
+    expect(drillFor('syllable', 'say')).toBe('say-speech');
+  });
+});
+
+describe('gradeAnswer: recognize-choice', () => {
+  const expected = { drill: 'recognize-choice' as const, atomId: 'component:ri', form: '日' };
+
+  it('accepts the right choice', () => {
+    expect(gradeAnswer(expected, { kind: 'choice', choiceId: 'component:ri' })).toMatchObject({
+      correct: true,
+      provenance: 'verified',
+    });
+  });
+
+  it('rejects a wrong choice', () => {
+    expect(gradeAnswer(expected, { kind: 'choice', choiceId: 'component:yue' })).toMatchObject({
+      correct: false,
+      provenance: 'verified',
+    });
+  });
+
+  it('rejects an answer of the wrong shape rather than crediting it', () => {
+    expect(gradeAnswer(expected, { kind: 'text', text: '日' })).toMatchObject({ correct: false });
+  });
+});
+
+describe('gradeAnswer: recall-text', () => {
+  const expected = { drill: 'recall-text' as const, atomId: 'component:ri', form: '日' };
+
+  it('accepts the exact glyph', () => {
+    expect(gradeAnswer(expected, { kind: 'text', text: '日' })).toMatchObject({ correct: true });
+  });
+
+  it('ignores surrounding whitespace', () => {
+    expect(gradeAnswer(expected, { kind: 'text', text: '  日 ' })).toMatchObject({ correct: true });
+  });
+
+  it('rejects a different glyph', () => {
+    expect(gradeAnswer(expected, { kind: 'text', text: '月' })).toMatchObject({ correct: false });
+  });
+
+  it('compares canonically composed text so a decomposed form still matches', () => {
+    const latin = { drill: 'recall-text' as const, atomId: 'syllable:xiang3', form: 'xiǎng' };
+
+    expect(gradeAnswer(latin, { kind: 'text', text: 'xiǎng' })).toMatchObject({ correct: true });
+  });
+
+  it('reports what was expected so the client can show it', () => {
+    expect(gradeAnswer(expected, { kind: 'text', text: '月' }).expected).toBe('日');
+  });
+});
+
+describe('gradeAnswer: assemble', () => {
+  const expected = {
+    drill: 'assemble' as const,
+    atomId: 'character:ming',
+    form: '明',
+    slots: [
+      { slotIndex: 0, atomId: 'component:ri' },
+      { slotIndex: 1, atomId: 'component:yue' },
+    ],
+  };
+
+  it('accepts every component in the right slot', () => {
+    expect(
+      gradeAnswer(expected, {
+        kind: 'assembly',
+        slots: [
+          { slotIndex: 0, atomId: 'component:ri' },
+          { slotIndex: 1, atomId: 'component:yue' },
+        ],
+      }),
+    ).toMatchObject({ correct: true, provenance: 'verified' });
+  });
+
+  it('accepts slots submitted out of order', () => {
+    expect(
+      gradeAnswer(expected, {
+        kind: 'assembly',
+        slots: [
+          { slotIndex: 1, atomId: 'component:yue' },
+          { slotIndex: 0, atomId: 'component:ri' },
+        ],
+      }).correct,
+    ).toBe(true);
+  });
+
+  it('rejects the right components in the wrong slots, because position is the point', () => {
+    expect(
+      gradeAnswer(expected, {
+        kind: 'assembly',
+        slots: [
+          { slotIndex: 0, atomId: 'component:yue' },
+          { slotIndex: 1, atomId: 'component:ri' },
+        ],
+      }).correct,
+    ).toBe(false);
+  });
+
+  it('rejects a partial assembly', () => {
+    expect(
+      gradeAnswer(expected, { kind: 'assembly', slots: [{ slotIndex: 0, atomId: 'component:ri' }] })
+        .correct,
+    ).toBe(false);
+  });
+
+  it('rejects an extra slot', () => {
+    expect(
+      gradeAnswer(expected, {
+        kind: 'assembly',
+        slots: [
+          { slotIndex: 0, atomId: 'component:ri' },
+          { slotIndex: 1, atomId: 'component:yue' },
+          { slotIndex: 2, atomId: 'component:ri' },
+        ],
+      }).correct,
+    ).toBe(false);
+  });
+});
+
+describe('gradeAnswer: say-speech', () => {
+  const expected = { drill: 'say-speech' as const, atomId: 'syllable:xiang3', form: 'xiǎng' };
+
+  it('marks a matching transcript correct but self reported, never verified', () => {
+    expect(gradeAnswer(expected, { kind: 'speech', transcript: 'xiǎng' })).toMatchObject({
+      correct: true,
+      provenance: 'self_reported',
+    });
+  });
+
+  it('marks a mismatched transcript incorrect, still self reported', () => {
+    expect(gradeAnswer(expected, { kind: 'speech', transcript: 'qiang' })).toMatchObject({
+      correct: false,
+      provenance: 'self_reported',
+    });
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `pnpm --filter @app/domain test`
+Expected: FAIL - `gradeAnswer` is not exported.
+
+- [ ] **Step 3: Write the implementation**
+
+`packages/domain/src/drill.ts`:
+
+```ts
+import type { AtomKind, Drill, Skill } from '@app/contracts';
+
+const DRILL_BY_SKILL: Record<Skill, Drill> = {
+  recognize: 'recognize-choice',
+  write: 'recall-text',
+  assemble: 'assemble',
+  hear: 'recall-text',
+  say: 'say-speech',
+};
+
+/**
+ * Which drill presents a given (kind, skill) pair. `kind` is accepted because
+ * later plans vary the drill by atom kind - a stroke will be written on a canvas
+ * while a character is assembled from parts - but today the skill alone decides.
+ */
+export function drillFor(_kind: AtomKind, skill: Skill): Drill {
+  return DRILL_BY_SKILL[skill];
+}
+```
+
+`packages/domain/src/grading.ts`:
+
+```ts
+import type { Answer, Drill, Provenance } from '@app/contracts';
+
+export interface ExpectedAnswer {
+  drill: Drill;
+  atomId: string;
+  form: string;
+  slots?: readonly { slotIndex: number; atomId: string }[];
+}
+
+export interface GradeOutcome {
+  correct: boolean;
+  provenance: Provenance;
+  expected: string;
+}
+
+/** Canonical composition, trimmed, so a decomposed diacritic still compares equal. */
+function normalizeText(value: string): string {
+  return value.normalize('NFC').trim();
+}
+
+function verified(correct: boolean, expected: string): GradeOutcome {
+  return { correct, provenance: 'verified', expected };
+}
+
+/**
+ * Grades a submitted answer against what the server knows to be true. Speech is
+ * the one drill whose result cannot be verified - the transcript comes from the
+ * client and no audio reaches the server - so it is always self reported, and is
+ * excluded from the mastery bar by the caller.
+ */
+export function gradeAnswer(expected: ExpectedAnswer, answer: Answer): GradeOutcome {
+  switch (expected.drill) {
+    case 'recognize-choice':
+      return verified(
+        answer.kind === 'choice' && answer.choiceId === expected.atomId,
+        expected.atomId,
+      );
+
+    case 'recall-text':
+      return verified(
+        answer.kind === 'text' && normalizeText(answer.text) === normalizeText(expected.form),
+        expected.form,
+      );
+
+    case 'assemble': {
+      const want = [...(expected.slots ?? [])].sort((a, b) => a.slotIndex - b.slotIndex);
+      if (answer.kind !== 'assembly' || want.length === 0) return verified(false, expected.form);
+
+      const got = [...answer.slots].sort((a, b) => a.slotIndex - b.slotIndex);
+      const same =
+        got.length === want.length &&
+        want.every(
+          (slot, i) => got[i]?.slotIndex === slot.slotIndex && got[i]?.atomId === slot.atomId,
+        );
+
+      return verified(same, expected.form);
+    }
+
+    case 'say-speech':
+      return {
+        correct:
+          answer.kind === 'speech' &&
+          normalizeText(answer.transcript) === normalizeText(expected.form),
+        provenance: 'self_reported',
+        expected: expected.form,
+      };
+  }
+}
+```
+
+Modify `packages/domain/src/index.ts` to add:
+
+```ts
+export * from './drill.js';
+export * from './grading.js';
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `pnpm --filter @app/domain test`
+Expected: PASS, 56 tests in the package.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add packages/domain
+git commit -m "feat(domain): add server-side graders for every answer shape"
+```
+
+---
+
+### Task 9: Session and Rep tables
+
+**Files:**
+- Modify: `apps/api/package.json`
+- Modify: `apps/api/prisma/schema.prisma`
+- Test: `apps/api/test/schema-session.test.ts`
+
+- [ ] **Step 1: Add the dependency on the scheduler package**
+
+In `apps/api/package.json`, add to `dependencies`, keeping every existing entry:
+
+```json
+    "@app/scheduler": "workspace:*",
+```
+
+Run: `pnpm install`
+Expected: links `@app/scheduler` into `apps/api/node_modules`.
+
+- [ ] **Step 2: Write the failing test**
+
+`apps/api/test/schema-session.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { loadFixture } from '../src/fixtures/load-fixture.js';
+import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
+import { testDb } from './db-helper.js';
+
+describe('Session and Rep tables', () => {
+  it('stores a session with ordered pending reps', async () => {
+    await loadFixture(testDb);
+
+    const session = await testDb.session.create({
+      data: {
+        userId: DEFAULT_USER_ID,
+        goalReps: 40,
+        reps: {
+          create: [
+            { position: 0, atomId: 'stroke:heng', skill: 'write', drill: 'recall-text', isNew: true },
+            { position: 1, atomId: 'stroke:shu', skill: 'write', drill: 'recall-text', isNew: true },
+          ],
+        },
+      },
+      include: { reps: { orderBy: { position: 'asc' } } },
+    });
+
+    expect(session.completedAt).toBeNull();
+    expect(session.reps).toHaveLength(2);
+    expect(session.reps[0]).toMatchObject({ position: 0, status: 'pending', correct: null });
+  });
+
+  it('refuses two reps at the same position in one session', async () => {
+    await loadFixture(testDb);
+    const session = await testDb.session.create({ data: { userId: DEFAULT_USER_ID, goalReps: 40 } });
+
+    await testDb.rep.create({
+      data: { sessionId: session.id, position: 0, atomId: 'stroke:heng', skill: 'write', drill: 'recall-text' },
+    });
+
+    await expect(
+      testDb.rep.create({
+        data: { sessionId: session.id, position: 0, atomId: 'stroke:shu', skill: 'write', drill: 'recall-text' },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('carries the new FSRS columns on review state', async () => {
+    await loadFixture(testDb);
+
+    const state = await testDb.reviewState.create({
+      data: { userId: DEFAULT_USER_ID, atomId: 'stroke:heng', skill: 'write' },
+    });
+
+    expect(state).toMatchObject({ fsrsState: 0, learningSteps: 0, lastReviewAt: null });
+  });
+
+  it('deletes reps when their session goes away', async () => {
+    await loadFixture(testDb);
+
+    const session = await testDb.session.create({
+      data: {
+        userId: DEFAULT_USER_ID,
+        goalReps: 40,
+        reps: { create: [{ position: 0, atomId: 'stroke:heng', skill: 'write', drill: 'recall-text' }] },
+      },
+    });
+
+    await testDb.session.delete({ where: { id: session.id } });
+
+    expect(await testDb.rep.count()).toBe(0);
+  });
+});
+```
+
+- [ ] **Step 3: Run the test to verify it fails**
+
+Run from the repo root: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: FAIL - `testDb.session` is undefined, because the model does not exist.
+
+- [ ] **Step 4: Extend the schema**
+
+Add to the bottom of `apps/api/prisma/schema.prisma`:
+
+```prisma
+/// One study sitting. Reps are created up front so a session is resumable and a
+/// crash loses at most the rep in flight.
+model Session {
+  id          String    @id @default(cuid())
+  userId      String
+  goalReps    Int
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reps Rep[]
+
+  @@index([userId, completedAt])
+}
+
+/// A single scheduled question. `provenance` records whether the server could
+/// verify the answer; self-reported reps never count toward the mastery bar.
+model Rep {
+  id         String    @id @default(cuid())
+  sessionId  String
+  position   Int
+  atomId     String
+  skill      String
+  drill      String
+  isNew      Boolean   @default(false)
+  status     String    @default("pending")
+  correct    Boolean?
+  rating     String?
+  provenance String?
+  answeredAt DateTime?
+  dayKey     String?
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  atom    Atom    @relation(fields: [atomId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, position])
+  @@index([sessionId, status])
+  @@index([dayKey])
+}
+```
+
+In the existing `User` model, add to its relation list:
+
+```prisma
+  sessions Session[]
+```
+
+In the existing `Atom` model, add to its relation list:
+
+```prisma
+  reps Rep[]
+```
+
+In the existing `ReviewState` model, add these three fields after `lapses`:
+
+```prisma
+  fsrsState     Int       @default(0)
+  learningSteps Int       @default(0)
+  lastReviewAt  DateTime?
+```
+
+- [ ] **Step 5: Create and apply the migration**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api exec prisma migrate dev --name sessions_and_reps`
+Expected: a new directory under `apps/api/prisma/migrations/` and `Your database is now in sync with your schema.`
+
+Run: `DATABASE_URL="postgresql://app:app@localhost:5434/chinese_test" pnpm --filter @app/api exec prisma migrate deploy`
+Expected: `All migrations have been successfully applied.`
+
+- [ ] **Step 6: Run the test to verify it passes**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: PASS, 22 tests in the package (18 from Plan 1 plus 4 here).
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add apps/api pnpm-lock.yaml
+git commit -m "feat(api): add session and rep tables and FSRS columns"
+```
+
+---
+
+### Task 10: Stats service
+
+Task 15 imports `dayKeyFor` from this file, so it is built before the rep service.
+
+**Files:**
+- Create: `apps/api/src/stats/stats-service.ts`
+- Test: `apps/api/test/stats-service.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`apps/api/test/stats-service.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { dayKeyFor, loadStats } from '../src/stats/stats-service.js';
+import { loadFixture } from '../src/fixtures/load-fixture.js';
+import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
+import { testDb } from './db-helper.js';
+
+const NOW = new Date('2026-09-19T10:00:00.000Z');
+
+async function answeredRep(sessionId: string, position: number, dayKey: string) {
+  await testDb.rep.create({
+    data: {
+      sessionId,
+      position,
+      atomId: 'stroke:heng',
+      skill: 'write',
+      drill: 'recall-text',
+      status: 'answered',
+      correct: true,
+      provenance: 'verified',
+      rating: 'good',
+      answeredAt: NOW,
+      dayKey,
+    },
+  });
+}
+
+describe('dayKeyFor', () => {
+  it('formats a UTC instant as YYYY-MM-DD', () => {
+    expect(dayKeyFor(NOW)).toBe('2026-09-19');
+  });
+
+  it('is stable across the same day', () => {
+    expect(dayKeyFor(new Date('2026-09-19T23:59:59.000Z'))).toBe('2026-09-19');
+  });
+
+  it('respects an explicit time zone', () => {
+    expect(dayKeyFor(new Date('2026-09-19T20:00:00.000Z'), 'Asia/Jakarta')).toBe('2026-09-20');
+  });
+});
+
+describe('loadStats', () => {
+  it('reports an empty day for a fresh profile', async () => {
+    await loadFixture(testDb);
+
+    expect(await loadStats(testDb, DEFAULT_USER_ID, NOW)).toMatchObject({
+      dayKey: '2026-09-19',
+      repsToday: 0,
+      goalMet: false,
+      streakDays: 0,
+      overdueCount: 0,
+      newBudget: 8,
+    });
+  });
+
+  it('counts only answered reps from today', async () => {
+    await loadFixture(testDb);
+    const session = await testDb.session.create({ data: { userId: DEFAULT_USER_ID, goalReps: 2 } });
+
+    await answeredRep(session.id, 0, '2026-09-19');
+    await answeredRep(session.id, 1, '2026-09-18');
+    await testDb.rep.create({
+      data: { sessionId: session.id, position: 2, atomId: 'stroke:shu', skill: 'write', drill: 'recall-text' },
+    });
+
+    expect((await loadStats(testDb, DEFAULT_USER_ID, NOW)).repsToday).toBe(1);
+  });
+
+  it('marks the goal met once enough reps land', async () => {
+    await loadFixture(testDb);
+    const session = await testDb.session.create({ data: { userId: DEFAULT_USER_ID, goalReps: 2 } });
+
+    await answeredRep(session.id, 0, '2026-09-19');
+    await answeredRep(session.id, 1, '2026-09-19');
+
+    expect((await loadStats(testDb, DEFAULT_USER_ID, NOW)).goalMet).toBe(true);
+  });
+
+  it('counts a streak of consecutive days that met the goal', async () => {
+    await loadFixture(testDb);
+    const session = await testDb.session.create({ data: { userId: DEFAULT_USER_ID, goalReps: 1 } });
+
+    await answeredRep(session.id, 0, '2026-09-19');
+    await answeredRep(session.id, 1, '2026-09-18');
+    await answeredRep(session.id, 2, '2026-09-17');
+
+    expect((await loadStats(testDb, DEFAULT_USER_ID, NOW)).streakDays).toBe(3);
+  });
+
+  it('breaks the streak on a missed day', async () => {
+    await loadFixture(testDb);
+    const session = await testDb.session.create({ data: { userId: DEFAULT_USER_ID, goalReps: 1 } });
+
+    await answeredRep(session.id, 0, '2026-09-19');
+    await answeredRep(session.id, 1, '2026-09-17');
+
+    expect((await loadStats(testDb, DEFAULT_USER_ID, NOW)).streakDays).toBe(1);
+  });
+
+  it('counts overdue review rows', async () => {
+    await loadFixture(testDb);
+
+    await testDb.reviewState.create({
+      data: {
+        userId: DEFAULT_USER_ID,
+        atomId: 'stroke:heng',
+        skill: 'write',
+        dueAt: new Date(NOW.getTime() - 60_000),
+      },
+    });
+    await testDb.reviewState.create({
+      data: {
+        userId: DEFAULT_USER_ID,
+        atomId: 'stroke:shu',
+        skill: 'write',
+        dueAt: new Date(NOW.getTime() + 60_000),
+      },
+    });
+
+    const stats = await loadStats(testDb, DEFAULT_USER_ID, NOW);
+
+    expect(stats.overdueCount).toBe(1);
+    expect(stats.newBudget).toBe(8);
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: FAIL - cannot resolve `../src/stats/stats-service.js`.
+
+- [ ] **Step 3: Write the implementation**
+
+`apps/api/src/stats/stats-service.ts`:
+
+```ts
+import type { Stats } from '@app/contracts';
+import { DEFAULT_DAILY_GOAL, newAtomBudget } from '@app/domain';
+import type { Db } from '../db.js';
+
+type Tx = Db | Parameters<Parameters<Db['$transaction']>[0]>[0];
+
+/**
+ * The study day is defined in APP_TIMEZONE, defaulting to UTC. Answered reps
+ * store this key so streak queries never re-derive time zones at read time.
+ */
+export function dayKeyFor(instant: Date, timeZone = process.env.APP_TIMEZONE ?? 'UTC'): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(instant);
+}
+
+function previousDayKey(dayKey: string): string {
+  const [year, month, day] = dayKey.split('-').map(Number);
+  const asUtc = Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1);
+  return new Date(asUtc - 86_400_000).toISOString().slice(0, 10);
+}
+
+export async function loadStats(db: Tx, userId: string, now: Date): Promise<Stats> {
+  const today = dayKeyFor(now);
+
+  const [grouped, overdueCount, latestSession] = await Promise.all([
+    db.rep.groupBy({
+      by: ['dayKey'],
+      where: { status: 'answered', session: { userId }, dayKey: { not: null } },
+      _count: { _all: true },
+    }),
+    db.reviewState.count({ where: { userId, dueAt: { not: null, lte: now } } }),
+    db.session.findFirst({ where: { userId }, orderBy: { startedAt: 'desc' } }),
+  ]);
+
+  const goalReps = latestSession?.goalReps ?? DEFAULT_DAILY_GOAL;
+  const countByDay = new Map(
+    grouped.flatMap((row) => (row.dayKey === null ? [] : [[row.dayKey, row._count._all] as const])),
+  );
+
+  const repsToday = countByDay.get(today) ?? 0;
+
+  let streakDays = 0;
+  let cursor = today;
+  while ((countByDay.get(cursor) ?? 0) >= goalReps) {
+    streakDays += 1;
+    cursor = previousDayKey(cursor);
+  }
+
+  return {
+    dayKey: today,
+    repsToday,
+    goalReps,
+    goalMet: repsToday >= goalReps,
+    streakDays,
+    overdueCount,
+    newBudget: newAtomBudget(overdueCount),
+  };
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: PASS, 31 tests in the package.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/api
+git commit -m "feat(api): report daily progress, streak and backlog"
+```
+
+---
+
+### Task 11: Review-state repository
+
+**Files:**
+- Create: `apps/api/src/scheduler/review-state-repo.ts`
+- Test: `apps/api/test/review-state-repo.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`apps/api/test/review-state-repo.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { applyRating, emptySchedulerState } from '@app/scheduler';
+import {
+  loadDueItems,
+  loadSchedulerState,
+  saveSchedulerState,
+} from '../src/scheduler/review-state-repo.js';
+import { loadFixture } from '../src/fixtures/load-fixture.js';
+import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
+import { testDb } from './db-helper.js';
+
+const NOW = new Date('2026-09-19T10:00:00.000Z');
+
+describe('loadSchedulerState', () => {
+  it('returns a fresh state for an atom never studied', async () => {
+    await loadFixture(testDb);
+
+    const state = await loadSchedulerState(testDb, DEFAULT_USER_ID, 'stroke:heng', 'write', NOW);
+
+    expect(state).toMatchObject({ reps: 0, intervalDays: 0, fsrsState: 0 });
+    expect(state.dueAt).toEqual(NOW);
+  });
+});
+
+describe('saveSchedulerState', () => {
+  it('round-trips a scheduled card through Postgres', async () => {
+    await loadFixture(testDb);
+    const scheduled = applyRating(emptySchedulerState(NOW), 'good', NOW);
+
+    await saveSchedulerState(testDb, DEFAULT_USER_ID, 'stroke:heng', 'write', scheduled, 1);
+    const reloaded = await loadSchedulerState(testDb, DEFAULT_USER_ID, 'stroke:heng', 'write', NOW);
+
+    expect(reloaded.reps).toBe(scheduled.reps);
+    expect(reloaded.stability).toBeCloseTo(scheduled.stability, 6);
+    expect(reloaded.difficulty).toBeCloseTo(scheduled.difficulty, 6);
+    expect(reloaded.intervalDays).toBe(scheduled.intervalDays);
+    expect(reloaded.fsrsState).toBe(scheduled.fsrsState);
+    expect(reloaded.learningSteps).toBe(scheduled.learningSteps);
+    expect(reloaded.dueAt.toISOString()).toBe(scheduled.dueAt.toISOString());
+    expect(reloaded.lastReviewAt?.toISOString()).toBe(scheduled.lastReviewAt?.toISOString());
+  });
+
+  it('accumulates verified successes across saves', async () => {
+    await loadFixture(testDb);
+    const state = applyRating(emptySchedulerState(NOW), 'good', NOW);
+
+    await saveSchedulerState(testDb, DEFAULT_USER_ID, 'stroke:heng', 'write', state, 1);
+    await saveSchedulerState(testDb, DEFAULT_USER_ID, 'stroke:heng', 'write', state, 1);
+
+    const row = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: 'stroke:heng', skill: 'write' },
+    });
+    expect(row.verifiedSuccesses).toBe(2);
+  });
+
+  it('does not count a self-reported success toward the mastery bar', async () => {
+    await loadFixture(testDb);
+    const state = applyRating(emptySchedulerState(NOW), 'good', NOW);
+
+    await saveSchedulerState(testDb, DEFAULT_USER_ID, 'syllable:xiang3', 'say', state, 0);
+
+    const row = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: 'syllable:xiang3', skill: 'say' },
+    });
+    expect(row.verifiedSuccesses).toBe(0);
+    expect(row.reps).toBe(state.reps);
+  });
+});
+
+describe('loadDueItems', () => {
+  it('returns only items due at or before the cutoff', async () => {
+    await loadFixture(testDb);
+
+    await testDb.reviewState.create({
+      data: {
+        userId: DEFAULT_USER_ID,
+        atomId: 'stroke:heng',
+        skill: 'write',
+        dueAt: new Date(NOW.getTime() - 60_000),
+      },
+    });
+    await testDb.reviewState.create({
+      data: {
+        userId: DEFAULT_USER_ID,
+        atomId: 'stroke:shu',
+        skill: 'write',
+        dueAt: new Date(NOW.getTime() + 60_000),
+      },
+    });
+
+    expect((await loadDueItems(testDb, DEFAULT_USER_ID, NOW)).map((i) => i.atomId)).toEqual([
+      'stroke:heng',
+    ]);
+  });
+
+  it('ignores rows with no due date, which have never been scheduled', async () => {
+    await loadFixture(testDb);
+    await testDb.reviewState.create({
+      data: { userId: DEFAULT_USER_ID, atomId: 'stroke:heng', skill: 'write' },
+    });
+
+    expect(await loadDueItems(testDb, DEFAULT_USER_ID, NOW)).toEqual([]);
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: FAIL - cannot resolve `../src/scheduler/review-state-repo.js`.
+
+- [ ] **Step 3: Write the implementation**
+
+`apps/api/src/scheduler/review-state-repo.ts`:
+
+```ts
+import type { Skill } from '@app/contracts';
+import type { DueItem } from '@app/domain';
+import { emptySchedulerState, type SchedulerState } from '@app/scheduler';
+import type { Db } from '../db.js';
+
+type Tx = Db | Parameters<Parameters<Db['$transaction']>[0]>[0];
+
+export async function loadSchedulerState(
+  db: Tx,
+  userId: string,
+  atomId: string,
+  skill: Skill,
+  now: Date,
+): Promise<SchedulerState> {
+  const row = await db.reviewState.findUnique({
+    where: { userId_atomId_skill: { userId, atomId, skill } },
+  });
+
+  if (row === null || row.dueAt === null) return emptySchedulerState(now);
+
+  return {
+    stability: row.stability,
+    difficulty: row.difficulty,
+    intervalDays: row.intervalDays,
+    dueAt: row.dueAt,
+    reps: row.reps,
+    lapses: row.lapses,
+    fsrsState: row.fsrsState,
+    learningSteps: row.learningSteps,
+    lastReviewAt: row.lastReviewAt,
+  };
+}
+
+/**
+ * `verifiedSuccessDelta` is 1 only for a correct rep the server could verify.
+ * Speech reps pass 0, which is what stops tone-deaf ASR from unlocking atoms.
+ */
+export async function saveSchedulerState(
+  db: Tx,
+  userId: string,
+  atomId: string,
+  skill: Skill,
+  state: SchedulerState,
+  verifiedSuccessDelta: number,
+): Promise<void> {
+  const scalars = {
+    stability: state.stability,
+    difficulty: state.difficulty,
+    intervalDays: state.intervalDays,
+    dueAt: state.dueAt,
+    reps: state.reps,
+    lapses: state.lapses,
+    fsrsState: state.fsrsState,
+    learningSteps: state.learningSteps,
+    lastReviewAt: state.lastReviewAt,
+  };
+
+  await db.reviewState.upsert({
+    where: { userId_atomId_skill: { userId, atomId, skill } },
+    create: { userId, atomId, skill, ...scalars, verifiedSuccesses: verifiedSuccessDelta },
+    update: { ...scalars, verifiedSuccesses: { increment: verifiedSuccessDelta } },
+  });
+}
+
+export async function loadDueItems(db: Tx, userId: string, now: Date): Promise<DueItem[]> {
+  const rows = await db.reviewState.findMany({
+    where: { userId, dueAt: { not: null, lte: now } },
+    select: { atomId: true, skill: true, dueAt: true },
+    orderBy: { dueAt: 'asc' },
+  });
+
+  return rows.flatMap((row) =>
+    row.dueAt === null ? [] : [{ atomId: row.atomId, skill: row.skill as Skill, dueAt: row.dueAt }],
+  );
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: PASS, 37 tests in the package.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/api
+git commit -m "feat(api): persist and load FSRS scheduler state"
+```
+
+---
+
+### Task 12: The frontier query
+
+**Files:**
+- Create: `apps/api/src/graph/frontier-repo.ts`
+- Test: `apps/api/test/frontier-repo.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`apps/api/test/frontier-repo.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { loadFrontier } from '../src/graph/frontier-repo.js';
+import { loadFixture } from '../src/fixtures/load-fixture.js';
+import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
+import { testDb } from './db-helper.js';
+
+const NOW = new Date('2026-09-19T10:00:00.000Z');
+
+async function master(atomId: string, skill: string) {
+  await testDb.reviewState.create({
+    data: {
+      userId: DEFAULT_USER_ID,
+      atomId,
+      skill,
+      verifiedSuccesses: 2,
+      intervalDays: 3,
+      dueAt: new Date(NOW.getTime() + 3 * 86_400_000),
+    },
+  });
+}
+
+describe('loadFrontier', () => {
+  it('offers only root atoms on a fresh profile', async () => {
+    await loadFixture(testDb);
+
+    const ids = [...new Set((await loadFrontier(testDb, DEFAULT_USER_ID, NOW)).map((i) => i.atomId))];
+
+    expect(ids.sort()).toEqual([
+      'final:iang',
+      'initial:x',
+      'stroke:heng',
+      'stroke:pie',
+      'stroke:shu',
+      'tone:2',
+      'tone:3',
+    ]);
+  });
+
+  it('never offers a locked atom', async () => {
+    await loadFixture(testDb);
+
+    const ids = (await loadFrontier(testDb, DEFAULT_USER_ID, NOW)).map((i) => i.atomId);
+
+    expect(ids).not.toContain('character:ming');
+    expect(ids).not.toContain('component:ri');
+  });
+
+  it('offers a component once its strokes are mastered at write', async () => {
+    await loadFixture(testDb);
+    await master('stroke:shu', 'write');
+    await master('stroke:heng', 'write');
+
+    const ids = (await loadFrontier(testDb, DEFAULT_USER_ID, NOW)).map((i) => i.atomId);
+
+    expect(ids).toContain('component:ri');
+  });
+
+  it('does not re-offer a pair already being studied', async () => {
+    await loadFixture(testDb);
+    await master('stroke:heng', 'write');
+
+    const heng = (await loadFrontier(testDb, DEFAULT_USER_ID, NOW)).filter(
+      (item) => item.atomId === 'stroke:heng',
+    );
+
+    expect(heng.map((item) => item.skill)).not.toContain('write');
+  });
+
+  it('reports depth so shallower atoms can be introduced first', async () => {
+    await loadFixture(testDb);
+    await master('stroke:shu', 'write');
+    await master('stroke:heng', 'write');
+
+    const frontier = await loadFrontier(testDb, DEFAULT_USER_ID, NOW);
+
+    expect(frontier.find((item) => item.atomId === 'stroke:pie')?.depth).toBe(0);
+    expect(frontier.find((item) => item.atomId === 'component:ri')?.depth).toBeGreaterThan(0);
+  });
+
+  it('never offers an assemble drill for an atom with no parts', async () => {
+    await loadFixture(testDb);
+
+    const strokeSkills = (await loadFrontier(testDb, DEFAULT_USER_ID, NOW))
+      .filter((item) => item.atomId === 'stroke:heng')
+      .map((item) => item.skill);
+
+    expect(strokeSkills).not.toContain('assemble');
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: FAIL - cannot resolve `../src/graph/frontier-repo.js`.
+
+- [ ] **Step 3: Write the implementation**
+
+`apps/api/src/graph/frontier-repo.ts`:
+
+```ts
+import { atomKindSchema, trackSchema } from '@app/contracts';
+import { SCHEDULABLE_SKILLS, isUnlocked, type FrontierItem, type Graph } from '@app/domain';
+import type { Db } from '../db.js';
+import { loadGraph, loadMasteryLookup } from './graph-repo.js';
+
+type Tx = Db | Parameters<Parameters<Db['$transaction']>[0]>[0];
+
+/** Longest path down to a root, so parts are introduced before wholes. */
+function depthOf(atomId: string, graph: Graph, memo: Map<string, number>): number {
+  const cached = memo.get(atomId);
+  if (cached !== undefined) return cached;
+
+  memo.set(atomId, 0);
+  const edges = graph.edgesByParent.get(atomId);
+  const depth =
+    edges === undefined || edges.length === 0
+      ? 0
+      : 1 + Math.max(...edges.map((edge) => depthOf(edge.childId, graph, memo)));
+
+  memo.set(atomId, depth);
+  return depth;
+}
+
+/**
+ * Unlocked (atom, skill) pairs the learner has not started yet. A pair that
+ * already has a review row belongs to the due queue, not here. `_now` is
+ * accepted for symmetry with the other repositories and future scheduling
+ * windows.
+ */
+export async function loadFrontier(db: Tx, userId: string, _now: Date): Promise<FrontierItem[]> {
+  const [atoms, graph, isMastered, started] = await Promise.all([
+    db.atom.findMany({ orderBy: { id: 'asc' } }),
+    loadGraph(db as Db),
+    loadMasteryLookup(db as Db, userId),
+    db.reviewState.findMany({ where: { userId }, select: { atomId: true, skill: true } }),
+  ]);
+
+  const startedKeys = new Set(started.map((row) => `${row.atomId}:${row.skill}`));
+  const memo = new Map<string, number>();
+  const out: FrontierItem[] = [];
+
+  for (const atom of atoms) {
+    if (!isUnlocked(atom.id, graph, isMastered)) continue;
+
+    const hasParts = (graph.edgesByParent.get(atom.id)?.length ?? 0) > 0;
+
+    for (const skill of SCHEDULABLE_SKILLS) {
+      if (startedKeys.has(`${atom.id}:${skill}`)) continue;
+      if (skill === 'assemble' && !hasParts) continue;
+
+      out.push({
+        atomId: atom.id,
+        skill,
+        depth: depthOf(atom.id, graph, memo),
+        track: trackSchema.parse(atom.track),
+        kind: atomKindSchema.parse(atom.kind),
+      });
+    }
+  }
+
+  return out;
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: PASS, 43 tests in the package.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/api
+git commit -m "feat(api): query the unlocked frontier of unstudied pairs"
+```
+
+---
+
+### Task 13: Prompt builder
+
+**Files:**
+- Create: `apps/api/src/session/prompt-builder.ts`
+- Test: `apps/api/test/prompt-builder.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`apps/api/test/prompt-builder.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { atomSchema } from '@app/contracts';
+import { buildGraph } from '@app/domain';
+import { CHOICE_COUNT, buildPrompt } from '../src/session/prompt-builder.js';
+import { fixtureAtoms, fixtureEdges } from '../src/fixtures/fixture-graph.js';
+
+const graph = buildGraph(fixtureEdges);
+const pool = fixtureAtoms.map((atom) => atomSchema.parse(atom));
+const ri = pool.find((atom) => atom.id === 'component:ri')!;
+const ming = pool.find((atom) => atom.id === 'character:ming')!;
+const heng = pool.find((atom) => atom.id === 'stroke:heng')!;
+
+describe('buildPrompt: recognize-choice', () => {
+  it('offers exactly four distinct choices including the answer', () => {
+    const prompt = buildPrompt('recognize-choice', ri, pool, graph);
+
+    expect(prompt.choices).toHaveLength(CHOICE_COUNT);
+    expect(new Set(prompt.choices.map((c) => c.id)).size).toBe(CHOICE_COUNT);
+    expect(prompt.choices.map((c) => c.id)).toContain('component:ri');
+  });
+
+  it('prefers distractors of the same kind, which is what trains discrimination', () => {
+    const prompt = buildPrompt('recognize-choice', ri, pool, graph);
+    const kinds = prompt.choices.map((c) => pool.find((a) => a.id === c.id)?.kind);
+
+    expect(kinds.filter((kind) => kind === 'component').length).toBeGreaterThan(1);
+  });
+
+  it('is deterministic', () => {
+    expect(buildPrompt('recognize-choice', ri, pool, graph)).toEqual(
+      buildPrompt('recognize-choice', ri, pool, graph),
+    );
+  });
+});
+
+describe('buildPrompt: assemble', () => {
+  it('produces one slot per composition edge, in order', () => {
+    const prompt = buildPrompt('assemble', ming, pool, graph);
+
+    expect(prompt.slots.map((slot) => slot.slotIndex)).toEqual([0, 1]);
+    expect(prompt.slots[0]?.layout).toBe('left-right');
+  });
+
+  it('offers every correct child plus distractors', () => {
+    const prompt = buildPrompt('assemble', ming, pool, graph);
+    const ids = prompt.candidates.map((atom) => atom.id);
+
+    expect(ids).toContain('component:ri');
+    expect(ids).toContain('component:yue');
+    expect(prompt.candidates.length).toBeGreaterThan(2);
+  });
+
+  it('never offers the answer itself as a candidate part', () => {
+    expect(
+      buildPrompt('assemble', ming, pool, graph).candidates.map((atom) => atom.id),
+    ).not.toContain('character:ming');
+  });
+});
+
+describe('buildPrompt: recall-text', () => {
+  it('needs no choices or slots', () => {
+    expect(buildPrompt('recall-text', heng, pool, graph)).toEqual({
+      choices: [],
+      slots: [],
+      candidates: [],
+    });
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: FAIL - cannot resolve `../src/session/prompt-builder.js`.
+
+- [ ] **Step 3: Write the implementation**
+
+`apps/api/src/session/prompt-builder.ts`:
+
+```ts
+import { layoutSchema, type Atom, type Drill, type Layout } from '@app/contracts';
+import type { Graph } from '@app/domain';
+
+export const CHOICE_COUNT = 4;
+const ASSEMBLE_DISTRACTORS = 2;
+
+export interface PromptParts {
+  choices: { id: string; label: string }[];
+  slots: { slotIndex: number; layout: Layout }[];
+  candidates: Atom[];
+}
+
+/**
+ * Distractors are drawn from atoms of the same kind first, because that is what
+ * makes a recognize drill train discrimination (日 against 目 against 白) rather
+ * than elimination. Selection is deterministic so tests can assert on it; the
+ * web client in a later plan can vary it per rep.
+ */
+export function buildPrompt(
+  drill: Drill,
+  atom: Atom,
+  pool: readonly Atom[],
+  graph: Graph,
+): PromptParts {
+  if (drill === 'recognize-choice') {
+    const others = pool.filter((candidate) => candidate.id !== atom.id);
+    const sameKind = others.filter((candidate) => candidate.kind === atom.kind);
+    const rest = others.filter((candidate) => candidate.kind !== atom.kind);
+
+    const choices = [atom, ...sameKind, ...rest]
+      .slice(0, CHOICE_COUNT)
+      .map((candidate) => ({ id: candidate.id, label: candidate.meaning ?? candidate.label }))
+      .sort((a, b) => a.id.localeCompare(b.id));
+
+    return { choices, slots: [], candidates: [] };
+  }
+
+  if (drill === 'assemble') {
+    const edges = [...(graph.edgesByParent.get(atom.id) ?? [])].sort(
+      (a, b) => a.slotIndex - b.slotIndex,
+    );
+    const childIds = new Set(edges.map((edge) => edge.childId));
+
+    const children = pool.filter((candidate) => childIds.has(candidate.id));
+    const distractors = pool
+      .filter((candidate) => !childIds.has(candidate.id) && candidate.id !== atom.id)
+      .slice(0, ASSEMBLE_DISTRACTORS);
+
+    return {
+      choices: [],
+      slots: edges.map((edge) => ({
+        slotIndex: edge.slotIndex,
+        layout: layoutSchema.parse(edge.layout),
+      })),
+      candidates: [...children, ...distractors].sort((a, b) => a.id.localeCompare(b.id)),
+    };
+  }
+
+  return { choices: [], slots: [], candidates: [] };
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: PASS, 50 tests in the package.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/api
+git commit -m "feat(api): build renderable prompts for choice and assembly drills"
+```
+
+---
+
+### Task 14: Session service - create, resume, complete
+
+**Files:**
+- Create: `apps/api/src/session/session-service.ts`
+- Test: `apps/api/test/session-service.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`apps/api/test/session-service.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_DAILY_GOAL } from '@app/domain';
+import { completeSession, currentSession, startSession } from '../src/session/session-service.js';
+import { loadFixture } from '../src/fixtures/load-fixture.js';
+import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
+import { testDb } from './db-helper.js';
+
+const NOW = new Date('2026-09-19T10:00:00.000Z');
+
+describe('startSession', () => {
+  it('builds a queue of root atoms for a fresh profile', async () => {
+    await loadFixture(testDb);
+
+    const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+
+    expect(session.goalReps).toBe(DEFAULT_DAILY_GOAL);
+    expect(session.reps.length).toBeGreaterThan(0);
+    expect(session.reps.every((rep) => rep.isNew)).toBe(true);
+  });
+
+  it('never queues a locked atom', async () => {
+    await loadFixture(testDb);
+
+    const ids = (await startSession(testDb, DEFAULT_USER_ID, NOW)).reps.map((rep) => rep.atom.id);
+
+    expect(ids).not.toContain('character:ming');
+    expect(ids).not.toContain('component:ri');
+  });
+
+  it('respects the new-atom budget', async () => {
+    await loadFixture(testDb);
+
+    expect((await startSession(testDb, DEFAULT_USER_ID, NOW)).reps.length).toBeLessThanOrEqual(8);
+  });
+
+  it('queues no hear or say drills, because there is no audio yet', async () => {
+    await loadFixture(testDb);
+
+    const skills = (await startSession(testDb, DEFAULT_USER_ID, NOW)).reps.map((rep) => rep.skill);
+
+    expect(skills).not.toContain('hear');
+    expect(skills).not.toContain('say');
+  });
+
+  it('gives a recognize rep four distinct choices including the right one', async () => {
+    await loadFixture(testDb);
+
+    const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    const recognize = session.reps.find((rep) => rep.drill === 'recognize-choice');
+
+    expect(recognize).toBeDefined();
+    expect(recognize?.choices).toHaveLength(4);
+    expect(recognize?.choices.map((choice) => choice.id)).toContain(recognize?.atom.id);
+  });
+
+  it('persists reps with contiguous positions from zero', async () => {
+    await loadFixture(testDb);
+
+    const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+
+    expect(session.reps.map((rep) => rep.position)).toEqual(session.reps.map((_, index) => index));
+  });
+
+  it('returns the existing session instead of starting a second one', async () => {
+    await loadFixture(testDb);
+
+    const first = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    const second = await startSession(testDb, DEFAULT_USER_ID, NOW);
+
+    expect(second.id).toBe(first.id);
+    expect(await testDb.session.count()).toBe(1);
+  });
+});
+
+describe('currentSession', () => {
+  it('returns null when nothing is open', async () => {
+    await loadFixture(testDb);
+
+    expect(await currentSession(testDb, DEFAULT_USER_ID)).toBeNull();
+  });
+
+  it('resumes an open session with its reps in order', async () => {
+    await loadFixture(testDb);
+    const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
+
+    const resumed = await currentSession(testDb, DEFAULT_USER_ID);
+
+    expect(resumed?.id).toBe(started.id);
+    expect(resumed?.reps.map((rep) => rep.position)).toEqual(started.reps.map((rep) => rep.position));
+  });
+});
+
+describe('completeSession', () => {
+  it('closes the session so the next start builds a new one', async () => {
+    await loadFixture(testDb);
+    const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
+
+    await completeSession(testDb, DEFAULT_USER_ID, started.id, NOW);
+
+    expect(await currentSession(testDb, DEFAULT_USER_ID)).toBeNull();
+  });
+
+  it('is idempotent', async () => {
+    await loadFixture(testDb);
+    const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
+
+    await completeSession(testDb, DEFAULT_USER_ID, started.id, NOW);
+    await completeSession(testDb, DEFAULT_USER_ID, started.id, NOW);
+
+    const row = await testDb.session.findUniqueOrThrow({ where: { id: started.id } });
+    expect(row.completedAt).not.toBeNull();
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: FAIL - cannot resolve `../src/session/session-service.js`.
+
+- [ ] **Step 3: Write the implementation**
+
+`apps/api/src/session/session-service.ts`:
+
+```ts
+import {
+  atomKindSchema,
+  atomSchema,
+  drillSchema,
+  skillSchema,
+  trackSchema,
+  type SessionView,
+} from '@app/contracts';
+import {
+  DEFAULT_DAILY_GOAL,
+  DEFAULT_OVERDUE_CAP,
+  buildQueue,
+  drillFor,
+  groupOf,
+  interleave,
+  newAtomBudget,
+} from '@app/domain';
+import type { Db } from '../db.js';
+import { loadFrontier } from '../graph/frontier-repo.js';
+import { loadGraph } from '../graph/graph-repo.js';
+import { loadDueItems } from '../scheduler/review-state-repo.js';
+import { buildPrompt } from './prompt-builder.js';
+
+type Tx = Db | Parameters<Parameters<Db['$transaction']>[0]>[0];
+
+const SESSION_INCLUDE = {
+  reps: { orderBy: { position: 'asc' }, include: { atom: true } },
+} as const;
+
+export async function currentSession(db: Tx, userId: string): Promise<SessionView | null> {
+  const row = await db.session.findFirst({
+    where: { userId, completedAt: null },
+    orderBy: { startedAt: 'desc' },
+    include: SESSION_INCLUDE,
+  });
+
+  return row === null ? null : toView(db, row);
+}
+
+export async function startSession(db: Tx, userId: string, now: Date): Promise<SessionView> {
+  const existing = await currentSession(db, userId);
+  if (existing !== null) return existing;
+
+  const [due, frontier, atoms] = await Promise.all([
+    loadDueItems(db, userId, now),
+    loadFrontier(db, userId, now),
+    db.atom.findMany({ orderBy: { id: 'asc' } }),
+  ]);
+
+  const atomById = new Map(atoms.map((atom) => [atom.id, atom]));
+
+  const selected = buildQueue({
+    now,
+    due,
+    frontier,
+    newBudget: newAtomBudget(due.length),
+    overdueCap: DEFAULT_OVERDUE_CAP,
+  });
+
+  const ordered = interleave(
+    selected.map((item, index) => {
+      const atom = atomById.get(item.atomId);
+      return {
+        id: `${item.atomId}:${item.skill}:${index}`,
+        group:
+          atom === undefined
+            ? 'unknown'
+            : groupOf(trackSchema.parse(atom.track), atomKindSchema.parse(atom.kind)),
+        item,
+      };
+    }),
+  ).map((entry) => entry.item);
+
+  const created = await db.session.create({
+    data: {
+      userId,
+      goalReps: DEFAULT_DAILY_GOAL,
+      reps: {
+        create: ordered.map((item, position) => {
+          const atom = atomById.get(item.atomId);
+          if (atom === undefined) {
+            throw new Error(`queued atom ${item.atomId} is missing from the database`);
+          }
+
+          return {
+            position,
+            atomId: item.atomId,
+            skill: item.skill,
+            drill: drillFor(atomKindSchema.parse(atom.kind), item.skill),
+            isNew: item.isNew,
+          };
+        }),
+      },
+    },
+    include: SESSION_INCLUDE,
+  });
+
+  return toView(db, created);
+}
+
+export async function completeSession(
+  db: Tx,
+  userId: string,
+  sessionId: string,
+  now: Date,
+): Promise<void> {
+  await db.session.updateMany({
+    where: { id: sessionId, userId, completedAt: null },
+    data: { completedAt: now },
+  });
+}
+
+interface SessionRow {
+  id: string;
+  goalReps: number;
+  completedAt: Date | null;
+  reps: {
+    id: string;
+    position: number;
+    skill: string;
+    drill: string;
+    isNew: boolean;
+    atom: unknown;
+  }[];
+}
+
+async function toView(db: Tx, row: SessionRow): Promise<SessionView> {
+  const [graph, pool] = await Promise.all([
+    loadGraph(db as Db),
+    db.atom.findMany({ orderBy: { id: 'asc' } }),
+  ]);
+
+  const parsedPool = pool.map((atom) => atomSchema.parse(atom));
+
+  return {
+    id: row.id,
+    goalReps: row.goalReps,
+    completedAt: row.completedAt === null ? null : row.completedAt.toISOString(),
+    reps: row.reps.map((rep) => {
+      const atom = atomSchema.parse(rep.atom);
+      const drill = drillSchema.parse(rep.drill);
+      const prompt = buildPrompt(drill, atom, parsedPool, graph);
+
+      return {
+        id: rep.id,
+        position: rep.position,
+        atom,
+        skill: skillSchema.parse(rep.skill),
+        drill,
+        isNew: rep.isNew,
+        choices: prompt.choices,
+        slots: prompt.slots,
+        candidates: prompt.candidates,
+      };
+    }),
+  };
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: PASS, 61 tests in the package.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/api
+git commit -m "feat(api): start, resume and complete study sessions"
+```
+
+---
+
+### Task 15: Rep commit service
+
+The transactional heart of the plan: grade, reschedule, recompute unlocks, all or
+nothing.
+
+**Files:**
+- Create: `apps/api/src/session/rep-service.ts`
+- Test: `apps/api/test/rep-service.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`apps/api/test/rep-service.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { submitRep } from '../src/session/rep-service.js';
+import { startSession } from '../src/session/session-service.js';
+import { loadFixture } from '../src/fixtures/load-fixture.js';
+import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
+import { testDb } from './db-helper.js';
+
+const NOW = new Date('2026-09-19T10:00:00.000Z');
+
+async function repOfDrill(drill: string) {
+  const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+  const rep = session.reps.find((candidate) => candidate.drill === drill);
+  if (rep === undefined) throw new Error(`no ${drill} rep in the queue`);
+  return { session, rep };
+}
+
+describe('submitRep', () => {
+  it('grades a correct typed recall and schedules the atom forward', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+
+    const result = await submitRep(
+      testDb,
+      DEFAULT_USER_ID,
+      session.id,
+      rep.id,
+      { answer: { kind: 'text', text: rep.atom.form } },
+      NOW,
+    );
+
+    expect(result).toMatchObject({ correct: true, rating: 'good', provenance: 'verified' });
+
+    const state = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill },
+    });
+    expect(state.reps).toBe(1);
+    expect(state.verifiedSuccesses).toBe(1);
+    expect(state.dueAt?.getTime()).toBeGreaterThan(NOW.getTime());
+  });
+
+  it('grades a wrong answer as again and counts no success', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+
+    const result = await submitRep(
+      testDb,
+      DEFAULT_USER_ID,
+      session.id,
+      rep.id,
+      { answer: { kind: 'text', text: 'definitely-wrong' } },
+      NOW,
+    );
+
+    expect(result).toMatchObject({ correct: false, rating: 'again' });
+
+    const state = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill },
+    });
+    expect(state.verifiedSuccesses).toBe(0);
+  });
+
+  it('honours an effort hint on a correct answer', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+
+    const result = await submitRep(
+      testDb,
+      DEFAULT_USER_ID,
+      session.id,
+      rep.id,
+      { answer: { kind: 'text', text: rep.atom.form }, effort: 'easy' },
+      NOW,
+    );
+
+    expect(result.rating).toBe('easy');
+  });
+
+  it('marks the rep answered and records the day key', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+
+    await submitRep(
+      testDb,
+      DEFAULT_USER_ID,
+      session.id,
+      rep.id,
+      { answer: { kind: 'text', text: rep.atom.form } },
+      NOW,
+    );
+
+    const row = await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } });
+    expect(row).toMatchObject({ status: 'answered', correct: true, provenance: 'verified' });
+    expect(row.dayKey).toBe('2026-09-19');
+    expect(row.answeredAt).not.toBeNull();
+  });
+
+  it('refuses to answer the same rep twice', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+
+    await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW);
+
+    await expect(
+      submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW),
+    ).rejects.toThrow(/already answered/i);
+  });
+
+  it('refuses a rep that does not belong to the session', async () => {
+    await loadFixture(testDb);
+    const { rep } = await repOfDrill('recall-text');
+
+    await expect(
+      submitRep(
+        testDb,
+        DEFAULT_USER_ID,
+        'session-that-does-not-exist',
+        rep.id,
+        { answer: { kind: 'text', text: rep.atom.form } },
+        NOW,
+      ),
+    ).rejects.toThrow(/not found/i);
+  });
+
+  it('reports an atom that this rep just unlocked', async () => {
+    await loadFixture(testDb);
+
+    for (const atomId of ['stroke:shu', 'stroke:heng']) {
+      await testDb.reviewState.create({
+        data: {
+          userId: DEFAULT_USER_ID,
+          atomId,
+          skill: 'write',
+          verifiedSuccesses: 1,
+          intervalDays: 3,
+          dueAt: new Date(NOW.getTime() - 60_000),
+        },
+      });
+    }
+
+    const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    const shu = session.reps.find((r) => r.atom.id === 'stroke:shu' && r.skill === 'write');
+    const heng = session.reps.find((r) => r.atom.id === 'stroke:heng' && r.skill === 'write');
+    if (shu === undefined || heng === undefined) throw new Error('expected both strokes due');
+
+    await submitRep(
+      testDb,
+      DEFAULT_USER_ID,
+      session.id,
+      shu.id,
+      { answer: { kind: 'text', text: shu.atom.form }, effort: 'easy' },
+      NOW,
+    );
+
+    const result = await submitRep(
+      testDb,
+      DEFAULT_USER_ID,
+      session.id,
+      heng.id,
+      { answer: { kind: 'text', text: heng.atom.form }, effort: 'easy' },
+      NOW,
+    );
+
+    expect(result.newlyUnlocked.map((atom) => atom.id)).toContain('component:ri');
+  });
+
+  it('never lets a self-reported speech rep count toward mastery', async () => {
+    await loadFixture(testDb);
+    const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+
+    const rep = await testDb.rep.create({
+      data: {
+        sessionId: session.id,
+        position: 999,
+        atomId: 'syllable:xiang3',
+        skill: 'say',
+        drill: 'say-speech',
+      },
+    });
+
+    const result = await submitRep(
+      testDb,
+      DEFAULT_USER_ID,
+      session.id,
+      rep.id,
+      { answer: { kind: 'speech', transcript: 'xiǎng' } },
+      NOW,
+    );
+
+    expect(result).toMatchObject({ correct: true, provenance: 'self_reported' });
+
+    const state = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: 'syllable:xiang3', skill: 'say' },
+    });
+    expect(state.verifiedSuccesses).toBe(0);
+  });
+
+  it('writes nothing when the rep is rejected', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+
+    await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW);
+    const statesBefore = await testDb.reviewState.count();
+
+    await expect(
+      submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW),
+    ).rejects.toThrow();
+
+    expect(await testDb.reviewState.count()).toBe(statesBefore);
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: FAIL - cannot resolve `../src/session/rep-service.js`.
+
+- [ ] **Step 3: Write the implementation**
+
+`apps/api/src/session/rep-service.ts`:
+
+```ts
+import { atomSchema, drillSchema, skillSchema, type RepResult, type SubmitRep } from '@app/contracts';
+import {
+  computeNewlyUnlocked,
+  deriveRating,
+  gradeAnswer,
+  isUnlocked,
+  type ExpectedAnswer,
+} from '@app/domain';
+import { applyRating } from '@app/scheduler';
+import type { Db } from '../db.js';
+import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
+import { loadSchedulerState, saveSchedulerState } from '../scheduler/review-state-repo.js';
+import { dayKeyFor } from '../stats/stats-service.js';
+
+/**
+ * Grades one rep and commits everything it implies in a single transaction: the
+ * rep row, the scheduler state, and the unlock recomputation. A failure part way
+ * through therefore leaves the rep unanswered rather than half-scheduled.
+ */
+export async function submitRep(
+  db: Db,
+  userId: string,
+  sessionId: string,
+  repId: string,
+  submission: SubmitRep,
+  now: Date,
+): Promise<RepResult> {
+  return db.$transaction(async (tx) => {
+    const rep = await tx.rep.findFirst({
+      where: { id: repId, sessionId, session: { userId } },
+      include: { atom: true },
+    });
+
+    if (rep === null) throw new Error(`rep ${repId} not found in session ${sessionId}`);
+    if (rep.status !== 'pending') throw new Error(`rep ${repId} was already answered`);
+
+    const atom = atomSchema.parse(rep.atom);
+    const skill = skillSchema.parse(rep.skill);
+    const graph = await loadGraph(tx as unknown as Db);
+
+    const expected: ExpectedAnswer = {
+      drill: drillSchema.parse(rep.drill),
+      atomId: atom.id,
+      form: atom.form,
+      slots: (graph.edgesByParent.get(atom.id) ?? []).map((edge) => ({
+        slotIndex: edge.slotIndex,
+        atomId: edge.childId,
+      })),
+    };
+
+    const outcome = gradeAnswer(expected, submission.answer);
+    const rating = deriveRating(outcome.correct, submission.effort);
+
+    const masteryBefore = await loadMasteryLookup(tx as unknown as Db, userId);
+    const wasUnlocked = (atomId: string) => isUnlocked(atomId, graph, masteryBefore);
+
+    const state = await loadSchedulerState(tx, userId, atom.id, skill, now);
+    const verifiedDelta = outcome.correct && outcome.provenance === 'verified' ? 1 : 0;
+
+    await saveSchedulerState(
+      tx,
+      userId,
+      atom.id,
+      skill,
+      applyRating(state, rating, now),
+      verifiedDelta,
+    );
+
+    await tx.rep.update({
+      where: { id: repId },
+      data: {
+        status: 'answered',
+        correct: outcome.correct,
+        rating,
+        provenance: outcome.provenance,
+        answeredAt: now,
+        dayKey: dayKeyFor(now),
+      },
+    });
+
+    const masteryAfter = await loadMasteryLookup(tx as unknown as Db, userId);
+    const unlockedIds = computeNewlyUnlocked(atom.id, graph, masteryAfter, wasUnlocked);
+
+    const unlockedRows =
+      unlockedIds.length === 0
+        ? []
+        : await tx.atom.findMany({ where: { id: { in: unlockedIds } }, orderBy: { id: 'asc' } });
+
+    return {
+      correct: outcome.correct,
+      rating,
+      provenance: outcome.provenance,
+      expected: outcome.expected,
+      newlyUnlocked: unlockedRows.map((row) => atomSchema.parse(row)),
+    };
+  });
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: PASS, 70 tests in the package.
+
+The `tx as unknown as Db` casts exist because `loadGraph` and `loadMasteryLookup`
+were written in Plan 1 against the full client type. Widening those two signatures
+to accept the transaction type, and dropping the casts, is a small and welcome
+improvement - report whichever you did.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/api
+git commit -m "feat(api): grade, reschedule and recompute unlocks in one transaction"
+```
+
+---
+
+### Task 16: Session and stats endpoints
+
+**Files:**
+- Create: `apps/api/src/session/routes.ts`
+- Create: `apps/api/src/stats/routes.ts`
+- Modify: `apps/api/src/app.ts`
+- Test: `apps/api/test/session-routes.test.ts`
+
+- [ ] **Step 1: Write the failing test**
+
+`apps/api/test/session-routes.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { loadFixture } from '../src/fixtures/load-fixture.js';
+import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
+import { testDb } from './db-helper.js';
+
+function app() {
+  return buildApp({ db: testDb, userId: DEFAULT_USER_ID });
+}
+
+async function openSession() {
+  return (await app().inject({ method: 'POST', url: '/sessions' })).json();
+}
+
+describe('POST /sessions', () => {
+  it('creates a session with a queue', async () => {
+    await loadFixture(testDb);
+
+    const response = await app().inject({ method: 'POST', url: '/sessions' });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json().reps.length).toBeGreaterThan(0);
+    expect(response.json().goalReps).toBe(40);
+  });
+
+  it('returns the open session rather than creating a second', async () => {
+    await loadFixture(testDb);
+
+    const first = await openSession();
+    const second = await openSession();
+
+    expect(second.id).toBe(first.id);
+    expect(await testDb.session.count()).toBe(1);
+  });
+});
+
+describe('GET /sessions/current', () => {
+  it('returns 404 when no session is open', async () => {
+    await loadFixture(testDb);
+
+    const response = await app().inject({ method: 'GET', url: '/sessions/current' });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'no_open_session' });
+  });
+
+  it('resumes the open session', async () => {
+    await loadFixture(testDb);
+    const created = await openSession();
+
+    const response = await app().inject({ method: 'GET', url: '/sessions/current' });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().id).toBe(created.id);
+  });
+});
+
+describe('POST /sessions/:id/reps/:repId', () => {
+  it('grades an answer and returns the result', async () => {
+    await loadFixture(testDb);
+    const session = await openSession();
+    const rep = session.reps.find((r: { drill: string }) => r.drill === 'recall-text');
+
+    const response = await app().inject({
+      method: 'POST',
+      url: `/sessions/${session.id}/reps/${rep.id}`,
+      payload: { answer: { kind: 'text', text: rep.atom.form } },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ correct: true, rating: 'good' });
+  });
+
+  it('rejects a malformed answer with 400', async () => {
+    await loadFixture(testDb);
+    const session = await openSession();
+
+    const response = await app().inject({
+      method: 'POST',
+      url: `/sessions/${session.id}/reps/${session.reps[0].id}`,
+      payload: { answer: { kind: 'telepathy' } },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ error: 'invalid_answer' });
+  });
+
+  it('ignores a client-supplied correctness claim', async () => {
+    await loadFixture(testDb);
+    const session = await openSession();
+    const rep = session.reps.find((r: { drill: string }) => r.drill === 'recall-text');
+
+    const response = await app().inject({
+      method: 'POST',
+      url: `/sessions/${session.id}/reps/${rep.id}`,
+      payload: { answer: { kind: 'text', text: 'wrong' }, correct: true },
+    });
+
+    expect(response.json().correct).toBe(false);
+  });
+
+  it('returns 409 for a rep already answered', async () => {
+    await loadFixture(testDb);
+    const session = await openSession();
+    const rep = session.reps.find((r: { drill: string }) => r.drill === 'recall-text');
+    const payload = { answer: { kind: 'text', text: rep.atom.form } };
+
+    await app().inject({ method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`, payload });
+    const again = await app().inject({
+      method: 'POST',
+      url: `/sessions/${session.id}/reps/${rep.id}`,
+      payload,
+    });
+
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toEqual({ error: 'rep_answered' });
+  });
+
+  it('returns 404 for an unknown rep', async () => {
+    await loadFixture(testDb);
+    const session = await openSession();
+
+    const response = await app().inject({
+      method: 'POST',
+      url: `/sessions/${session.id}/reps/nope`,
+      payload: { answer: { kind: 'text', text: '日' } },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'rep_not_found' });
+  });
+});
+
+describe('POST /sessions/:id/complete', () => {
+  it('closes the session', async () => {
+    await loadFixture(testDb);
+    const session = await openSession();
+
+    const response = await app().inject({
+      method: 'POST',
+      url: `/sessions/${session.id}/complete`,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect((await app().inject({ method: 'GET', url: '/sessions/current' })).statusCode).toBe(404);
+  });
+});
+
+describe('GET /stats', () => {
+  it('reports the day, goal and backlog', async () => {
+    await loadFixture(testDb);
+
+    const response = await app().inject({ method: 'GET', url: '/stats' });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ repsToday: 0, goalReps: 40, streakDays: 0 });
+  });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: FAIL - cannot resolve `../src/session/routes.js`.
+
+- [ ] **Step 3: Write the routes**
+
+`apps/api/src/session/routes.ts`:
+
+```ts
+import { submitRepSchema } from '@app/contracts';
+import type { FastifyInstance } from 'fastify';
+import type { Db } from '../db.js';
+import { submitRep } from './rep-service.js';
+import { completeSession, currentSession, startSession } from './session-service.js';
+
+export interface SessionRouteDeps {
+  db: Db;
+  userId: string;
+  now?: () => Date;
+}
+
+export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDeps): void {
+  const { db, userId } = deps;
+  const clock = deps.now ?? (() => new Date());
+
+  app.post('/sessions', async (_request, reply) => {
+    return reply.code(201).send(await startSession(db, userId, clock()));
+  });
+
+  app.get('/sessions/current', async (_request, reply) => {
+    const session = await currentSession(db, userId);
+    if (session === null) return reply.code(404).send({ error: 'no_open_session' });
+    return reply.send(session);
+  });
+
+  app.post('/sessions/:id/reps/:repId', async (request, reply) => {
+    const { id, repId } = request.params as { id: string; repId: string };
+
+    const submission = submitRepSchema.safeParse(request.body);
+    if (!submission.success) return reply.code(400).send({ error: 'invalid_answer' });
+
+    try {
+      return reply.send(await submitRep(db, userId, id, repId, submission.data, clock()));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (/already answered/i.test(message)) return reply.code(409).send({ error: 'rep_answered' });
+      if (/not found/i.test(message)) return reply.code(404).send({ error: 'rep_not_found' });
+      throw error;
+    }
+  });
+
+  app.post('/sessions/:id/complete', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    await completeSession(db, userId, id, clock());
+    return reply.send({ status: 'completed' });
+  });
+}
+```
+
+`apps/api/src/stats/routes.ts`:
+
+```ts
+import type { FastifyInstance } from 'fastify';
+import type { Db } from '../db.js';
+import { loadStats } from './stats-service.js';
+
+export interface StatsRouteDeps {
+  db: Db;
+  userId: string;
+  now?: () => Date;
+}
+
+export function registerStatsRoutes(app: FastifyInstance, deps: StatsRouteDeps): void {
+  const clock = deps.now ?? (() => new Date());
+
+  app.get('/stats', async (_request, reply) => {
+    return reply.send(await loadStats(deps.db, deps.userId, clock()));
+  });
+}
+```
+
+Replace `apps/api/src/app.ts` with:
+
+```ts
+import Fastify, { type FastifyInstance } from 'fastify';
+import type { Db } from './db.js';
+import { registerGraphRoutes } from './graph/routes.js';
+import { registerSessionRoutes } from './session/routes.js';
+import { registerStatsRoutes } from './stats/routes.js';
+
+export interface AppDeps {
+  db: Db;
+  userId: string;
+  now?: () => Date;
+}
+
+export function buildApp(deps: AppDeps): FastifyInstance {
+  const app = Fastify({ logger: false });
+
+  app.get('/health', async (_request, reply) => {
+    await deps.db.$queryRaw`SELECT 1`;
+    return reply.send({ status: 'ok' });
+  });
+
+  registerGraphRoutes(app, deps);
+  registerSessionRoutes(app, deps);
+  registerStatsRoutes(app, deps);
+
+  return app;
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: PASS, 81 tests in the package.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add apps/api
+git commit -m "feat(api): expose session and stats endpoints"
+```
+
+---
+
+### Task 17: The unlock journey, end to end over HTTP
+
+The acceptance test for the whole plan: study the parts, watch the whole become
+reachable, entirely through the API.
+
+**Files:**
+- Test: `apps/api/test/journey.test.ts`
+
+- [ ] **Step 1: Write the test**
+
+`apps/api/test/journey.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { loadFixture } from '../src/fixtures/load-fixture.js';
+import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
+import { testDb } from './db-helper.js';
+
+interface RepShape {
+  id: string;
+  drill: string;
+  atom: { id: string; form: string };
+  slots: { slotIndex: number }[];
+}
+
+/** The answer that is correct for a rep, built from the real composition rows. */
+function correctAnswerFor(rep: RepShape, childrenByParent: Map<string, string[]>) {
+  if (rep.drill === 'recognize-choice') return { kind: 'choice', choiceId: rep.atom.id };
+
+  if (rep.drill === 'assemble') {
+    const children = childrenByParent.get(rep.atom.id) ?? [];
+    return {
+      kind: 'assembly',
+      slots: rep.slots.map((slot) => ({
+        slotIndex: slot.slotIndex,
+        atomId: children[slot.slotIndex] ?? '',
+      })),
+    };
+  }
+
+  return { kind: 'text', text: rep.atom.form };
+}
+
+/**
+ * Answers every rep correctly, one session per simulated day, until the target
+ * atom is offered for study or the day budget runs out.
+ */
+async function studyUntilOffered(targetAtomId: string, maxDays = 30) {
+  const childrenByParent = new Map<string, string[]>();
+  for (const edge of await testDb.composition.findMany({ orderBy: { slotIndex: 'asc' } })) {
+    const list = childrenByParent.get(edge.parentId) ?? [];
+    list[edge.slotIndex] = edge.childId;
+    childrenByParent.set(edge.parentId, list);
+  }
+
+  for (let day = 0; day < maxDays; day += 1) {
+    const now = new Date(Date.UTC(2026, 8, 19 + day, 10, 0, 0));
+    const app = buildApp({ db: testDb, userId: DEFAULT_USER_ID, now: () => now });
+
+    const session = (await app.inject({ method: 'POST', url: '/sessions' })).json();
+
+    if (session.reps.some((rep: RepShape) => rep.atom.id === targetAtomId)) {
+      return { day, session };
+    }
+
+    for (const rep of session.reps as RepShape[]) {
+      await app.inject({
+        method: 'POST',
+        url: `/sessions/${session.id}/reps/${rep.id}`,
+        payload: { answer: correctAnswerFor(rep, childrenByParent), effort: 'easy' },
+      });
+    }
+
+    await app.inject({ method: 'POST', url: `/sessions/${session.id}/complete` });
+  }
+
+  return null;
+}
+
+describe('the compositional journey', () => {
+  it('offers only root atoms at the very first session', async () => {
+    await loadFixture(testDb);
+    const now = new Date('2026-09-19T10:00:00.000Z');
+    const app = buildApp({ db: testDb, userId: DEFAULT_USER_ID, now: () => now });
+
+    const session = (await app.inject({ method: 'POST', url: '/sessions' })).json();
+    const ids = new Set(session.reps.map((rep: RepShape) => rep.atom.id));
+
+    expect(ids.has('character:ming')).toBe(false);
+    expect(ids.has('component:ri')).toBe(false);
+  });
+
+  it('eventually offers a component once its strokes are learned', async () => {
+    await loadFixture(testDb);
+
+    expect(await studyUntilOffered('component:ri')).not.toBeNull();
+  });
+
+  it('reports the component unlocked and the character still locked', async () => {
+    await loadFixture(testDb);
+    await studyUntilOffered('component:ri');
+
+    const app = buildApp({ db: testDb, userId: DEFAULT_USER_ID });
+
+    expect((await app.inject({ method: 'GET', url: '/atoms/component:ri' })).json().unlocked).toBe(true);
+    expect((await app.inject({ method: 'GET', url: '/atoms/character:ming' })).json().unlocked).toBe(false);
+  });
+
+  it('records progress in stats as reps are answered', async () => {
+    await loadFixture(testDb);
+    const now = new Date('2026-09-19T10:00:00.000Z');
+    const app = buildApp({ db: testDb, userId: DEFAULT_USER_ID, now: () => now });
+
+    const session = (await app.inject({ method: 'POST', url: '/sessions' })).json();
+    const rep = session.reps.find((r: RepShape) => r.drill === 'recall-text');
+
+    await app.inject({
+      method: 'POST',
+      url: `/sessions/${session.id}/reps/${rep.id}`,
+      payload: { answer: { kind: 'text', text: rep.atom.form } },
+    });
+
+    expect((await app.inject({ method: 'GET', url: '/stats' })).json().repsToday).toBe(1);
+  });
+});
+```
+
+- [ ] **Step 2: Run the test**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api exec vitest run test/journey.test.ts`
+Expected: PASS, 4 tests.
+
+This test drives real scheduling, so it is the one most likely to need tuning. If
+`studyUntilOffered` cannot reach `component:ri` within 30 simulated days, do NOT
+relax the mastery bar or the graph rules. Report how far it got - which atoms
+reached which `verifiedSuccesses` and `intervalDays` - because that says whether
+the scheduler, the frontier query or the test's clock advance is at fault.
+
+- [ ] **Step 3: Run the whole suite**
+
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
+Expected: PASS, 85 tests in the package.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add apps/api
+git commit -m "test(api): prove the unlock journey end to end over HTTP"
+```
+
+---
+
+### Task 18: Full suite, container check and docs
+
+**Files:**
+- Modify: `.env.example`
+- Modify: `docker/api.Dockerfile`
+- Modify: `README.md`
+
+- [ ] **Step 1: Run every check**
+
+Run: `set -a && . ./.env && set +a && pnpm test`
+Expected: PASS across `@app/contracts` (15), `@app/domain` (56), `@app/scheduler` (8), `@app/api` (85).
+
+Run: `pnpm typecheck`
+Expected: no errors in any workspace.
+
+- [ ] **Step 2: Add the timezone setting to `.env.example`**
+
+Append:
+
+```
+APP_TIMEZONE=UTC
+```
+
+- [ ] **Step 3: Teach the image about the new package**
+
+The Dockerfile copies each workspace manifest individually before
+`pnpm install --frozen-lockfile`, so the new package needs its own line. Add it
+beside the existing manifest copies in `docker/api.Dockerfile`:
+
+```dockerfile
+COPY packages/scheduler/package.json packages/scheduler/
+```
+
+Run: `docker compose -f docker/compose.yml up -d --build`
+Expected: both services running.
+
+Run: `curl -s -X POST localhost:3000/sessions | head -c 200`
+Expected: JSON with an `id`, `goalReps` of 40 and a non-empty `reps` array.
+
+Run: `curl -s localhost:3000/stats`
+Expected: JSON carrying `repsToday`, `goalReps`, `streakDays`, `overdueCount`, `newBudget`.
+
+- [ ] **Step 4: Update the README**
+
+Replace the "What is not here yet" section with:
+
+```markdown
+## Studying
+
+    curl -s -X POST localhost:3000/sessions          # start or resume a session
+    curl -s localhost:3000/sessions/current          # resume after a reload
+    curl -s localhost:3000/stats                     # day, goal, streak, backlog
+
+Answer a rep by posting to `/sessions/:id/reps/:repId` with an answer payload:
+`{"kind":"text","text":"日"}`, `{"kind":"choice","choiceId":"component:ri"}`, or
+`{"kind":"assembly","slots":[{"slotIndex":0,"atomId":"component:ri"}]}`.
+An optional `"effort":"hard"` or `"easy"` colours a correct answer.
+The server grades the payload; a client cannot claim it was right.
+
+Scheduling is FSRS with fuzz disabled. New atoms arrive at most 8 per day and
+stop entirely once 60 reviews are overdue, because a frontier that outruns memory
+is how spaced repetition dies. The study day is defined by `APP_TIMEZONE`.
+
+## What is not here yet
+
+Plans 3 to 5 remain: the Python seeder that generates the real curriculum from
+open datasets and Piper audio, the web client with its stroke canvas and assembly
+drill, and the progress map.
+
+Hearing and speaking drills are deliberately not scheduled yet: they need seeded
+audio, and grading a listening drill with no sound would be theatre. The pinyin
+track therefore does not progress until Plan 3. Speech grading exists and is
+tested, and its results are recorded as `self_reported` so they can never unlock
+an atom, because browser speech recognition cannot hear tones.
+```
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add README.md .env.example docker
+git commit -m "docs: document sessions, scheduling and the timezone setting"
+```
+
+---
+
+## Plan 2 Acceptance
+
+1. `pnpm test` passes with the counts above; `pnpm typecheck` is clean.
+2. `POST /sessions` on a fresh database returns only root atoms, at most 8, with no `hear` or `say` drills.
+3. A correct answer schedules the atom forward; a wrong answer rates `again` and does not increment `verifiedSuccesses`.
+4. A speech rep is recorded `self_reported` and never increments `verifiedSuccesses`, so ASR cannot unlock anything.
+5. The rep completing both strokes of 日 returns `newlyUnlocked` containing `component:ri`.
+6. Studying through the API eventually offers `component:ri`; `GET /atoms/component:ri` then reports `unlocked: true` while `character:ming` stays locked.
+7. `GET /stats` reports reps today, goal, streak and the throttled new-atom budget.
+8. The containerized stack still builds and serves `/sessions` and `/stats`.
+
+## Carried forward from Plan 1's review
+
+Neither is in scope here; both are recorded so Plan 3 does not rediscover them.
+
+- Postgres stores `layout`, `kind` and `track` as plain strings and `requiredSkills` as an unconstrained array, while the zod contracts restrict all four. Every service parses on read, but the Plan 3 seeder writes generated edges and must validate before insert, or the schema should gain database-level constraints.
+- `compositionSchema` permits a self-referential edge, which would make an atom permanently unreachable: it would require its own mastery to unlock and cannot be practised while locked. Plan 3's seeder validation should reject it.
+
+## Known rough edges in this plan
+
+Stated so a reviewer does not have to find them.
+
+- `buildPrompt` picks distractors deterministically by sorted id, so a recognize drill shows the same four options every time an atom appears. Good for tests, weak pedagogy. Varying them per rep belongs with the web client in Plan 4, where a shuffle can be seeded from the rep id.
+- The assemble drill offers the correct children plus two distractors, so a two-slot character presents four candidates. Once real characters arrive in Plan 3, the distractor count should scale with slot count.
+- `submitRep` reloads the graph and the whole mastery lookup inside the transaction on every rep. Correct but O(graph) per answer; fine at 11 atoms, worth revisiting after Plan 3 grows the graph to several hundred.
+- `loadStats` counts a streak by walking backwards one day at a time through an in-memory map built from every answered rep's day key. Fine at this scale, but it is a full scan of the rep table.
