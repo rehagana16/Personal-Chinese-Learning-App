@@ -32,6 +32,12 @@ describe('interleave', () => {
     expect(interleave(input).map((entry) => entry.id)).toEqual(['c1', 'a1', 'c2', 'b1', 'c3']);
   });
 
+  it('keeps the unavoidable tail after every other group is exhausted', () => {
+    const input = [item('a1', 'a'), item('b1', 'b'), item('b2', 'b'), item('b3', 'b'), item('b4', 'b'), item('b5', 'b')];
+
+    expect(interleave(input).map((entry) => entry.id)).toEqual(['b1', 'a1', 'b2', 'b3', 'b4', 'b5']);
+  });
+
   it('keeps every item exactly once', () => {
     const input = [item('a1', 'a'), item('a2', 'a'), item('b1', 'b'), item('c1', 'c')];
 

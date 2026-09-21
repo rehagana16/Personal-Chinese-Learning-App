@@ -96,7 +96,7 @@ export function interleave<T extends InterleaveItem>(items: readonly T[]): T[] {
 
     for (const [group, bucket] of buckets) {
       const remaining = bucket.length - (offsets.get(group) ?? 0);
-      if (group === previousGroup || remaining <= selectedRemaining) continue;
+      if (group === previousGroup || remaining <= 0 || remaining <= selectedRemaining) continue;
 
       selectedGroup = group;
       selectedRemaining = remaining;
@@ -105,7 +105,7 @@ export function interleave<T extends InterleaveItem>(items: readonly T[]): T[] {
     if (selectedGroup === undefined) {
       for (const [group, bucket] of buckets) {
         const remaining = bucket.length - (offsets.get(group) ?? 0);
-        if (remaining > selectedRemaining) {
+        if (remaining > 0 && remaining > selectedRemaining) {
           selectedGroup = group;
           selectedRemaining = remaining;
         }
