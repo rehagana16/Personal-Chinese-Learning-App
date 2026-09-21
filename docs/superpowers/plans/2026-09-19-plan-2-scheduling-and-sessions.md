@@ -1031,6 +1031,12 @@ describe('interleave', () => {
     }
   });
 
+  it('uses the largest eligible group to avoid an avoidable repeat', () => {
+    const input = [item('a1', 'a'), item('b1', 'b'), item('c1', 'c'), item('c2', 'c'), item('c3', 'c')];
+
+    expect(interleave(input).map((entry) => entry.id)).toEqual(['c1', 'a1', 'c2', 'b1', 'c3']);
+  });
+
   it('keeps every item exactly once', () => {
     const input = [item('a1', 'a'), item('a2', 'a'), item('b1', 'b'), item('c1', 'c')];
 
@@ -1076,9 +1082,9 @@ export interface InterleaveItem {
 }
 
 /**
- * Round-robins items across groups so consecutive entries differ where the data
- * allows. Deterministic: groups are visited in first-appearance order and never
- * shuffled, so a queue can be asserted in tests.
+ * Chooses the largest remaining group that differs from the prior item when
+ * possible. First appearance breaks ties and each bucket keeps its input order,
+ * so the result is deterministic and avoids avoidable adjacent repeats.
  */
 export function interleave<T extends InterleaveItem>(items: readonly T[]): T[] {
   const buckets = new Map<string, T[]>();
@@ -1088,26 +1094,41 @@ export function interleave<T extends InterleaveItem>(items: readonly T[]): T[] {
     buckets.set(item.group, bucket);
   }
 
-  const order = [...buckets.keys()];
+  const offsets = new Map<string, number>();
   const out: T[] = [];
-  let cursor = 0;
+  let previousGroup: string | undefined;
 
   while (out.length < items.length) {
-    let moved = false;
+    let selectedGroup: string | undefined;
+    let selectedRemaining = -1;
 
-    for (let step = 0; step < order.length; step += 1) {
-      const group = order[(cursor + step) % order.length];
-      const bucket = group === undefined ? undefined : buckets.get(group);
-      const next = bucket?.shift();
-      if (next === undefined) continue;
+    for (const [group, bucket] of buckets) {
+      const remaining = bucket.length - (offsets.get(group) ?? 0);
+      if (group === previousGroup || remaining <= selectedRemaining) continue;
 
-      out.push(next);
-      cursor = (cursor + step + 1) % order.length;
-      moved = true;
-      break;
+      selectedGroup = group;
+      selectedRemaining = remaining;
     }
 
-    if (!moved) break;
+    if (selectedGroup === undefined) {
+      for (const [group, bucket] of buckets) {
+        const remaining = bucket.length - (offsets.get(group) ?? 0);
+        if (remaining > selectedRemaining) {
+          selectedGroup = group;
+          selectedRemaining = remaining;
+        }
+      }
+    }
+
+    if (selectedGroup === undefined || selectedRemaining <= 0) break;
+
+    const offset = offsets.get(selectedGroup) ?? 0;
+    const next = buckets.get(selectedGroup)?.[offset];
+    if (next === undefined) break;
+
+    out.push(next);
+    offsets.set(selectedGroup, offset + 1);
+    previousGroup = selectedGroup;
   }
 
   return out;

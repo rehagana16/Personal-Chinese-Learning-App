@@ -67,3 +67,66 @@ export function buildQueue(input: QueueInput): QueueItem[] {
 
   return [...overdue, ...fresh];
 }
+
+export interface InterleaveItem {
+  id: string;
+  group: string;
+}
+
+/**
+ * Chooses the largest remaining group that differs from the prior item when
+ * possible. First appearance breaks ties and each bucket keeps its input order,
+ * so the result is deterministic and avoids avoidable adjacent repeats.
+ */
+export function interleave<T extends InterleaveItem>(items: readonly T[]): T[] {
+  const buckets = new Map<string, T[]>();
+  for (const item of items) {
+    const bucket = buckets.get(item.group) ?? [];
+    bucket.push(item);
+    buckets.set(item.group, bucket);
+  }
+
+  const offsets = new Map<string, number>();
+  const out: T[] = [];
+  let previousGroup: string | undefined;
+
+  while (out.length < items.length) {
+    let selectedGroup: string | undefined;
+    let selectedRemaining = -1;
+
+    for (const [group, bucket] of buckets) {
+      const remaining = bucket.length - (offsets.get(group) ?? 0);
+      if (group === previousGroup || remaining <= selectedRemaining) continue;
+
+      selectedGroup = group;
+      selectedRemaining = remaining;
+    }
+
+    if (selectedGroup === undefined) {
+      for (const [group, bucket] of buckets) {
+        const remaining = bucket.length - (offsets.get(group) ?? 0);
+        if (remaining > selectedRemaining) {
+          selectedGroup = group;
+          selectedRemaining = remaining;
+        }
+      }
+    }
+
+    if (selectedGroup === undefined || selectedRemaining <= 0) break;
+
+    const offset = offsets.get(selectedGroup) ?? 0;
+    const next = buckets.get(selectedGroup)?.[offset];
+    if (next === undefined) break;
+
+    out.push(next);
+    offsets.set(selectedGroup, offset + 1);
+    previousGroup = selectedGroup;
+  }
+
+  return out;
+}
+
+/** The interleaving group for a queue item: track first, then atom kind. */
+export function groupOf(track: Track, kind: AtomKind): string {
+  return `${track}:${kind}`;
+}
