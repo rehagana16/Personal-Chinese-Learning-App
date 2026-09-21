@@ -17,3 +17,53 @@ export const SCHEDULABLE_SKILLS: readonly Skill[] = ['recognize', 'write', 'asse
 export function newAtomBudget(overdueCount: number): number {
   return overdueCount >= BACKLOG_THRESHOLD ? 0 : DEFAULT_NEW_BUDGET;
 }
+
+export interface DueItem {
+  atomId: string;
+  skill: Skill;
+  dueAt: Date;
+}
+
+export interface FrontierItem {
+  atomId: string;
+  skill: Skill;
+  depth: number;
+  track: Track;
+  kind: AtomKind;
+}
+
+export interface QueueInput {
+  now: Date;
+  due: readonly DueItem[];
+  frontier: readonly FrontierItem[];
+  newBudget: number;
+  overdueCap: number;
+}
+
+export interface QueueItem {
+  atomId: string;
+  skill: Skill;
+  isNew: boolean;
+}
+
+function schedulable(skill: Skill): boolean {
+  return SCHEDULABLE_SKILLS.includes(skill);
+}
+
+export function buildQueue(input: QueueInput): QueueItem[] {
+  const overdue = input.due
+    .filter((item) => schedulable(item.skill) && item.dueAt.getTime() <= input.now.getTime())
+    .slice()
+    .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime() || a.atomId.localeCompare(b.atomId))
+    .slice(0, input.overdueCap)
+    .map((item) => ({ atomId: item.atomId, skill: item.skill, isNew: false }));
+
+  const fresh = input.frontier
+    .filter((item) => schedulable(item.skill))
+    .slice()
+    .sort((a, b) => a.depth - b.depth || a.atomId.localeCompare(b.atomId))
+    .slice(0, Math.max(0, input.newBudget))
+    .map((item) => ({ atomId: item.atomId, skill: item.skill, isNew: true }));
+
+  return [...overdue, ...fresh];
+}
