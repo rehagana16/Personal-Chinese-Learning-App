@@ -1644,7 +1644,14 @@ git commit -m "feat(api): add session and rep tables and FSRS columns"
 
 Task 15 imports `dayKeyFor` from this file, so it is built before the rep service.
 
+The daily new-material limit is shared state, not a per-session allowance.
+Count distinct new `(atomId, skill)` pairs offered by sessions started on the current study day, including pending reps and closed sessions.
+Task 14 must call `remainingDailyBudget` while holding its per-user session lock and persist `startedAt` from its injected `now`, so abandoning or racing sessions cannot reset the allowance.
+Backlog and budget calculations count only `SCHEDULABLE_SKILLS` until audio enables the remaining skills.
+An incomplete current day preserves the streak earned through yesterday.
+
 **Files:**
+- Modify: `apps/api/src/db.ts`
 - Create: `apps/api/src/stats/stats-service.ts`
 - Test: `apps/api/test/stats-service.test.ts`
 
@@ -1654,12 +1661,26 @@ Task 15 imports `dayKeyFor` from this file, so it is built before the rep servic
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { dayKeyFor, loadStats } from '../src/stats/stats-service.js';
+import { BACKLOG_THRESHOLD } from '@app/domain';
+import {
+  dayKeyFor,
+  loadStats,
+  remainingDailyBudget,
+} from '../src/stats/stats-service.js';
 import { loadFixture } from '../src/fixtures/load-fixture.js';
 import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
 import { testDb } from './db-helper.js';
 
 const NOW = new Date('2026-09-19T10:00:00.000Z');
+
+async function createSession(
+  userId = DEFAULT_USER_ID,
+  goalReps = 1,
+  startedAt = NOW,
+  completedAt: Date | null = null,
+) {
+  return testDb.session.create({ data: { userId, goalReps, startedAt, completedAt } });
+}
 
 async function answeredRep(sessionId: string, position: number, dayKey: string) {
   await testDb.rep.create({
@@ -1679,17 +1700,85 @@ async function answeredRep(sessionId: string, position: number, dayKey: string) 
   });
 }
 
+async function offerNewPairs(
+  sessionId: string,
+  pairs: readonly { atomId: string; skill: string }[],
+) {
+  await testDb.rep.createMany({
+    data: pairs.map((pair, position) => ({
+      sessionId,
+      position,
+      atomId: pair.atomId,
+      skill: pair.skill,
+      drill: 'recall-text',
+      isNew: true,
+    })),
+  });
+}
+
 describe('dayKeyFor', () => {
   it('formats a UTC instant as YYYY-MM-DD', () => {
-    expect(dayKeyFor(NOW)).toBe('2026-09-19');
+    expect(dayKeyFor(NOW, 'UTC')).toBe('2026-09-19');
   });
 
   it('is stable across the same day', () => {
-    expect(dayKeyFor(new Date('2026-09-19T23:59:59.000Z'))).toBe('2026-09-19');
+    expect(dayKeyFor(new Date('2026-09-19T23:59:59.000Z'), 'UTC')).toBe('2026-09-19');
   });
 
   it('respects an explicit time zone', () => {
     expect(dayKeyFor(new Date('2026-09-19T20:00:00.000Z'), 'Asia/Jakarta')).toBe('2026-09-20');
+  });
+});
+
+describe('remainingDailyBudget', () => {
+  it('deduplicates new pairs already offered in pending reps from closed sessions', async () => {
+    await loadFixture(testDb);
+    const session = await createSession(DEFAULT_USER_ID, 1, NOW, NOW);
+    await offerNewPairs(session.id, [
+      { atomId: 'stroke:heng', skill: 'write' },
+      { atomId: 'stroke:heng', skill: 'write' },
+      { atomId: 'stroke:shu', skill: 'recognize' },
+      { atomId: 'stroke:pie', skill: 'assemble' },
+    ]);
+
+    expect(await remainingDailyBudget(testDb, DEFAULT_USER_ID, NOW, 0)).toBe(5);
+  });
+
+  it('clamps exhausted and backlog-stopped budgets at zero', async () => {
+    await loadFixture(testDb);
+
+    const session = await createSession();
+    await offerNewPairs(session.id, [
+      { atomId: 'stroke:heng', skill: 'write' },
+      { atomId: 'stroke:heng', skill: 'recognize' },
+      { atomId: 'stroke:heng', skill: 'assemble' },
+      { atomId: 'stroke:shu', skill: 'write' },
+      { atomId: 'stroke:shu', skill: 'recognize' },
+      { atomId: 'stroke:shu', skill: 'assemble' },
+      { atomId: 'stroke:pie', skill: 'write' },
+      { atomId: 'stroke:pie', skill: 'recognize' },
+    ]);
+
+    expect(await remainingDailyBudget(testDb, DEFAULT_USER_ID, NOW, 0)).toBe(0);
+
+    expect(
+      await remainingDailyBudget(testDb, DEFAULT_USER_ID, NOW, BACKLOG_THRESHOLD),
+    ).toBe(0);
+  });
+
+  it('ignores offers from previous days and other users', async () => {
+    await loadFixture(testDb);
+    await testDb.user.create({ data: { id: 'user:other' } });
+    const yesterday = await createSession(
+      DEFAULT_USER_ID,
+      1,
+      new Date('2026-09-18T10:00:00.000Z'),
+    );
+    const other = await createSession('user:other');
+    await offerNewPairs(yesterday.id, [{ atomId: 'stroke:heng', skill: 'write' }]);
+    await offerNewPairs(other.id, [{ atomId: 'stroke:shu', skill: 'write' }]);
+
+    expect(await remainingDailyBudget(testDb, DEFAULT_USER_ID, NOW, 0)).toBe(8);
   });
 });
 
@@ -1741,6 +1830,19 @@ describe('loadStats', () => {
     expect((await loadStats(testDb, DEFAULT_USER_ID, NOW)).streakDays).toBe(3);
   });
 
+  it('preserves yesterday\'s streak while today is below the goal', async () => {
+    await loadFixture(testDb);
+    const session = await createSession(DEFAULT_USER_ID, 2);
+
+    await answeredRep(session.id, 0, '2026-09-19');
+    await answeredRep(session.id, 1, '2026-09-18');
+    await answeredRep(session.id, 2, '2026-09-18');
+    await answeredRep(session.id, 3, '2026-09-17');
+    await answeredRep(session.id, 4, '2026-09-17');
+
+    expect((await loadStats(testDb, DEFAULT_USER_ID, NOW)).streakDays).toBe(2);
+  });
+
   it('breaks the streak on a missed day', async () => {
     await loadFixture(testDb);
     const session = await testDb.session.create({ data: { userId: DEFAULT_USER_ID, goalReps: 1 } });
@@ -1751,7 +1853,7 @@ describe('loadStats', () => {
     expect((await loadStats(testDb, DEFAULT_USER_ID, NOW)).streakDays).toBe(1);
   });
 
-  it('counts overdue review rows', async () => {
+  it('counts only schedulable overdue review rows', async () => {
     await loadFixture(testDb);
 
     await testDb.reviewState.create({
@@ -1759,6 +1861,14 @@ describe('loadStats', () => {
         userId: DEFAULT_USER_ID,
         atomId: 'stroke:heng',
         skill: 'write',
+        dueAt: new Date(NOW.getTime() - 60_000),
+      },
+    });
+    await testDb.reviewState.create({
+      data: {
+        userId: DEFAULT_USER_ID,
+        atomId: 'stroke:pie',
+        skill: 'hear',
         dueAt: new Date(NOW.getTime() - 60_000),
       },
     });
@@ -1776,6 +1886,17 @@ describe('loadStats', () => {
     expect(stats.overdueCount).toBe(1);
     expect(stats.newBudget).toBe(8);
   });
+
+  it('reports the daily budget remaining after new pairs were offered', async () => {
+    await loadFixture(testDb);
+    const session = await createSession();
+    await offerNewPairs(session.id, [
+      { atomId: 'stroke:heng', skill: 'write' },
+      { atomId: 'stroke:shu', skill: 'write' },
+    ]);
+
+    expect((await loadStats(testDb, DEFAULT_USER_ID, NOW)).newBudget).toBe(6);
+  });
 });
 ```
 
@@ -1786,32 +1907,80 @@ Expected: FAIL - cannot resolve `../src/stats/stats-service.js`.
 
 - [ ] **Step 3: Write the implementation**
 
+Add the shared transaction-capable client type to `apps/api/src/db.ts`:
+
+```ts
+import { Prisma, PrismaClient } from '@prisma/client';
+
+// Existing createPrismaClient implementation remains unchanged.
+export type Db = PrismaClient;
+export type Tx = Db | Prisma.TransactionClient;
+```
+
 `apps/api/src/stats/stats-service.ts`:
 
 ```ts
 import type { Stats } from '@app/contracts';
-import { DEFAULT_DAILY_GOAL, newAtomBudget } from '@app/domain';
-import type { Db } from '../db.js';
-
-type Tx = Db | Parameters<Parameters<Db['$transaction']>[0]>[0];
+import {
+  DEFAULT_DAILY_GOAL,
+  SCHEDULABLE_SKILLS,
+  newAtomBudget,
+} from '@app/domain';
+import type { Tx } from '../db.js';
 
 /**
  * The study day is defined in APP_TIMEZONE, defaulting to UTC. Answered reps
  * store this key so streak queries never re-derive time zones at read time.
  */
-export function dayKeyFor(instant: Date, timeZone = process.env.APP_TIMEZONE ?? 'UTC'): string {
-  return new Intl.DateTimeFormat('en-CA', {
+export function dayKeyFor(
+  instant: Date,
+  timeZone = process.env.APP_TIMEZONE ?? 'UTC',
+): string {
+  const parts = new Intl.DateTimeFormat('en', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(instant);
+  }).formatToParts(instant);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((candidate) => candidate.type === type)?.value;
+
+  return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
 function previousDayKey(dayKey: string): string {
   const [year, month, day] = dayKey.split('-').map(Number);
   const asUtc = Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1);
   return new Date(asUtc - 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Returns the conservative number of new (atom, skill) pairs still available
+ * today. An offer consumes budget even when its session is closed or its rep
+ * remains unanswered, so abandoning sessions cannot reset the daily limit.
+ */
+export async function remainingDailyBudget(
+  db: Tx,
+  userId: string,
+  now: Date,
+  overdueCount: number,
+): Promise<number> {
+  const today = dayKeyFor(now);
+  const offered = await db.rep.findMany({
+    where: { isNew: true, session: { userId } },
+    select: {
+      atomId: true,
+      skill: true,
+      session: { select: { startedAt: true } },
+    },
+  });
+  const usedPairs = new Set(
+    offered
+      .filter((rep) => dayKeyFor(rep.session.startedAt) === today)
+      .map((rep) => `${rep.atomId}\u0000${rep.skill}`),
+  ).size;
+
+  return Math.max(0, newAtomBudget(overdueCount) - usedPairs);
 }
 
 export async function loadStats(db: Tx, userId: string, now: Date): Promise<Stats> {
@@ -1823,7 +1992,13 @@ export async function loadStats(db: Tx, userId: string, now: Date): Promise<Stat
       where: { status: 'answered', session: { userId }, dayKey: { not: null } },
       _count: { _all: true },
     }),
-    db.reviewState.count({ where: { userId, dueAt: { not: null, lte: now } } }),
+    db.reviewState.count({
+      where: {
+        userId,
+        skill: { in: [...SCHEDULABLE_SKILLS] },
+        dueAt: { not: null, lte: now },
+      },
+    }),
     db.session.findFirst({ where: { userId }, orderBy: { startedAt: 'desc' } }),
   ]);
 
@@ -1833,9 +2008,10 @@ export async function loadStats(db: Tx, userId: string, now: Date): Promise<Stat
   );
 
   const repsToday = countByDay.get(today) ?? 0;
+  const goalMet = repsToday >= goalReps;
 
   let streakDays = 0;
-  let cursor = today;
+  let cursor = goalMet ? today : previousDayKey(today);
   while ((countByDay.get(cursor) ?? 0) >= goalReps) {
     streakDays += 1;
     cursor = previousDayKey(cursor);
@@ -1845,10 +2021,10 @@ export async function loadStats(db: Tx, userId: string, now: Date): Promise<Stat
     dayKey: today,
     repsToday,
     goalReps,
-    goalMet: repsToday >= goalReps,
+    goalMet,
     streakDays,
     overdueCount,
-    newBudget: newAtomBudget(overdueCount),
+    newBudget: await remainingDailyBudget(db, userId, now, overdueCount),
   };
 }
 ```
@@ -1856,12 +2032,12 @@ export async function loadStats(db: Tx, userId: string, now: Date): Promise<Stat
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
-Expected: PASS, 31 tests in the package.
+Expected: PASS, 38 tests in the package.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add apps/api
+git add apps/api docs/superpowers/plans/2026-09-19-plan-2-scheduling-and-sessions.md
 git commit -m "feat(api): report daily progress, streak and backlog"
 ```
 

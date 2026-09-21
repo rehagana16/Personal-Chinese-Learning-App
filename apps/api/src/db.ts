@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 
 export function createPrismaClient(databaseUrl?: string): PrismaClient {
   return new PrismaClient(
@@ -7,3 +7,4 @@ export function createPrismaClient(databaseUrl?: string): PrismaClient {
 }
 
 export type Db = PrismaClient;
+export type Tx = Db | Prisma.TransactionClient;
