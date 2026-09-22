@@ -2124,7 +2124,7 @@ describe('saveSchedulerState', () => {
 });
 
 describe('loadDueItems', () => {
-  it('returns only items due at or before the cutoff', async () => {
+  it('returns only schedulable items due at or before the cutoff', async () => {
     await loadFixture(testDb);
 
     await testDb.reviewState.create({
@@ -2134,6 +2134,22 @@ describe('loadDueItems', () => {
         skill: 'write',
         dueAt: new Date(NOW.getTime() - 60_000),
       },
+    });
+    await testDb.reviewState.createMany({
+      data: [
+        {
+          userId: DEFAULT_USER_ID,
+          atomId: 'stroke:pie',
+          skill: 'hear',
+          dueAt: new Date(NOW.getTime() - 60_000),
+        },
+        {
+          userId: DEFAULT_USER_ID,
+          atomId: 'syllable:xiang3',
+          skill: 'say',
+          dueAt: new Date(NOW.getTime() - 60_000),
+        },
+      ],
     });
     await testDb.reviewState.create({
       data: {
@@ -2170,12 +2186,10 @@ Expected: FAIL - cannot resolve `../src/scheduler/review-state-repo.js`.
 `apps/api/src/scheduler/review-state-repo.ts`:
 
 ```ts
-import type { Skill } from '@app/contracts';
-import type { DueItem } from '@app/domain';
+import { skillSchema, type Skill } from '@app/contracts';
+import { SCHEDULABLE_SKILLS, type DueItem } from '@app/domain';
 import { emptySchedulerState, type SchedulerState } from '@app/scheduler';
-import type { Db } from '../db.js';
-
-type Tx = Db | Parameters<Parameters<Db['$transaction']>[0]>[0];
+import type { Tx } from '../db.js';
 
 export async function loadSchedulerState(
   db: Tx,
@@ -2236,13 +2250,19 @@ export async function saveSchedulerState(
 
 export async function loadDueItems(db: Tx, userId: string, now: Date): Promise<DueItem[]> {
   const rows = await db.reviewState.findMany({
-    where: { userId, dueAt: { not: null, lte: now } },
+    where: {
+      userId,
+      skill: { in: [...SCHEDULABLE_SKILLS] },
+      dueAt: { not: null, lte: now },
+    },
     select: { atomId: true, skill: true, dueAt: true },
     orderBy: { dueAt: 'asc' },
   });
 
   return rows.flatMap((row) =>
-    row.dueAt === null ? [] : [{ atomId: row.atomId, skill: row.skill as Skill, dueAt: row.dueAt }],
+    row.dueAt === null
+      ? []
+      : [{ atomId: row.atomId, skill: skillSchema.parse(row.skill), dueAt: row.dueAt }],
   );
 }
 ```
@@ -2405,8 +2425,8 @@ function depthOf(atomId: string, graph: Graph, memo: Map<string, number>): numbe
 export async function loadFrontier(db: Tx, userId: string, _now: Date): Promise<FrontierItem[]> {
   const [atoms, graph, isMastered, started] = await Promise.all([
     db.atom.findMany({ orderBy: { id: 'asc' } }),
-    loadGraph(db as Db),
-    loadMasteryLookup(db as Db, userId),
+    loadGraph(db),
+    loadMasteryLookup(db, userId),
     db.reviewState.findMany({ where: { userId }, select: { atomId: true, skill: true } }),
   ]);
 
@@ -2882,7 +2902,7 @@ interface SessionRow {
 
 async function toView(db: Tx, row: SessionRow): Promise<SessionView> {
   const [graph, pool] = await Promise.all([
-    loadGraph(db as Db),
+    loadGraph(db),
     db.atom.findMany({ orderBy: { id: 'asc' } }),
   ]);
 
@@ -3203,7 +3223,7 @@ export async function submitRep(
 
     const atom = atomSchema.parse(rep.atom);
     const skill = skillSchema.parse(rep.skill);
-    const graph = await loadGraph(tx as unknown as Db);
+    const graph = await loadGraph(tx);
 
     const expected: ExpectedAnswer = {
       drill: drillSchema.parse(rep.drill),
@@ -3218,7 +3238,7 @@ export async function submitRep(
     const outcome = gradeAnswer(expected, submission.answer);
     const rating = deriveRating(outcome.correct, submission.effort);
 
-    const masteryBefore = await loadMasteryLookup(tx as unknown as Db, userId);
+    const masteryBefore = await loadMasteryLookup(tx, userId);
     const wasUnlocked = (atomId: string) => isUnlocked(atomId, graph, masteryBefore);
 
     const state = await loadSchedulerState(tx, userId, atom.id, skill, now);
@@ -3245,7 +3265,7 @@ export async function submitRep(
       },
     });
 
-    const masteryAfter = await loadMasteryLookup(tx as unknown as Db, userId);
+    const masteryAfter = await loadMasteryLookup(tx, userId);
     const unlockedIds = computeNewlyUnlocked(atom.id, graph, masteryAfter, wasUnlocked);
 
     const unlockedRows =

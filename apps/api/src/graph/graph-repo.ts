@@ -1,8 +1,8 @@
 import { compositionSchema, type Skill } from '@app/contracts';
 import { buildGraph, meetsMasteryBar, type Graph, type IsMastered } from '@app/domain';
-import type { Db } from '../db.js';
+import type { Tx } from '../db.js';
 
-export async function loadGraph(db: Db): Promise<Graph> {
+export async function loadGraph(db: Tx): Promise<Graph> {
   const rows = await db.composition.findMany({
     orderBy: [{ parentId: 'asc' }, { slotIndex: 'asc' }],
   });
@@ -24,7 +24,7 @@ export async function loadGraph(db: Db): Promise<Graph> {
  * Loads every review row for the user once and returns a synchronous lookup,
  * so the unlock rule stays a pure function with no database access inside it.
  */
-export async function loadMasteryLookup(db: Db, userId: string): Promise<IsMastered> {
+export async function loadMasteryLookup(db: Tx, userId: string): Promise<IsMastered> {
   const rows = await db.reviewState.findMany({
     where: { userId },
     select: { atomId: true, skill: true, verifiedSuccesses: true, intervalDays: true },
