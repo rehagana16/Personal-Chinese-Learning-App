@@ -4182,11 +4182,13 @@ Replace the "What is not here yet" section with:
     curl -s localhost:3000/sessions/current          # resume after a reload
     curl -s localhost:3000/stats                     # day, goal, streak, backlog
 
-Answer a rep with the IDs returned by `POST /sessions` and a JSON body:
+Replace the two values below with IDs returned by `POST /sessions`, then answer a rep with a JSON body:
 
+    session_id='paste-session-id'
+    rep_id='paste-rep-id'
     curl -s -X POST -H 'Content-Type: application/json' \
       -d '{"answer":{"kind":"text","text":"日"},"effort":"easy"}' \
-      localhost:3000/sessions/<session-id>/reps/<rep-id>
+      "http://localhost:3000/sessions/$session_id/reps/$rep_id"
 
 Other answer shapes include `{"answer":{"kind":"choice","choiceId":"component:ri"}}` and `{"answer":{"kind":"assembly","slots":[{"slotIndex":0,"atomId":"component:ri"}]}}`.
 An optional `"effort":"hard"` or `"easy"` affects a correct answer's rating.
@@ -4194,7 +4196,8 @@ The server grades the payload; a client cannot claim it was right.
 
 When the sitting is finished, close it even if its pending queue is empty:
 
-    curl -s -X POST localhost:3000/sessions/<session-id>/complete
+    session_id='paste-session-id'
+    curl -s -X POST "http://localhost:3000/sessions/$session_id/complete"
 
 Answering every rep alone leaves the session open, so another start resumes that empty queue.
 After completion, `POST /sessions` builds the next queue subject to the daily offer quota and due dates.
