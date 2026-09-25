@@ -27,6 +27,9 @@ The container still listens on 5432 internally, so the api service reaches it at
 Change the host port in `docker/compose.yml` and `.env` together if 5434 is inconvenient.
 
 The API publishes on host port 3000.
+`APP_TIMEZONE` defines the study day for daily goals, streaks, and new-rep budgets.
+The API defaults to UTC; set `APP_TIMEZONE` in your shell or pass `--env-file .env` to `docker compose` to forward the value from the root `.env` into the API container.
+Compose does not automatically load the root `.env` when using `docker/compose.yml`.
 
 ## Setup
 
@@ -88,6 +91,7 @@ database ending in `_test`, so a mistyped `.env` cannot wipe development data.
 | --- | --- |
 | `packages/contracts` | zod schemas shared by API and web |
 | `packages/domain` | pure unlock and mastery logic, no I/O |
+| `packages/scheduler` | FSRS scheduling and persisted review state |
 | `apps/api` | Fastify + Prisma service |
 | `docker` | compose topology and the API image |
 
@@ -97,11 +101,29 @@ verified successes at an interval of a day or more.
 It takes mastery as a plain lookup function, so it needs no database and no fixtures to
 test.
 
+## Studying
+
+    curl -s -X POST localhost:3000/sessions    # start or resume a session
+    curl -s localhost:3000/sessions/current    # resume after a reload
+    curl -s localhost:3000/stats                # day, goal, streak, backlog
+
+Each session persists its queue as rep rows, so a reload resumes the pending reps.
+Answer a rep with `POST /sessions/:id/reps/:repId` and a JSON body such as
+`{"answer":{"kind":"text","text":"日"},"effort":"easy"}`,
+`{"answer":{"kind":"choice","choiceId":"component:ri"}}`, or
+`{"answer":{"kind":"assembly","slots":[{"slotIndex":0,"atomId":"component:ri"}]}}`.
+The optional `effort` is `hard` or `easy` and affects the rating only when the server grades the answer correct.
+The client cannot submit a correctness verdict.
+
+Scheduling uses FSRS with fuzz disabled.
+The daily goal is 40 answered reps, and the server offers at most 8 new atom-skill pairs per study day.
+When 60 schedulable reviews are overdue, new pairs pause until the backlog clears.
+The study day follows `APP_TIMEZONE`.
+Only `recognize`, `write`, and `assemble` enter the queue.
+
 ## What is not here yet
 
-This is Plan 1 of five.
-Scheduling (FSRS), session and queue building, answer grading, the Python seeder that
-generates the real curriculum from open datasets, and the web client all follow in later
-plans.
-`ReviewState` carries the FSRS columns already so scheduling can be added without a
-migration.
+Plans 3 to 5 will add the real curriculum from open datasets and Piper audio, the web client with its stroke canvas and assembly drill, and the progress map.
+Hearing and speaking drills await seeded audio, so the pinyin track cannot progress past its root atoms until Plan 3.
+Speech grading exists, but its results are `self_reported` and cannot unlock an atom because
+browser speech recognition does not reliably verify tones.

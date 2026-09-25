@@ -4117,17 +4117,18 @@ git commit -m "test(api): prove the unlock journey end to end over HTTP"
 **Files:**
 - Modify: `.env.example`
 - Modify: `docker/api.Dockerfile`
+- Modify: `docker/compose.yml`
 - Modify: `README.md`
 
-- [ ] **Step 1: Run every check**
+- [x] **Step 1: Run every check**
 
 Run: `set -a && . ./.env && set +a && pnpm test`
-Expected: PASS across `@app/contracts` (15), `@app/domain` (56), `@app/scheduler` (8), `@app/api` (85).
+Observed: PASS across `@app/contracts` (15), `@app/domain` (58), `@app/scheduler` (9), `@app/api` (102).
 
 Run: `pnpm typecheck`
-Expected: no errors in any workspace.
+Observed: no errors in any workspace.
 
-- [ ] **Step 2: Add the timezone setting to `.env.example`**
+- [x] **Step 2: Add the timezone setting to `.env.example` and forward it through Compose**
 
 Append:
 
@@ -4135,7 +4136,10 @@ Append:
 APP_TIMEZONE=UTC
 ```
 
-- [ ] **Step 3: Teach the image about the new package**
+Set `APP_TIMEZONE: ${APP_TIMEZONE:-UTC}` under the API service environment in `docker/compose.yml`.
+Compose uses UTC unless `APP_TIMEZONE` is exported or the root `.env` is supplied with `--env-file .env`.
+
+- [x] **Step 3: Teach the image about the new package**
 
 The Dockerfile copies each workspace manifest individually before
 `pnpm install --frozen-lockfile`, so the new package needs its own line. Add it
@@ -4146,15 +4150,15 @@ COPY packages/scheduler/package.json packages/scheduler/
 ```
 
 Run: `docker compose -f docker/compose.yml up -d --build`
-Expected: both services running.
+Observed: image built with the frozen lockfile; the existing project database stayed running and healthy, and the API restarted successfully.
 
-Run: `curl -s -X POST localhost:3000/sessions | head -c 200`
-Expected: JSON with an `id`, `goalReps` of 40 and a non-empty `reps` array.
+Check: `POST localhost:3000/sessions`
+Observed: HTTP 201 JSON with an `id`, `goalReps` of 40 and 8 reps.
 
-Run: `curl -s localhost:3000/stats`
-Expected: JSON carrying `repsToday`, `goalReps`, `streakDays`, `overdueCount`, `newBudget`.
+Check: `GET localhost:3000/stats`
+Observed: HTTP 200 JSON carrying numeric `repsToday`, `goalReps`, `streakDays`, `overdueCount`, `newBudget`.
 
-- [ ] **Step 4: Update the README**
+- [x] **Step 4: Update the README**
 
 Replace the "What is not here yet" section with:
 
@@ -4165,15 +4169,18 @@ Replace the "What is not here yet" section with:
     curl -s localhost:3000/sessions/current          # resume after a reload
     curl -s localhost:3000/stats                     # day, goal, streak, backlog
 
-Answer a rep by posting to `/sessions/:id/reps/:repId` with an answer payload:
-`{"kind":"text","text":"日"}`, `{"kind":"choice","choiceId":"component:ri"}`, or
-`{"kind":"assembly","slots":[{"slotIndex":0,"atomId":"component:ri"}]}`.
-An optional `"effort":"hard"` or `"easy"` colours a correct answer.
+Answer a rep by posting to `/sessions/:id/reps/:repId` with an answer wrapper:
+`{"answer":{"kind":"text","text":"日"},"effort":"easy"}`,
+`{"answer":{"kind":"choice","choiceId":"component:ri"}}`, or
+`{"answer":{"kind":"assembly","slots":[{"slotIndex":0,"atomId":"component:ri"}]}}`.
+An optional `"effort":"hard"` or `"easy"` affects a correct answer's rating.
 The server grades the payload; a client cannot claim it was right.
 
-Scheduling is FSRS with fuzz disabled. New atoms arrive at most 8 per day and
-stop entirely once 60 reviews are overdue, because a frontier that outruns memory
-is how spaced repetition dies. The study day is defined by `APP_TIMEZONE`.
+Scheduling is FSRS with fuzz disabled.
+The queue persists as rep rows and resumes pending reps after a reload.
+At most 8 new atom-skill pairs arrive per day, and new pairs stop once 60 schedulable reviews are overdue.
+The daily goal is 40 answered reps, and the study day is defined by `APP_TIMEZONE`.
+Only `recognize`, `write`, and `assemble` are scheduled.
 
 ## What is not here yet
 
@@ -4181,17 +4188,15 @@ Plans 3 to 5 remain: the Python seeder that generates the real curriculum from
 open datasets and Piper audio, the web client with its stroke canvas and assembly
 drill, and the progress map.
 
-Hearing and speaking drills are deliberately not scheduled yet: they need seeded
-audio, and grading a listening drill with no sound would be theatre. The pinyin
-track therefore does not progress until Plan 3. Speech grading exists and is
-tested, and its results are recorded as `self_reported` so they can never unlock
-an atom, because browser speech recognition cannot hear tones.
+Hearing and speaking drills await seeded audio.
+The pinyin track cannot progress past its root atoms until Plan 3.
+Speech grading exists and is tested, but its `self_reported` results cannot unlock an atom because browser speech recognition does not reliably verify tones.
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
-git add README.md .env.example docker
+git add README.md .env.example docker/api.Dockerfile docker/compose.yml docs/superpowers/plans/2026-09-19-plan-2-scheduling-and-sessions.md
 git commit -m "docs: document sessions, scheduling and the timezone setting"
 ```
 
