@@ -235,4 +235,72 @@ describe('GET /stats', () => {
       streakDays: 0, overdueCount: 0, newBudget: 8,
     });
   });
+
+  it('excludes locked overdue targets from the reported budget and next queue', async () => {
+    await loadFixture(testDb);
+    const locked = Array.from({ length: 60 }, (_, index) => `component:blocked-${index}`);
+    await testDb.atom.createMany({
+      data: locked.map((id) => ({ id, kind: 'component', track: 'hanzi', form: id, label: id })),
+    });
+    await testDb.composition.createMany({
+      data: locked.map((parentId) => ({
+        parentId, childId: 'component:ri', slotIndex: 0,
+        layout: 'left-right', requiredSkills: ['write'],
+      })),
+    });
+    await testDb.reviewState.createMany({
+      data: locked.map((atomId) => ({
+        userId: DEFAULT_USER_ID, atomId, skill: 'recognize', dueAt: NOW,
+      })),
+    });
+
+    const stats = await app().inject({ method: 'GET', url: '/stats' });
+    expect(stats.statusCode).toBe(200);
+    expect(stats.json()).toMatchObject({ overdueCount: 0, newBudget: 8 });
+
+    const session = await app().inject({ method: 'POST', url: '/sessions' });
+    expect(session.statusCode).toBe(201);
+    const reps = (session.json() as SessionView).reps;
+    expect(reps).toHaveLength(8);
+    expect(reps.every((rep) => rep.isNew && !locked.includes(rep.atom.id))).toBe(true);
+  });
+
+  it('excludes due assembly targets whose required child became locked', async () => {
+    await loadFixture(testDb);
+    const parents = Array.from({ length: 60 }, (_, index) => `character:blocked-assembly-${index}`);
+    await testDb.atom.createMany({
+      data: parents.map((id) => ({ id, kind: 'character', track: 'hanzi', form: id, label: id })),
+    });
+    await testDb.composition.createMany({
+      data: parents.map((parentId) => ({
+        parentId, childId: 'component:ri', slotIndex: 0,
+        layout: 'left-right', requiredSkills: ['recognize'],
+      })),
+    });
+    await testDb.reviewState.createMany({
+      data: [
+        { userId: DEFAULT_USER_ID, atomId: 'component:ri', skill: 'recognize',
+          verifiedSuccesses: 2, intervalDays: 1 },
+        ...parents.map((atomId) => ({
+          userId: DEFAULT_USER_ID, atomId, skill: 'assemble', dueAt: NOW,
+        })),
+      ],
+    });
+
+    const parent = await app().inject({ method: 'GET', url: `/atoms/${parents[0]}` });
+    const child = await app().inject({ method: 'GET', url: '/atoms/component:ri' });
+    expect(parent.json().unlocked).toBe(true);
+    expect(child.json().unlocked).toBe(false);
+
+    const stats = await app().inject({ method: 'GET', url: '/stats' });
+    expect(stats.statusCode).toBe(200);
+    expect(stats.json()).toMatchObject({ overdueCount: 0, newBudget: 8 });
+
+    const session = await app().inject({ method: 'POST', url: '/sessions' });
+    expect(session.statusCode).toBe(201);
+    const reps = (session.json() as SessionView).reps;
+    expect(reps).toHaveLength(8);
+    expect(reps.every((rep) => rep.isNew && !(parents.includes(rep.atom.id) && rep.skill === 'assemble')))
+      .toBe(true);
+  });
 });

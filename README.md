@@ -108,16 +108,27 @@ test.
     curl -s localhost:3000/stats                # day, goal, streak, backlog
 
 Each session persists its queue as rep rows, so a reload resumes the pending reps.
-Answer a rep with `POST /sessions/:id/reps/:repId` and a JSON body such as
-`{"answer":{"kind":"text","text":"日"},"effort":"easy"}`,
-`{"answer":{"kind":"choice","choiceId":"component:ri"}}`, or
-`{"answer":{"kind":"assembly","slots":[{"slotIndex":0,"atomId":"component:ri"}]}}`.
+Answer a rep with the IDs returned by `POST /sessions` and a JSON body:
+
+    curl -s -X POST -H 'Content-Type: application/json' \
+      -d '{"answer":{"kind":"text","text":"日"},"effort":"easy"}' \
+      localhost:3000/sessions/<session-id>/reps/<rep-id>
+
+Other answer shapes include `{"answer":{"kind":"choice","choiceId":"component:ri"}}` and `{"answer":{"kind":"assembly","slots":[{"slotIndex":0,"atomId":"component:ri"}]}}`.
 The optional `effort` is `hard` or `easy` and affects the rating only when the server grades the answer correct.
 The client cannot submit a correctness verdict.
 
+When the sitting is finished, close it even if its pending queue is empty:
+
+    curl -s -X POST localhost:3000/sessions/<session-id>/complete
+
+Answering every rep alone leaves the session open, so another start would resume that empty queue.
+After completion, `POST /sessions` builds the next queue subject to the daily offer quota and due dates.
+
 Scheduling uses FSRS with fuzz disabled.
 The daily goal is 40 answered reps, and the server offers at most 8 new atom-skill pairs per study day.
-When 60 schedulable reviews are overdue, new pairs pause until the backlog clears.
+When 60 eligible schedulable reviews are overdue, new pairs pause until the backlog clears.
+Locked targets and assembly reps with locked children do not count toward that backlog.
 The study day follows `APP_TIMEZONE`.
 Only `recognize`, `write`, and `assemble` enter the queue.
 

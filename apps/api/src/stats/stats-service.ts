@@ -1,10 +1,12 @@
 import type { Stats } from '@app/contracts';
 import {
   DEFAULT_DAILY_GOAL,
-  SCHEDULABLE_SKILLS,
   newAtomBudget,
 } from '@app/domain';
 import type { Tx } from '../db.js';
+import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
+import { promptEligibility } from '../graph/prompt-eligibility.js';
+import { loadDueItems } from '../scheduler/review-state-repo.js';
 
 /**
  * The study day is defined in APP_TIMEZONE, defaulting to UTC. Answered reps
@@ -63,21 +65,20 @@ export async function remainingDailyBudget(
 
 export async function loadStats(db: Tx, userId: string, now: Date): Promise<Stats> {
   const today = dayKeyFor(now);
-  const [grouped, overdueCount, latestSession] = await Promise.all([
+  const [grouped, due, atoms, graph, isMastered, latestSession] = await Promise.all([
     db.rep.groupBy({
       by: ['dayKey'],
       where: { status: 'answered', session: { userId }, dayKey: { not: null } },
       _count: { _all: true },
     }),
-    db.reviewState.count({
-      where: {
-        userId,
-        skill: { in: [...SCHEDULABLE_SKILLS] },
-        dueAt: { not: null, lte: now },
-      },
-    }),
+    loadDueItems(db, userId, now),
+    db.atom.findMany({ select: { id: true, kind: true } }),
+    loadGraph(db),
+    loadMasteryLookup(db, userId),
     db.session.findFirst({ where: { userId }, orderBy: { startedAt: 'desc' } }),
   ]);
+  const canPrompt = promptEligibility(atoms, graph, isMastered);
+  const overdueCount = due.filter((item) => canPrompt(item.atomId, item.skill)).length;
 
   const goalReps = latestSession?.goalReps ?? DEFAULT_DAILY_GOAL;
   const countByDay = new Map(

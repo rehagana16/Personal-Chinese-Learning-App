@@ -1,6 +1,11 @@
 # Plan 2: Scheduling and Sessions - Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. The step checkboxes below preserve the original task instructions and are not the authoritative completion ledger; many historical red-test steps remain unchecked because their exact red runs were not verified retrospectively.
+
+**Execution status (2026-09-25):** Tasks 1-18 were implemented and independently reviewed on `codex/plan-2-scheduling-and-sessions`.
+The branch at `e806f98` passed 184 tests and typecheck; the final eligibility and study-guide fix passes 187 tests (contracts 15, domain 58, scheduler 9, API 105) and typecheck.
+Plan 2 API integration was exercised with the component:ri day-10 journey and Docker API smoke; broader product integration with the future seeded curriculum and web client remains pending.
+The SDD progress ledger and current test results supersede individual step checkboxes as status evidence.
 
 **Goal:** Turn the atom graph into something studiable: FSRS scheduling, a session queue that cannot outrun the learner, server-authoritative grading, and unlock events emitted as reps are committed.
 
@@ -50,6 +55,7 @@ These were open in the spec. They are settled here so no task has to improvise.
 | `apps/api/prisma/schema.prisma` | adds `Session`, `Rep`; three columns on `ReviewState` |
 | `apps/api/src/scheduler/review-state-repo.ts` | `ReviewState` rows to and from `SchedulerState` |
 | `apps/api/src/graph/frontier-repo.ts` | unlocked but unstudied `(atom, skill)` pairs |
+| `apps/api/src/graph/prompt-eligibility.ts` | shared target and assembly-child eligibility for queue and stats |
 | `apps/api/src/session/session-service.ts` | create, resume and complete a session; persist the queue |
 | `apps/api/src/session/rep-service.ts` | grade, reschedule, recompute unlocks in one transaction |
 | `apps/api/src/session/prompt-builder.ts` | build the renderable prompt for a rep (choices, slots) |
@@ -597,7 +603,7 @@ export * from './schedule.js';
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `pnpm --filter @app/scheduler test`
-Expected: PASS, 8 tests in the package.
+Expected: PASS, 9 tests in the package in the final verified suite.
 
 If the "eventually reaches an interval of at least a day" test needs more than four easy reviews in this FSRS version, adjust the loop count and say so in your report. Do not change the mastery bar to accommodate it.
 
@@ -1641,6 +1647,10 @@ git commit -m "feat(api): add session and rep tables and FSRS columns"
 ---
 
 ### Task 10: Stats service
+
+**Final implementation correction (2026-09-25):** The code sketch below predates the whole-branch eligibility review.
+Current `loadStats` uses `loadDueItems` and the same `promptEligibility` rule as `startSession`, so its overdue count and new budget exclude locked targets and assembly targets with locked children.
+The HTTP regressions in `apps/api/test/session-routes.test.ts` verify this behavior with 60 locked due rows.
 
 Task 15 imports `dayKeyFor` from this file, so it is built before the rep service.
 
@@ -4172,16 +4182,27 @@ Replace the "What is not here yet" section with:
     curl -s localhost:3000/sessions/current          # resume after a reload
     curl -s localhost:3000/stats                     # day, goal, streak, backlog
 
-Answer a rep by posting to `/sessions/:id/reps/:repId` with an answer wrapper:
-`{"answer":{"kind":"text","text":"日"},"effort":"easy"}`,
-`{"answer":{"kind":"choice","choiceId":"component:ri"}}`, or
-`{"answer":{"kind":"assembly","slots":[{"slotIndex":0,"atomId":"component:ri"}]}}`.
+Answer a rep with the IDs returned by `POST /sessions` and a JSON body:
+
+    curl -s -X POST -H 'Content-Type: application/json' \
+      -d '{"answer":{"kind":"text","text":"日"},"effort":"easy"}' \
+      localhost:3000/sessions/<session-id>/reps/<rep-id>
+
+Other answer shapes include `{"answer":{"kind":"choice","choiceId":"component:ri"}}` and `{"answer":{"kind":"assembly","slots":[{"slotIndex":0,"atomId":"component:ri"}]}}`.
 An optional `"effort":"hard"` or `"easy"` affects a correct answer's rating.
 The server grades the payload; a client cannot claim it was right.
 
+When the sitting is finished, close it even if its pending queue is empty:
+
+    curl -s -X POST localhost:3000/sessions/<session-id>/complete
+
+Answering every rep alone leaves the session open, so another start resumes that empty queue.
+After completion, `POST /sessions` builds the next queue subject to the daily offer quota and due dates.
+
 Scheduling is FSRS with fuzz disabled.
 The queue persists as rep rows and resumes pending reps after a reload.
-At most 8 new atom-skill pairs arrive per day, and new pairs stop once 60 schedulable reviews are overdue.
+At most 8 new atom-skill pairs arrive per day, and new pairs stop once 60 eligible schedulable reviews are overdue.
+Locked targets and assembly reps with locked children do not count toward that backlog.
 The daily goal is 40 answered reps, and the study day is defined by `APP_TIMEZONE`.
 Only `recognize`, `write`, and `assemble` are scheduled.
 

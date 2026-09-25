@@ -118,6 +118,37 @@ describe('submitRep', () => {
     expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).status).toBe('pending');
   });
 
+  it('refuses an assembly rep when its target is unlocked but a required child is locked', async () => {
+    await loadFixture(testDb);
+    await testDb.atom.create({
+      data: { id: 'character:assembly-probe', kind: 'character', track: 'hanzi',
+        form: 'probe', label: 'assembly probe' },
+    });
+    await testDb.composition.create({
+      data: { parentId: 'character:assembly-probe', childId: 'component:ri',
+        slotIndex: 0, layout: 'left-right', requiredSkills: ['recognize'] },
+    });
+    await testDb.reviewState.create({
+      data: { userId: DEFAULT_USER_ID, atomId: 'component:ri', skill: 'recognize',
+        verifiedSuccesses: 2, intervalDays: 1 },
+    });
+    const session = await testDb.session.create({
+      data: { userId: DEFAULT_USER_ID, goalReps: 40, startedAt: NOW },
+    });
+    const rep = await testDb.rep.create({
+      data: { sessionId: session.id, position: 0, atomId: 'character:assembly-probe',
+        skill: 'assemble', drill: 'assemble' },
+    });
+
+    await expect(submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+      { answer: { kind: 'assembly', slots: [{ slotIndex: 0, atomId: 'component:ri' }] } }, NOW))
+      .rejects.toThrow(/locked/i);
+    expect(await testDb.reviewState.count({
+      where: { userId: DEFAULT_USER_ID, atomId: 'character:assembly-probe', skill: 'assemble' },
+    })).toBe(0);
+    expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).status).toBe('pending');
+  });
+
   it('reports only an atom that this rep just unlocked', async () => {
     await loadFixture(testDb);
     for (const atomId of ['stroke:shu', 'stroke:heng']) {

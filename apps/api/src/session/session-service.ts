@@ -19,6 +19,7 @@ import {
 import type { Db, Tx } from '../db.js';
 import { loadFrontier } from '../graph/frontier-repo.js';
 import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
+import { promptEligibility } from '../graph/prompt-eligibility.js';
 import { loadDueItems } from '../scheduler/review-state-repo.js';
 import { remainingDailyBudget } from '../stats/stats-service.js';
 import { buildPrompt } from './prompt-builder.js';
@@ -63,17 +64,7 @@ export async function startSession(db: Db, userId: string, now: Date): Promise<S
       loadMasteryLookup(tx, userId),
     ]);
     const atomById = new Map(atoms.map((atom) => [atom.id, atom]));
-    const unlockedIds = new Set(
-      atoms.filter((atom) => isUnlocked(atom.id, graph, isMastered)).map((atom) => atom.id),
-    );
-    const canPrompt = (atomId: string, skill: string): boolean => {
-      const atom = atomById.get(atomId);
-      if (atom === undefined || !unlockedIds.has(atomId)) return false;
-      const drill = drillFor(atomKindSchema.parse(atom.kind), skillSchema.parse(skill));
-      return drill !== 'assemble' || (graph.edgesByParent.get(atomId) ?? []).every(
-        (edge) => unlockedIds.has(edge.childId),
-      );
-    };
+    const canPrompt = promptEligibility(atoms, graph, isMastered);
     const eligibleDue = due.filter((item) => canPrompt(item.atomId, item.skill));
     const eligibleFrontier = frontier.filter((item) => canPrompt(item.atomId, item.skill));
 
