@@ -1,0 +1,92 @@
+import { atomSchema, drillSchema, skillSchema, type RepResult, type SubmitRep } from '@app/contracts';
+import {
+  computeNewlyUnlocked,
+  deriveRating,
+  gradeAnswer,
+  isUnlocked,
+  type ExpectedAnswer,
+} from '@app/domain';
+import { applyRating } from '@app/scheduler';
+import type { Db } from '../db.js';
+import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
+import { loadSchedulerState, saveSchedulerState } from '../scheduler/review-state-repo.js';
+import { dayKeyFor } from '../stats/stats-service.js';
+import { lockUserForSession } from './session-service.js';
+
+/** Grade, schedule, and recompute unlocks as one serialized user transaction. */
+export async function submitRep(
+  db: Db,
+  userId: string,
+  sessionId: string,
+  repId: string,
+  submission: SubmitRep,
+  now: Date,
+): Promise<RepResult> {
+  return db.$transaction(async (tx) => {
+    await lockUserForSession(tx, userId);
+    const rep = await tx.rep.findFirst({
+      where: { id: repId, sessionId, session: { userId } },
+      include: { atom: true, session: { select: { completedAt: true } } },
+    });
+
+    if (rep === null) throw new Error('rep not found');
+    if (rep.session.completedAt !== null) throw new Error('session completed');
+    if (rep.status !== 'pending') throw new Error('rep already answered');
+
+    const atom = atomSchema.parse(rep.atom);
+    const skill = skillSchema.parse(rep.skill);
+    const drill = drillSchema.parse(rep.drill);
+    const graph = await loadGraph(tx);
+    const masteryBefore = await loadMasteryLookup(tx, userId);
+    const wasUnlocked = (atomId: string) => isUnlocked(atomId, graph, masteryBefore);
+
+    // A persisted queue does not authorize a target whose prerequisites changed.
+    if (!wasUnlocked(atom.id) || (drill === 'assemble' &&
+      (graph.edgesByParent.get(atom.id) ?? []).some((edge) => !wasUnlocked(edge.childId)))) {
+      throw new Error('rep target is locked');
+    }
+
+    const expected: ExpectedAnswer = {
+      drill,
+      atomId: atom.id,
+      form: atom.form,
+      slots: (graph.edgesByParent.get(atom.id) ?? []).map((edge) => ({
+        slotIndex: edge.slotIndex,
+        atomId: edge.childId,
+      })),
+    };
+    const outcome = gradeAnswer(expected, submission.answer);
+    const rating = deriveRating(outcome.correct, submission.effort);
+    const state = await loadSchedulerState(tx, userId, atom.id, skill, now);
+    const verifiedDelta = outcome.correct && outcome.provenance === 'verified' ? 1 : 0;
+
+    await saveSchedulerState(
+      tx, userId, atom.id, skill, applyRating(state, rating, now), verifiedDelta,
+    );
+    await tx.rep.update({
+      where: { id: repId },
+      data: {
+        status: 'answered',
+        correct: outcome.correct,
+        rating,
+        provenance: outcome.provenance,
+        answeredAt: now,
+        dayKey: dayKeyFor(now),
+      },
+    });
+
+    const masteryAfter = await loadMasteryLookup(tx, userId);
+    const unlockedIds = computeNewlyUnlocked(atom.id, graph, masteryAfter, wasUnlocked);
+    const unlockedRows = unlockedIds.length === 0
+      ? []
+      : await tx.atom.findMany({ where: { id: { in: unlockedIds } }, orderBy: { id: 'asc' } });
+
+    return {
+      correct: outcome.correct,
+      rating,
+      provenance: outcome.provenance,
+      expected: outcome.expected,
+      newlyUnlocked: unlockedRows.map((row) => atomSchema.parse(row)),
+    };
+  }, { maxWait: 15_000, timeout: 15_000 });
+}

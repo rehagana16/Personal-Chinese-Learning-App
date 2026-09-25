@@ -3090,6 +3090,23 @@ git commit -m "feat(api): start, resume and complete study sessions"
 The transactional heart of the plan: grade, reschedule, recompute unlocks, all or
 nothing.
 
+The user-row lock must be acquired before any rep, session, review-state, or
+mastery read or write. Reuse `lockUserForSession(tx, userId)` inside the outer
+transaction so submit, complete, and start serialize for one user. Use the
+existing `Tx` signatures directly; no client casts are needed. Reject a
+completed session and a queued target that has since become locked, including
+an assembly drill whose child is now locked. Unknown and unowned references
+share one not-found error. Keep already-answered separate. Use the same
+15-second transaction wait and timeout as Task 14.
+
+The speech test creates a synthetic rep because Plan 2 does not schedule audio
+skills. First master the syllable's `hear` prerequisites so the target is
+unlocked; the self-reported answer still adds zero verified successes. The
+rollback test must fail after `saveSchedulerState` has written, then compare
+both the full rep row and the full review-state row to their values before
+submission. Also test concurrent duplicate answers, different reps for the
+same `(atom, skill)`, and completion against submission.
+
 **Files:**
 - Create: `apps/api/src/session/rep-service.ts`
 - Test: `apps/api/test/rep-service.test.ts`
@@ -3099,7 +3116,7 @@ nothing.
 `apps/api/test/rep-service.test.ts`:
 
 ```ts
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { submitRep } from '../src/session/rep-service.js';
 import { startSession } from '../src/session/session-service.js';
 import { loadFixture } from '../src/fixtures/load-fixture.js';
@@ -3267,6 +3284,11 @@ describe('submitRep', () => {
 
   it('never lets a self-reported speech rep count toward mastery', async () => {
     await loadFixture(testDb);
+    for (const atomId of ['initial:x', 'final:iang']) {
+      await testDb.reviewState.create({
+        data: { userId: DEFAULT_USER_ID, atomId, skill: 'hear', verifiedSuccesses: 2, intervalDays: 1 },
+      });
+    }
     const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
 
     const rep = await testDb.rep.create({
@@ -3296,19 +3318,31 @@ describe('submitRep', () => {
     expect(state.verifiedSuccesses).toBe(0);
   });
 
-  it('writes nothing when the rep is rejected', async () => {
+  it('rolls back a scheduler write when a later step fails', async () => {
     await loadFixture(testDb);
     const { session, rep } = await repOfDrill('recall-text');
     const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+    const repBefore = await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } });
+    const stateBefore = await testDb.reviewState.create({
+      data: { userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill,
+        verifiedSuccesses: 1, dueAt: NOW },
+    });
 
-    await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW);
-    const statesBefore = await testDb.reviewState.count();
+    vi.stubEnv('APP_TIMEZONE', 'Invalid/Zone');
+    try {
+      await expect(
+        submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW),
+      ).rejects.toThrow(RangeError);
+    } finally {
+      vi.unstubAllEnvs();
+    }
 
-    await expect(
-      submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW),
-    ).rejects.toThrow();
-
-    expect(await testDb.reviewState.count()).toBe(statesBefore);
+    expect(await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).toEqual(repBefore);
+    expect(await testDb.reviewState.findUnique({
+      where: { userId_atomId_skill: {
+        userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill,
+      } },
+    })).toEqual(stateBefore);
   });
 });
 ```
@@ -3336,6 +3370,7 @@ import type { Db } from '../db.js';
 import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
 import { loadSchedulerState, saveSchedulerState } from '../scheduler/review-state-repo.js';
 import { dayKeyFor } from '../stats/stats-service.js';
+import { lockUserForSession } from './session-service.js';
 
 /**
  * Grades one rep and commits everything it implies in a single transaction: the
@@ -3351,20 +3386,30 @@ export async function submitRep(
   now: Date,
 ): Promise<RepResult> {
   return db.$transaction(async (tx) => {
+    await lockUserForSession(tx, userId);
     const rep = await tx.rep.findFirst({
       where: { id: repId, sessionId, session: { userId } },
-      include: { atom: true },
+      include: { atom: true, session: { select: { completedAt: true } } },
     });
 
-    if (rep === null) throw new Error(`rep ${repId} not found in session ${sessionId}`);
-    if (rep.status !== 'pending') throw new Error(`rep ${repId} was already answered`);
+    if (rep === null) throw new Error('rep not found');
+    if (rep.session.completedAt !== null) throw new Error('session completed');
+    if (rep.status !== 'pending') throw new Error('rep already answered');
 
     const atom = atomSchema.parse(rep.atom);
     const skill = skillSchema.parse(rep.skill);
+    const drill = drillSchema.parse(rep.drill);
     const graph = await loadGraph(tx);
+    const masteryBefore = await loadMasteryLookup(tx, userId);
+    const wasUnlocked = (atomId: string) => isUnlocked(atomId, graph, masteryBefore);
+
+    if (!wasUnlocked(atom.id) || (drill === 'assemble' &&
+      (graph.edgesByParent.get(atom.id) ?? []).some((edge) => !wasUnlocked(edge.childId)))) {
+      throw new Error('rep target is locked');
+    }
 
     const expected: ExpectedAnswer = {
-      drill: drillSchema.parse(rep.drill),
+      drill,
       atomId: atom.id,
       form: atom.form,
       slots: (graph.edgesByParent.get(atom.id) ?? []).map((edge) => ({
@@ -3375,9 +3420,6 @@ export async function submitRep(
 
     const outcome = gradeAnswer(expected, submission.answer);
     const rating = deriveRating(outcome.correct, submission.effort);
-
-    const masteryBefore = await loadMasteryLookup(tx, userId);
-    const wasUnlocked = (atomId: string) => isUnlocked(atomId, graph, masteryBefore);
 
     const state = await loadSchedulerState(tx, userId, atom.id, skill, now);
     const verifiedDelta = outcome.correct && outcome.provenance === 'verified' ? 1 : 0;
@@ -3418,19 +3460,17 @@ export async function submitRep(
       expected: outcome.expected,
       newlyUnlocked: unlockedRows.map((row) => atomSchema.parse(row)),
     };
-  });
+  }, { maxWait: 15_000, timeout: 15_000 });
 }
 ```
 
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
-Expected: PASS, 70 tests in the package.
+Expected: PASS. The original sketch is extended by the safety
+regressions above, so use the reported test count rather than 70.
 
-The `tx as unknown as Db` casts exist because `loadGraph` and `loadMasteryLookup`
-were written in Plan 1 against the full client type. Widening those two signatures
-to accept the transaction type, and dropping the casts, is a small and welcome
-improvement - report whichever you did.
+`loadGraph` and `loadMasteryLookup` already accept `Tx` in this branch.
 
 - [ ] **Step 5: Commit**
 
