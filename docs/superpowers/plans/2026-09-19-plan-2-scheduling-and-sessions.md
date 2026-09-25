@@ -3483,8 +3483,9 @@ git commit -m "feat(api): grade, reschedule and recompute unlocks in one transac
 
 ### Task 16: Session and stats endpoints
 
-Map the Task 14 completion not-found outcome to the same 404 response for unknown and unowned session ids.
+Map unknown or unowned reps and sessions to their respective 404 codes, answered reps and closed or locked targets to distinct 409 codes, and malformed submissions to 400.
 Repeated completion by the owner remains a successful 200 response.
+A client-supplied correctness claim is stripped before grading, and the injected clock controls session, rep, and stats dates.
 
 **Files:**
 - Create: `apps/api/src/session/routes.ts`
@@ -3497,34 +3498,43 @@ Repeated completion by the owner remains a successful 200 response.
 `apps/api/test/session-routes.test.ts`:
 
 ```ts
+import type { SessionView } from '@app/contracts';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { loadFixture } from '../src/fixtures/load-fixture.js';
 import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
 import { testDb } from './db-helper.js';
 
-function app() {
-  return buildApp({ db: testDb, userId: DEFAULT_USER_ID });
+const NOW = new Date('2026-09-19T10:00:00.000Z');
+
+function app(userId = DEFAULT_USER_ID) {
+  return buildApp({ db: testDb, userId, now: () => NOW });
 }
 
 async function openSession() {
-  return (await app().inject({ method: 'POST', url: '/sessions' })).json();
+  const response = await app().inject({ method: 'POST', url: '/sessions' });
+  expect(response.statusCode).toBe(201);
+  return response.json() as SessionView;
+}
+
+function recallRep(session: SessionView) {
+  const rep = session.reps.find((candidate) => candidate.drill === 'recall-text');
+  if (rep === undefined) throw new Error('expected a recall rep');
+  return rep;
 }
 
 describe('POST /sessions', () => {
-  it('creates a session with a queue', async () => {
+  it('creates a session with a queue and the configured goal', async () => {
     await loadFixture(testDb);
+    const session = await openSession();
 
-    const response = await app().inject({ method: 'POST', url: '/sessions' });
-
-    expect(response.statusCode).toBe(201);
-    expect(response.json().reps.length).toBeGreaterThan(0);
-    expect(response.json().goalReps).toBe(40);
+    expect(session).toMatchObject({ goalReps: 40, completedAt: null });
+    expect(session.reps.length).toBeGreaterThan(0);
+    expect(session.reps[0]).toMatchObject({ id: expect.any(String), atom: { id: expect.any(String) } });
   });
 
-  it('returns the open session rather than creating a second', async () => {
+  it('returns the open session with 201 instead of creating a second', async () => {
     await loadFixture(testDb);
-
     const first = await openSession();
     const second = await openSession();
 
@@ -3536,158 +3546,202 @@ describe('POST /sessions', () => {
 describe('GET /sessions/current', () => {
   it('returns 404 when no session is open', async () => {
     await loadFixture(testDb);
-
     const response = await app().inject({ method: 'GET', url: '/sessions/current' });
 
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ error: 'no_open_session' });
   });
 
-  it('resumes the open session', async () => {
+  it('resumes only pending reps and respects user ownership', async () => {
     await loadFixture(testDb);
-    const created = await openSession();
+    const session = await openSession();
+    const rep = recallRep(session);
+    const answer = await app().inject({
+      method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`,
+      payload: { answer: { kind: 'text', text: rep.atom.form } },
+    });
+    expect(answer.statusCode).toBe(200);
 
     const response = await app().inject({ method: 'GET', url: '/sessions/current' });
-
     expect(response.statusCode).toBe(200);
-    expect(response.json().id).toBe(created.id);
+    expect(response.json().id).toBe(session.id);
+    expect(response.json().reps).toHaveLength(session.reps.length - 1);
+    expect(response.json().reps.map((item: { id: string }) => item.id)).not.toContain(rep.id);
+
+    await testDb.user.create({ data: { id: 'user:other' } });
+    const unowned = await app('user:other').inject({ method: 'GET', url: '/sessions/current' });
+    expect(unowned.statusCode).toBe(404);
+    expect(unowned.json()).toEqual({ error: 'no_open_session' });
   });
 });
 
 describe('POST /sessions/:id/reps/:repId', () => {
-  it('grades an answer and returns the result', async () => {
+  it('grades an answer using the injected clock and returns the result', async () => {
     await loadFixture(testDb);
     const session = await openSession();
-    const rep = session.reps.find((r: { drill: string }) => r.drill === 'recall-text');
-
+    const rep = recallRep(session);
     const response = await app().inject({
-      method: 'POST',
-      url: `/sessions/${session.id}/reps/${rep.id}`,
+      method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`,
       payload: { answer: { kind: 'text', text: rep.atom.form } },
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ correct: true, rating: 'good' });
+    expect(response.json()).toMatchObject({
+      correct: true, rating: 'good', provenance: 'verified', expected: rep.atom.form,
+      newlyUnlocked: expect.any(Array),
+    });
+    expect(await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).toMatchObject({
+      answeredAt: NOW, dayKey: '2026-09-19',
+    });
   });
 
-  it('rejects a malformed answer with 400', async () => {
+  it('rejects a malformed answer with 400 without updating the rep', async () => {
     await loadFixture(testDb);
     const session = await openSession();
-
+    const rep = recallRep(session);
     const response = await app().inject({
-      method: 'POST',
-      url: `/sessions/${session.id}/reps/${session.reps[0].id}`,
+      method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`,
       payload: { answer: { kind: 'telepathy' } },
     });
 
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({ error: 'invalid_answer' });
+    expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).status).toBe('pending');
   });
 
   it('ignores a client-supplied correctness claim', async () => {
     await loadFixture(testDb);
     const session = await openSession();
-    const rep = session.reps.find((r: { drill: string }) => r.drill === 'recall-text');
-
+    const rep = recallRep(session);
     const response = await app().inject({
-      method: 'POST',
-      url: `/sessions/${session.id}/reps/${rep.id}`,
+      method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`,
       payload: { answer: { kind: 'text', text: 'wrong' }, correct: true },
     });
 
-    expect(response.json().correct).toBe(false);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ correct: false, rating: 'again' });
+    expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).correct).toBe(false);
   });
 
   it('returns 409 for a rep already answered', async () => {
     await loadFixture(testDb);
     const session = await openSession();
-    const rep = session.reps.find((r: { drill: string }) => r.drill === 'recall-text');
+    const rep = recallRep(session);
+    const url = `/sessions/${session.id}/reps/${rep.id}`;
     const payload = { answer: { kind: 'text', text: rep.atom.form } };
+    expect((await app().inject({ method: 'POST', url, payload })).statusCode).toBe(200);
 
-    await app().inject({ method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`, payload });
-    const again = await app().inject({
-      method: 'POST',
-      url: `/sessions/${session.id}/reps/${rep.id}`,
-      payload,
-    });
-
+    const again = await app().inject({ method: 'POST', url, payload });
     expect(again.statusCode).toBe(409);
     expect(again.json()).toEqual({ error: 'rep_answered' });
   });
 
-  it('returns 404 for an unknown rep', async () => {
+  it('returns the same 404 for an unknown or unowned rep or session', async () => {
     await loadFixture(testDb);
     const session = await openSession();
+    const rep = recallRep(session);
+    await testDb.user.create({ data: { id: 'user:other' } });
+    const payload = { answer: { kind: 'text', text: rep.atom.form } };
+
+    for (const [userId, sessionId, repId] of [
+      [DEFAULT_USER_ID, session.id, 'rep:missing'],
+      [DEFAULT_USER_ID, 'session:missing', rep.id],
+      ['user:other', session.id, rep.id],
+    ]) {
+      const response = await app(userId).inject({
+        method: 'POST', url: `/sessions/${sessionId}/reps/${repId}`, payload,
+      });
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual({ error: 'rep_not_found' });
+    }
+  });
+
+  it('returns 409 when the session is closed', async () => {
+    await loadFixture(testDb);
+    const session = await openSession();
+    const rep = recallRep(session);
+    expect((await app().inject({ method: 'POST', url: `/sessions/${session.id}/complete` })).statusCode).toBe(200);
 
     const response = await app().inject({
-      method: 'POST',
-      url: `/sessions/${session.id}/reps/nope`,
-      payload: { answer: { kind: 'text', text: '日' } },
+      method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`,
+      payload: { answer: { kind: 'text', text: rep.atom.form } },
+    });
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({ error: 'session_completed' });
+  });
+
+  it('returns 409 when a queued target becomes locked', async () => {
+    await loadFixture(testDb);
+    const session = await openSession();
+    const rep = recallRep(session);
+    await testDb.composition.create({
+      data: {
+        parentId: rep.atom.id, childId: 'component:ri', slotIndex: 10,
+        layout: 'left-right', requiredSkills: ['write'],
+      },
     });
 
-    expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({ error: 'rep_not_found' });
+    const response = await app().inject({
+      method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`,
+      payload: { answer: { kind: 'text', text: rep.atom.form } },
+    });
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({ error: 'rep_locked' });
   });
 });
 
 describe('POST /sessions/:id/complete', () => {
-  it('closes the session', async () => {
+  it('closes a session and allows its owner to repeat completion', async () => {
     await loadFixture(testDb);
     const session = await openSession();
-
-    const response = await app().inject({
-      method: 'POST',
-      url: `/sessions/${session.id}/complete`,
-    });
+    const url = `/sessions/${session.id}/complete`;
+    const response = await app().inject({ method: 'POST', url });
 
     expect(response.statusCode).toBe(200);
-    expect((await app().inject({ method: 'GET', url: '/sessions/current' })).statusCode).toBe(404);
-    const repeated = await app().inject({ method: 'POST', url: `/sessions/${session.id}/complete` });
+    expect(response.json()).toEqual({ status: 'completed' });
+    const current = await app().inject({ method: 'GET', url: '/sessions/current' });
+    expect(current.statusCode).toBe(404);
+    expect(current.json()).toEqual({ error: 'no_open_session' });
+    const repeated = await app().inject({ method: 'POST', url });
     expect(repeated.statusCode).toBe(200);
     expect(repeated.json()).toEqual({ status: 'completed' });
   });
 
-  it('returns 404 for an unknown session', async () => {
-    await loadFixture(testDb);
-
-    const response = await app().inject({ method: 'POST', url: '/sessions/session:missing/complete' });
-
-    expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({ error: 'session_not_found' });
-  });
-
-  it('returns the same 404 for a session owned by another user', async () => {
+  it('returns the same 404 for unknown and unowned sessions', async () => {
     await loadFixture(testDb);
     const session = await openSession();
     await testDb.user.create({ data: { id: 'user:other' } });
 
-    const response = await buildApp({ db: testDb, userId: 'user:other' }).inject({
-      method: 'POST',
-      url: `/sessions/${session.id}/complete`,
-    });
-
-    expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({ error: 'session_not_found' });
+    for (const [userId, id] of [
+      [DEFAULT_USER_ID, 'session:missing'],
+      ['user:other', session.id],
+    ]) {
+      const response = await app(userId).inject({ method: 'POST', url: `/sessions/${id}/complete` });
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual({ error: 'session_not_found' });
+    }
     expect((await app().inject({ method: 'GET', url: '/sessions/current' })).json().id).toBe(session.id);
   });
 });
 
 describe('GET /stats', () => {
-  it('reports the day, goal and backlog', async () => {
+  it('reports the injected day, goal, and backlog shape', async () => {
     await loadFixture(testDb);
-
     const response = await app().inject({ method: 'GET', url: '/stats' });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ repsToday: 0, goalReps: 40, streakDays: 0 });
+    expect(response.json()).toEqual({
+      dayKey: '2026-09-19', repsToday: 0, goalReps: 40, goalMet: false,
+      streakDays: 0, overdueCount: 0, newBudget: 8,
+    });
   });
 });
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
-Expected: FAIL - cannot resolve `../src/session/routes.js`.
+Run: `set -a && . ./.env && set +a && pnpm --filter @app/api exec vitest run test/session-routes.test.ts`
+Expected: FAIL - all 14 endpoint tests receive 404 because the routes are not registered.
 
 - [ ] **Step 3: Write the routes**
 
@@ -3722,16 +3776,24 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
 
   app.post('/sessions/:id/reps/:repId', async (request, reply) => {
     const { id, repId } = request.params as { id: string; repId: string };
-
     const submission = submitRepSchema.safeParse(request.body);
     if (!submission.success) return reply.code(400).send({ error: 'invalid_answer' });
 
     try {
       return reply.send(await submitRep(db, userId, id, repId, submission.data, clock()));
     } catch (error) {
-      const message = error instanceof Error ? error.message : '';
-      if (/already answered/i.test(message)) return reply.code(409).send({ error: 'rep_answered' });
-      if (/not found/i.test(message)) return reply.code(404).send({ error: 'rep_not_found' });
+      if (error instanceof Error) {
+        switch (error.message) {
+          case 'rep not found':
+            return reply.code(404).send({ error: 'rep_not_found' });
+          case 'rep already answered':
+            return reply.code(409).send({ error: 'rep_answered' });
+          case 'session completed':
+            return reply.code(409).send({ error: 'session_completed' });
+          case 'rep target is locked':
+            return reply.code(409).send({ error: 'rep_locked' });
+        }
+      }
       throw error;
     }
   });
@@ -3807,12 +3869,12 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
-Expected: PASS, 93 tests in the package, including 11 Task 14 and 13 Task 16 tests.
+Expected: PASS, 98 tests in the package, including 14 Task 16 HTTP tests.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add apps/api
+git add apps/api/src/session/routes.ts apps/api/src/stats/routes.ts apps/api/src/app.ts apps/api/test/session-routes.test.ts docs/superpowers/plans/2026-09-19-plan-2-scheduling-and-sessions.md
 git commit -m "feat(api): expose session and stats endpoints"
 ```
 

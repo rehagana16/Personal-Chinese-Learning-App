@@ -1,0 +1,63 @@
+import { submitRepSchema } from '@app/contracts';
+import type { FastifyInstance } from 'fastify';
+import type { Db } from '../db.js';
+import { submitRep } from './rep-service.js';
+import { completeSession, currentSession, startSession } from './session-service.js';
+
+export interface SessionRouteDeps {
+  db: Db;
+  userId: string;
+  now?: () => Date;
+}
+
+export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDeps): void {
+  const { db, userId } = deps;
+  const clock = deps.now ?? (() => new Date());
+
+  app.post('/sessions', async (_request, reply) => {
+    return reply.code(201).send(await startSession(db, userId, clock()));
+  });
+
+  app.get('/sessions/current', async (_request, reply) => {
+    const session = await currentSession(db, userId);
+    if (session === null) return reply.code(404).send({ error: 'no_open_session' });
+    return reply.send(session);
+  });
+
+  app.post('/sessions/:id/reps/:repId', async (request, reply) => {
+    const { id, repId } = request.params as { id: string; repId: string };
+    const submission = submitRepSchema.safeParse(request.body);
+    if (!submission.success) return reply.code(400).send({ error: 'invalid_answer' });
+
+    try {
+      return reply.send(await submitRep(db, userId, id, repId, submission.data, clock()));
+    } catch (error) {
+      if (error instanceof Error) {
+        switch (error.message) {
+          case 'rep not found':
+            return reply.code(404).send({ error: 'rep_not_found' });
+          case 'rep already answered':
+            return reply.code(409).send({ error: 'rep_answered' });
+          case 'session completed':
+            return reply.code(409).send({ error: 'session_completed' });
+          case 'rep target is locked':
+            return reply.code(409).send({ error: 'rep_locked' });
+        }
+      }
+      throw error;
+    }
+  });
+
+  app.post('/sessions/:id/complete', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    try {
+      await completeSession(db, userId, id, clock());
+      return reply.send({ status: 'completed' });
+    } catch (error) {
+      if (error instanceof Error && error.message === 'session not found') {
+        return reply.code(404).send({ error: 'session_not_found' });
+      }
+      throw error;
+    }
+  });
+}
