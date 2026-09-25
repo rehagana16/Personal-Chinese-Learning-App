@@ -5,7 +5,7 @@
 **Execution status (2026-09-25):** Tasks 1-18 were implemented and independently reviewed on `codex/plan-2-scheduling-and-sessions`.
 The branch at `e806f98` passed 184 tests and typecheck; the final eligibility and study-guide fix passes 187 tests (contracts 15, domain 58, scheduler 9, API 105) and typecheck.
 Plan 2 API integration was exercised with the component:ri day-10 journey and Docker API smoke; broader product integration with the future seeded curriculum and web client remains pending.
-The SDD progress ledger and current test results supersede individual step checkboxes as status evidence.
+The committed branch history, this execution status, and current verification results supersede individual step checkboxes as status evidence.
 
 **Goal:** Turn the atom graph into something studiable: FSRS scheduling, a session queue that cannot outrun the learner, server-authoritative grading, and unlock events emitted as reps are committed.
 
