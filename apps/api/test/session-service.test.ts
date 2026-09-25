@@ -137,13 +137,20 @@ describe('currentSession', () => {
 });
 
 describe('completeSession', () => {
-  it('closes only the owner\'s session and is idempotent', async () => {
+  it('returns the same not-found error for an unknown or unowned session', async () => {
     await loadFixture(testDb);
     const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
     await testDb.user.create({ data: { id: 'user:other' } });
 
-    await completeSession(testDb, 'user:other', started.id, NOW);
+    await expect(completeSession(testDb, DEFAULT_USER_ID, 'session:missing', NOW)).rejects.toThrow('session not found');
+    await expect(completeSession(testDb, 'user:other', started.id, NOW)).rejects.toThrow('session not found');
+    await expect(completeSession(testDb, 'user:missing', started.id, NOW)).rejects.toThrow('session not found');
     expect(await currentSession(testDb, DEFAULT_USER_ID)).not.toBeNull();
+  });
+
+  it('closes the owner\'s session and treats a repeat as success', async () => {
+    await loadFixture(testDb);
+    const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
 
     await completeSession(testDb, DEFAULT_USER_ID, started.id, NOW);
     await completeSession(testDb, DEFAULT_USER_ID, started.id, TOMORROW);

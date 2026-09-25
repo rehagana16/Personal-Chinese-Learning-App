@@ -2689,6 +2689,7 @@ git commit -m "feat(api): build renderable prompts for choice and assembly drill
 Use the remaining daily budget after counting distinct new pairs offered on the study day, even if earlier sessions are closed or unanswered.
 Return pending reps only, and build prompts from currently unlocked targets, required assembly children, and distractors.
 A recognize prompt may have fewer than four choices when the eligible pool is small.
+Unknown and unowned completion requests yield the same not-found outcome; an owner can repeat a completed request safely.
 
 **Files:**
 - Create: `apps/api/src/session/session-service.ts`
@@ -2838,13 +2839,20 @@ describe('currentSession', () => {
 });
 
 describe('completeSession', () => {
-  it('closes only the owner\'s session and is idempotent', async () => {
+  it('returns the same not-found error for an unknown or unowned session', async () => {
     await loadFixture(testDb);
     const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
     await testDb.user.create({ data: { id: 'user:other' } });
 
-    await completeSession(testDb, 'user:other', started.id, NOW);
+    await expect(completeSession(testDb, DEFAULT_USER_ID, 'session:missing', NOW)).rejects.toThrow('session not found');
+    await expect(completeSession(testDb, 'user:other', started.id, NOW)).rejects.toThrow('session not found');
+    await expect(completeSession(testDb, 'user:missing', started.id, NOW)).rejects.toThrow('session not found');
     expect(await currentSession(testDb, DEFAULT_USER_ID)).not.toBeNull();
+  });
+
+  it('closes the owner\'s session and treats a repeat as success', async () => {
+    await loadFixture(testDb);
+    const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
 
     await completeSession(testDb, DEFAULT_USER_ID, started.id, NOW);
     await completeSession(testDb, DEFAULT_USER_ID, started.id, TOMORROW);
@@ -2994,10 +3002,18 @@ export async function completeSession(
 ): Promise<void> {
   await db.$transaction(async (tx) => {
     await lockUserForSession(tx, userId);
-    await tx.session.updateMany({
+    const updated = await tx.session.updateMany({
       where: { id: sessionId, userId, completedAt: null },
       data: { completedAt: now },
     });
+    if (updated.count > 0) return;
+
+    const owned = await tx.session.findFirst({
+      where: { id: sessionId, userId },
+      select: { completedAt: true },
+    });
+    if (owned !== null && owned.completedAt !== null) return;
+    throw new Error('session not found');
   }, { maxWait: 15_000, timeout: 15_000 });
 }
 
@@ -3058,7 +3074,7 @@ async function toView(db: Tx, userId: string, row: SessionRow): Promise<SessionV
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
-Expected: PASS, 70 tests in the package.
+Expected: PASS, 71 tests in the package.
 
 - [ ] **Step 5: Commit**
 
@@ -3427,6 +3443,9 @@ git commit -m "feat(api): grade, reschedule and recompute unlocks in one transac
 
 ### Task 16: Session and stats endpoints
 
+Map the Task 14 completion not-found outcome to the same 404 response for unknown and unowned session ids.
+Repeated completion by the owner remains a successful 200 response.
+
 **Files:**
 - Create: `apps/api/src/session/routes.ts`
 - Create: `apps/api/src/stats/routes.ts`
@@ -3583,6 +3602,33 @@ describe('POST /sessions/:id/complete', () => {
 
     expect(response.statusCode).toBe(200);
     expect((await app().inject({ method: 'GET', url: '/sessions/current' })).statusCode).toBe(404);
+    const repeated = await app().inject({ method: 'POST', url: `/sessions/${session.id}/complete` });
+    expect(repeated.statusCode).toBe(200);
+    expect(repeated.json()).toEqual({ status: 'completed' });
+  });
+
+  it('returns 404 for an unknown session', async () => {
+    await loadFixture(testDb);
+
+    const response = await app().inject({ method: 'POST', url: '/sessions/session:missing/complete' });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'session_not_found' });
+  });
+
+  it('returns the same 404 for a session owned by another user', async () => {
+    await loadFixture(testDb);
+    const session = await openSession();
+    await testDb.user.create({ data: { id: 'user:other' } });
+
+    const response = await buildApp({ db: testDb, userId: 'user:other' }).inject({
+      method: 'POST',
+      url: `/sessions/${session.id}/complete`,
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'session_not_found' });
+    expect((await app().inject({ method: 'GET', url: '/sessions/current' })).json().id).toBe(session.id);
   });
 });
 
@@ -3652,8 +3698,15 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
 
   app.post('/sessions/:id/complete', async (request, reply) => {
     const { id } = request.params as { id: string };
-    await completeSession(db, userId, id, clock());
-    return reply.send({ status: 'completed' });
+    try {
+      await completeSession(db, userId, id, clock());
+      return reply.send({ status: 'completed' });
+    } catch (error) {
+      if (error instanceof Error && error.message === 'session not found') {
+        return reply.code(404).send({ error: 'session_not_found' });
+      }
+      throw error;
+    }
   });
 }
 ```
@@ -3714,7 +3767,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
-Expected: PASS, 81 tests in the package.
+Expected: PASS, 93 tests in the package, including 11 Task 14 and 13 Task 16 tests.
 
 - [ ] **Step 5: Commit**
 

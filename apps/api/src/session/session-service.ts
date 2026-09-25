@@ -128,10 +128,18 @@ export async function completeSession(
 ): Promise<void> {
   await db.$transaction(async (tx) => {
     await lockUserForSession(tx, userId);
-    await tx.session.updateMany({
+    const updated = await tx.session.updateMany({
       where: { id: sessionId, userId, completedAt: null },
       data: { completedAt: now },
     });
+    if (updated.count > 0) return;
+
+    const owned = await tx.session.findFirst({
+      where: { id: sessionId, userId },
+      select: { completedAt: true },
+    });
+    if (owned !== null && owned.completedAt !== null) return;
+    throw new Error('session not found');
   }, { maxWait: 15_000, timeout: 15_000 });
 }
 
