@@ -4041,7 +4041,7 @@ describe('the compositional journey over HTTP', () => {
     });
     expect(writing).toHaveLength(2);
     expect(writing.every((row) => row.verifiedSuccesses >= 2 && row.intervalDays >= 1)).toBe(true);
-  });
+  }, 20_000);
 
   it('reports the component unlocked while the character remains locked', async () => {
     await loadFixture(testDb);
@@ -4061,7 +4061,7 @@ describe('the compositional journey over HTTP', () => {
     } finally {
       await app.close();
     }
-  });
+  }, 20_000);
 
   it('records answered reps in HTTP stats', async () => {
     await loadFixture(testDb);
@@ -4091,6 +4091,9 @@ describe('the compositional journey over HTTP', () => {
 
 Run: `set -a && . ./.env && set +a && pnpm --filter @app/api exec vitest run test/journey.test.ts`
 Expected: PASS, 4 tests.
+
+The two tests that run `studyUntilOffered` allow 20 seconds of wall-clock time for
+real HTTP and test-database work. The study loop still stops after 30 simulated days.
 
 This test drives real scheduling, so it is the one most likely to need tuning. If
 `studyUntilOffered` cannot reach `component:ri` within 30 simulated days, do NOT

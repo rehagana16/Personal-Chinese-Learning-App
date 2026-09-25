@@ -146,7 +146,7 @@ describe('the compositional journey over HTTP', () => {
     });
     expect(writing).toHaveLength(2);
     expect(writing.every((row) => row.verifiedSuccesses >= 2 && row.intervalDays >= 1)).toBe(true);
-  });
+  }, 20_000);
 
   it('reports the component unlocked while the character remains locked', async () => {
     await loadFixture(testDb);
@@ -166,7 +166,7 @@ describe('the compositional journey over HTTP', () => {
     } finally {
       await app.close();
     }
-  });
+  }, 20_000);
 
   it('records answered reps in HTTP stats', async () => {
     await loadFixture(testDb);
