@@ -2685,6 +2685,11 @@ git commit -m "feat(api): build renderable prompts for choice and assembly drill
 
 ### Task 14: Session service - create, resume, complete
 
+**Verified corrections:** Serialize starts, completions, and Task 15 rep submissions with a transaction-scoped lock on the user row.
+Use the remaining daily budget after counting distinct new pairs offered on the study day, even if earlier sessions are closed or unanswered.
+Return pending reps only, and build prompts from currently unlocked targets, required assembly children, and distractors.
+A recognize prompt may have fewer than four choices when the eligible pool is small.
+
 **Files:**
 - Create: `apps/api/src/session/session-service.ts`
 - Test: `apps/api/test/session-service.test.ts`
@@ -2702,109 +2707,149 @@ import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
 import { testDb } from './db-helper.js';
 
 const NOW = new Date('2026-09-19T10:00:00.000Z');
+const TOMORROW = new Date('2026-09-20T10:00:00.000Z');
 
 describe('startSession', () => {
-  it('builds a queue of root atoms for a fresh profile', async () => {
+  it('persists an ordered, schedulable queue of unlocked root atoms', async () => {
     await loadFixture(testDb);
 
     const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    const row = await testDb.session.findUniqueOrThrow({ where: { id: session.id } });
 
+    expect(row.startedAt).toEqual(NOW);
     expect(session.goalReps).toBe(DEFAULT_DAILY_GOAL);
     expect(session.reps.length).toBeGreaterThan(0);
+    expect(session.reps.length).toBeLessThanOrEqual(8);
     expect(session.reps.every((rep) => rep.isNew)).toBe(true);
+    expect(session.reps.map((rep) => rep.position)).toEqual(session.reps.map((_, index) => index));
+    expect(session.reps.map((rep) => rep.atom.id)).not.toContain('component:ri');
+    expect(session.reps.map((rep) => rep.atom.id)).not.toContain('character:ming');
+    expect(session.reps.map((rep) => rep.skill)).not.toContain('hear');
+    expect(session.reps.map((rep) => rep.skill)).not.toContain('say');
   });
 
-  it('never queues a locked atom', async () => {
-    await loadFixture(testDb);
-
-    const ids = (await startSession(testDb, DEFAULT_USER_ID, NOW)).reps.map((rep) => rep.atom.id);
-
-    expect(ids).not.toContain('character:ming');
-    expect(ids).not.toContain('component:ri');
-  });
-
-  it('respects the new-atom budget', async () => {
-    await loadFixture(testDb);
-
-    expect((await startSession(testDb, DEFAULT_USER_ID, NOW)).reps.length).toBeLessThanOrEqual(8);
-  });
-
-  it('queues no hear or say drills, because there is no audio yet', async () => {
-    await loadFixture(testDb);
-
-    const skills = (await startSession(testDb, DEFAULT_USER_ID, NOW)).reps.map((rep) => rep.skill);
-
-    expect(skills).not.toContain('hear');
-    expect(skills).not.toContain('say');
-  });
-
-  it('gives a recognize rep four distinct choices including the right one', async () => {
+  it('builds choices only from the currently unlocked pool, even when it is small', async () => {
     await loadFixture(testDb);
 
     const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
     const recognize = session.reps.find((rep) => rep.drill === 'recognize-choice');
+    const eligible = ['stroke:heng', 'stroke:pie', 'stroke:shu', 'initial:x', 'final:iang', 'tone:2', 'tone:3'];
 
     expect(recognize).toBeDefined();
-    expect(recognize?.choices).toHaveLength(4);
     expect(recognize?.choices.map((choice) => choice.id)).toContain(recognize?.atom.id);
+    expect(new Set(recognize?.choices.map((choice) => choice.id)).size).toBe(recognize?.choices.length);
+    expect(recognize?.choices.every((choice) => eligible.includes(choice.id))).toBe(true);
+
+    await completeSession(testDb, DEFAULT_USER_ID, session.id, NOW);
+    await testDb.atom.deleteMany({ where: { id: { notIn: ['stroke:heng', 'stroke:shu'] } } });
+    const small = await startSession(testDb, DEFAULT_USER_ID, TOMORROW);
+    expect(small.reps.find((rep) => rep.drill === 'recognize-choice')?.choices).toHaveLength(2);
   });
 
-  it('persists reps with contiguous positions from zero', async () => {
+  it('returns the same open session under concurrent starts', async () => {
     await loadFixture(testDb);
 
-    const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
-
-    expect(session.reps.map((rep) => rep.position)).toEqual(session.reps.map((_, index) => index));
-  });
-
-  it('returns the existing session instead of starting a second one', async () => {
-    await loadFixture(testDb);
-
-    const first = await startSession(testDb, DEFAULT_USER_ID, NOW);
-    const second = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    const [first, second] = await Promise.all([
+      startSession(testDb, DEFAULT_USER_ID, NOW),
+      startSession(testDb, DEFAULT_USER_ID, NOW),
+    ]);
 
     expect(second.id).toBe(first.id);
     expect(await testDb.session.count()).toBe(1);
+  });
+
+  it('counts unanswered offers from closed sessions against the daily quota', async () => {
+    await loadFixture(testDb);
+    const first = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    expect(first.reps.filter((rep) => rep.isNew)).toHaveLength(8);
+
+    await completeSession(testDb, DEFAULT_USER_ID, first.id, NOW);
+    const sameDay = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    expect(sameDay.reps.filter((rep) => rep.isNew)).toHaveLength(0);
+
+    await completeSession(testDb, DEFAULT_USER_ID, sameDay.id, NOW);
+    const nextDay = await startSession(testDb, DEFAULT_USER_ID, TOMORROW);
+    expect(nextDay.reps.filter((rep) => rep.isNew).length).toBeGreaterThan(0);
+  });
+
+  it('does not queue locked due atoms or use them as choices', async () => {
+    await loadFixture(testDb);
+    await testDb.reviewState.create({
+      data: { userId: DEFAULT_USER_ID, atomId: 'component:ri', skill: 'recognize', dueAt: NOW },
+    });
+
+    const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    expect(session.reps.map((rep) => rep.atom.id)).not.toContain('component:ri');
+    expect(session.reps.flatMap((rep) => rep.choices.map((choice) => choice.id))).not.toContain('component:ri');
+  });
+
+  it('does not expose assembly when a required child is currently locked', async () => {
+    await loadFixture(testDb);
+    for (const atomId of ['component:ri', 'component:yue']) {
+      for (const skill of ['recognize', 'write']) {
+        await testDb.reviewState.create({
+          data: { userId: DEFAULT_USER_ID, atomId, skill, verifiedSuccesses: 2, intervalDays: 1 },
+        });
+      }
+    }
+    await testDb.reviewState.create({
+      data: { userId: DEFAULT_USER_ID, atomId: 'character:ming', skill: 'assemble', dueAt: NOW },
+    });
+
+    const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    expect(session.reps.some((rep) => rep.atom.id === 'character:ming' && rep.drill === 'assemble')).toBe(false);
+    expect(session.reps.flatMap((rep) => rep.candidates.map((candidate) => candidate.id))).not.toContain('component:ri');
   });
 });
 
 describe('currentSession', () => {
   it('returns null when nothing is open', async () => {
     await loadFixture(testDb);
-
     expect(await currentSession(testDb, DEFAULT_USER_ID)).toBeNull();
   });
 
-  it('resumes an open session with its reps in order', async () => {
+  it('resumes only pending reps in persisted position order', async () => {
     await loadFixture(testDb);
     const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    await testDb.rep.update({ where: { id: started.reps[0]!.id }, data: { status: 'answered' } });
 
     const resumed = await currentSession(testDb, DEFAULT_USER_ID);
-
     expect(resumed?.id).toBe(started.id);
-    expect(resumed?.reps.map((rep) => rep.position)).toEqual(started.reps.map((rep) => rep.position));
+    expect(resumed?.reps.map((rep) => rep.position)).toEqual(started.reps.slice(1).map((rep) => rep.position));
+  });
+
+  it('hides a queued drill if its target becomes locked', async () => {
+    await loadFixture(testDb);
+    const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    const target = started.reps[0]!;
+    await testDb.composition.create({
+      data: {
+        parentId: target.atom.id,
+        childId: 'component:ri',
+        slotIndex: 10,
+        layout: 'left-right',
+        requiredSkills: ['write'],
+      },
+    });
+
+    const resumed = await currentSession(testDb, DEFAULT_USER_ID);
+    expect(resumed?.reps.map((rep) => rep.id)).not.toContain(target.id);
   });
 });
 
 describe('completeSession', () => {
-  it('closes the session so the next start builds a new one', async () => {
+  it('closes only the owner\'s session and is idempotent', async () => {
     await loadFixture(testDb);
     const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    await testDb.user.create({ data: { id: 'user:other' } });
+
+    await completeSession(testDb, 'user:other', started.id, NOW);
+    expect(await currentSession(testDb, DEFAULT_USER_ID)).not.toBeNull();
 
     await completeSession(testDb, DEFAULT_USER_ID, started.id, NOW);
-
+    await completeSession(testDb, DEFAULT_USER_ID, started.id, TOMORROW);
     expect(await currentSession(testDb, DEFAULT_USER_ID)).toBeNull();
-  });
-
-  it('is idempotent', async () => {
-    await loadFixture(testDb);
-    const started = await startSession(testDb, DEFAULT_USER_ID, NOW);
-
-    await completeSession(testDb, DEFAULT_USER_ID, started.id, NOW);
-    await completeSession(testDb, DEFAULT_USER_ID, started.id, NOW);
-
-    const row = await testDb.session.findUniqueOrThrow({ where: { id: started.id } });
-    expect(row.completedAt).not.toBeNull();
+    expect((await testDb.session.findUniqueOrThrow({ where: { id: started.id } })).completedAt).toEqual(NOW);
   });
 });
 ```
@@ -2819,6 +2864,7 @@ Expected: FAIL - cannot resolve `../src/session/session-service.js`.
 `apps/api/src/session/session-service.ts`:
 
 ```ts
+import type { Prisma } from '@prisma/client';
 import {
   atomKindSchema,
   atomSchema,
@@ -2834,19 +2880,30 @@ import {
   drillFor,
   groupOf,
   interleave,
-  newAtomBudget,
+  isUnlocked,
 } from '@app/domain';
-import type { Db } from '../db.js';
+import type { Db, Tx } from '../db.js';
 import { loadFrontier } from '../graph/frontier-repo.js';
-import { loadGraph } from '../graph/graph-repo.js';
+import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
 import { loadDueItems } from '../scheduler/review-state-repo.js';
+import { remainingDailyBudget } from '../stats/stats-service.js';
 import { buildPrompt } from './prompt-builder.js';
 
-type Tx = Db | Parameters<Parameters<Db['$transaction']>[0]>[0];
-
 const SESSION_INCLUDE = {
-  reps: { orderBy: { position: 'asc' }, include: { atom: true } },
+  reps: {
+    where: { status: 'pending' },
+    orderBy: { position: 'asc' },
+    include: { atom: true },
+  },
 } as const;
+
+/** Call inside a transaction before reading or changing a user's session state. */
+export async function lockUserForSession(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+}
 
 export async function currentSession(db: Tx, userId: string): Promise<SessionView | null> {
   const row = await db.session.findFirst({
@@ -2855,80 +2912,93 @@ export async function currentSession(db: Tx, userId: string): Promise<SessionVie
     include: SESSION_INCLUDE,
   });
 
-  return row === null ? null : toView(db, row);
+  return row === null ? null : toView(db, userId, row);
 }
 
-export async function startSession(db: Tx, userId: string, now: Date): Promise<SessionView> {
-  const existing = await currentSession(db, userId);
-  if (existing !== null) return existing;
+export async function startSession(db: Db, userId: string, now: Date): Promise<SessionView> {
+  return db.$transaction(async (tx) => {
+    await lockUserForSession(tx, userId);
+    const existing = await currentSession(tx, userId);
+    if (existing !== null) return existing;
 
-  const [due, frontier, atoms] = await Promise.all([
-    loadDueItems(db, userId, now),
-    loadFrontier(db, userId, now),
-    db.atom.findMany({ orderBy: { id: 'asc' } }),
-  ]);
+    const [due, frontier, atoms, graph, isMastered] = await Promise.all([
+      loadDueItems(tx, userId, now),
+      loadFrontier(tx, userId, now),
+      tx.atom.findMany({ orderBy: { id: 'asc' } }),
+      loadGraph(tx),
+      loadMasteryLookup(tx, userId),
+    ]);
+    const atomById = new Map(atoms.map((atom) => [atom.id, atom]));
+    const unlockedIds = new Set(
+      atoms.filter((atom) => isUnlocked(atom.id, graph, isMastered)).map((atom) => atom.id),
+    );
+    const canPrompt = (atomId: string, skill: string): boolean => {
+      const atom = atomById.get(atomId);
+      if (atom === undefined || !unlockedIds.has(atomId)) return false;
+      const drill = drillFor(atomKindSchema.parse(atom.kind), skillSchema.parse(skill));
+      return drill !== 'assemble' || (graph.edgesByParent.get(atomId) ?? []).every(
+        (edge) => unlockedIds.has(edge.childId),
+      );
+    };
+    const eligibleDue = due.filter((item) => canPrompt(item.atomId, item.skill));
+    const eligibleFrontier = frontier.filter((item) => canPrompt(item.atomId, item.skill));
 
-  const atomById = new Map(atoms.map((atom) => [atom.id, atom]));
-
-  const selected = buildQueue({
-    now,
-    due,
-    frontier,
-    newBudget: newAtomBudget(due.length),
-    overdueCap: DEFAULT_OVERDUE_CAP,
-  });
-
-  const ordered = interleave(
-    selected.map((item, index) => {
+    const selected = buildQueue({
+      now,
+      due: eligibleDue,
+      frontier: eligibleFrontier,
+      newBudget: await remainingDailyBudget(tx, userId, now, eligibleDue.length),
+      overdueCap: DEFAULT_OVERDUE_CAP,
+    });
+    const ordered = interleave(selected.map((item, index) => {
       const atom = atomById.get(item.atomId);
+      if (atom === undefined) throw new Error(`queued atom ${item.atomId} is missing from the database`);
       return {
         id: `${item.atomId}:${item.skill}:${index}`,
-        group:
-          atom === undefined
-            ? 'unknown'
-            : groupOf(trackSchema.parse(atom.track), atomKindSchema.parse(atom.kind)),
+        group: groupOf(trackSchema.parse(atom.track), atomKindSchema.parse(atom.kind)),
         item,
       };
-    }),
-  ).map((entry) => entry.item);
+    })).map((entry) => entry.item);
 
-  const created = await db.session.create({
-    data: {
-      userId,
-      goalReps: DEFAULT_DAILY_GOAL,
-      reps: {
-        create: ordered.map((item, position) => {
-          const atom = atomById.get(item.atomId);
-          if (atom === undefined) {
-            throw new Error(`queued atom ${item.atomId} is missing from the database`);
-          }
-
-          return {
-            position,
-            atomId: item.atomId,
-            skill: item.skill,
-            drill: drillFor(atomKindSchema.parse(atom.kind), item.skill),
-            isNew: item.isNew,
-          };
-        }),
+    const created = await tx.session.create({
+      data: {
+        userId,
+        goalReps: DEFAULT_DAILY_GOAL,
+        startedAt: now,
+        reps: {
+          create: ordered.map((item, position) => {
+            const atom = atomById.get(item.atomId);
+            if (atom === undefined) throw new Error(`queued atom ${item.atomId} is missing from the database`);
+            return {
+              position,
+              atomId: item.atomId,
+              skill: item.skill,
+              drill: drillFor(atomKindSchema.parse(atom.kind), item.skill),
+              isNew: item.isNew,
+            };
+          }),
+        },
       },
-    },
-    include: SESSION_INCLUDE,
-  });
+      include: SESSION_INCLUDE,
+    });
 
-  return toView(db, created);
+    return toView(tx, userId, created);
+  }, { maxWait: 15_000, timeout: 15_000 });
 }
 
 export async function completeSession(
-  db: Tx,
+  db: Db,
   userId: string,
   sessionId: string,
   now: Date,
 ): Promise<void> {
-  await db.session.updateMany({
-    where: { id: sessionId, userId, completedAt: null },
-    data: { completedAt: now },
-  });
+  await db.$transaction(async (tx) => {
+    await lockUserForSession(tx, userId);
+    await tx.session.updateMany({
+      where: { id: sessionId, userId, completedAt: null },
+      data: { completedAt: now },
+    });
+  }, { maxWait: 15_000, timeout: 15_000 });
 }
 
 interface SessionRow {
@@ -2945,24 +3015,31 @@ interface SessionRow {
   }[];
 }
 
-async function toView(db: Tx, row: SessionRow): Promise<SessionView> {
-  const [graph, pool] = await Promise.all([
+async function toView(db: Tx, userId: string, row: SessionRow): Promise<SessionView> {
+  const [graph, isMastered, atoms] = await Promise.all([
     loadGraph(db),
+    loadMasteryLookup(db, userId),
     db.atom.findMany({ orderBy: { id: 'asc' } }),
   ]);
-
-  const parsedPool = pool.map((atom) => atomSchema.parse(atom));
+  const pool = atoms
+    .filter((atom) => isUnlocked(atom.id, graph, isMastered))
+    .map((atom) => atomSchema.parse(atom));
+  const eligibleIds = new Set(pool.map((atom) => atom.id));
 
   return {
     id: row.id,
     goalReps: row.goalReps,
     completedAt: row.completedAt === null ? null : row.completedAt.toISOString(),
-    reps: row.reps.map((rep) => {
+    reps: row.reps.flatMap((rep) => {
       const atom = atomSchema.parse(rep.atom);
       const drill = drillSchema.parse(rep.drill);
-      const prompt = buildPrompt(drill, atom, parsedPool, graph);
+      if (!eligibleIds.has(atom.id)) return [];
+      if (drill === 'assemble' && !(graph.edgesByParent.get(atom.id) ?? []).every(
+        (edge) => eligibleIds.has(edge.childId),
+      )) return [];
 
-      return {
+      const prompt = buildPrompt(drill, atom, pool, graph);
+      return [{
         id: rep.id,
         position: rep.position,
         atom,
@@ -2972,7 +3049,7 @@ async function toView(db: Tx, row: SessionRow): Promise<SessionView> {
         choices: prompt.choices,
         slots: prompt.slots,
         candidates: prompt.candidates,
-      };
+      }];
     }),
   };
 }
@@ -2981,7 +3058,7 @@ async function toView(db: Tx, row: SessionRow): Promise<SessionView> {
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
-Expected: PASS, 61 tests in the package.
+Expected: PASS, 70 tests in the package.
 
 - [ ] **Step 5: Commit**
 
