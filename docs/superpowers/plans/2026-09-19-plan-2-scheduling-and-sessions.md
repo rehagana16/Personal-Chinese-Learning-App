@@ -3063,7 +3063,7 @@ Expected: PASS, 70 tests in the package.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add apps/api
+git add apps/api/src/session/session-service.ts apps/api/test/session-service.test.ts docs/superpowers/plans/2026-09-19-plan-2-scheduling-and-sessions.md
 git commit -m "feat(api): start, resume and complete study sessions"
 ```
 
