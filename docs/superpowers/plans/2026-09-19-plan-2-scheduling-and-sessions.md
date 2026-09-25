@@ -2473,6 +2473,10 @@ git commit -m "feat(api): query the unlocked frontier of unstudied pairs"
 
 ### Task 13: Prompt builder
 
+`pool` is the already-unlocked, session-eligible atom pool selected by Task 14.
+`buildPrompt` must only choose from that supplied pool and may return fewer than four recognize choices when the pool is small; it must never add inaccessible atoms to fill the count.
+The queued atom and every required assembly child must be present in that pool; fail explicitly if Task 14 supplies an incomplete pool.
+
 **Files:**
 - Create: `apps/api/src/session/prompt-builder.ts`
 - Test: `apps/api/test/prompt-builder.test.ts`
@@ -2510,9 +2514,24 @@ describe('buildPrompt: recognize-choice', () => {
     expect(kinds.filter((kind) => kind === 'component').length).toBeGreaterThan(1);
   });
 
+  it('uses every eligible atom when the supplied pool has fewer than four choices', () => {
+    const smallPool = [ri, pool.find((atom) => atom.id === 'component:yue')!];
+
+    expect(buildPrompt('recognize-choice', ri, smallPool, graph).choices.map((choice) => choice.id)).toEqual([
+      'component:ri',
+      'component:yue',
+    ]);
+  });
+
+  it('rejects a target that is absent from the eligible pool', () => {
+    expect(() => buildPrompt('recognize-choice', ri, [heng], graph)).toThrow(
+      'prompt atom component:ri is missing from the eligible pool',
+    );
+  });
+
   it('is deterministic', () => {
     expect(buildPrompt('recognize-choice', ri, pool, graph)).toEqual(
-      buildPrompt('recognize-choice', ri, pool, graph),
+      buildPrompt('recognize-choice', ri, [...pool].reverse(), graph),
     );
   });
 });
@@ -2538,6 +2557,12 @@ describe('buildPrompt: assemble', () => {
     expect(
       buildPrompt('assemble', ming, pool, graph).candidates.map((atom) => atom.id),
     ).not.toContain('character:ming');
+  });
+
+  it('rejects an assembly pool that omits a correct child', () => {
+    expect(() => buildPrompt('assemble', ming, [ming, ri, heng], graph)).toThrow(
+      'assembly child component:yue is missing from the eligible pool',
+    );
   });
 });
 
@@ -2575,10 +2600,12 @@ export interface PromptParts {
 }
 
 /**
- * Distractors are drawn from atoms of the same kind first, because that is what
- * makes a recognize drill train discrimination (日 against 目 against 白) rather
- * than elimination. Selection is deterministic so tests can assert on it; the
- * web client in a later plan can vary it per rep.
+ * Builds the renderable pieces for a queued drill.
+ *
+ * The caller supplies only atoms that are already unlocked and eligible for the
+ * current session. This function never expands that pool to meet a choice count,
+ * so a small eligible pool can produce fewer than CHOICE_COUNT choices.
+ * An incomplete pool fails explicitly instead of producing an unsolvable prompt.
  */
 export function buildPrompt(
   drill: Drill,
@@ -2586,15 +2613,20 @@ export function buildPrompt(
   pool: readonly Atom[],
   graph: Graph,
 ): PromptParts {
+  const eligibleIds = new Set(pool.map((candidate) => candidate.id));
+  if (!eligibleIds.has(atom.id)) {
+    throw new Error(`prompt atom ${atom.id} is missing from the eligible pool`);
+  }
+
   if (drill === 'recognize-choice') {
     const others = pool.filter((candidate) => candidate.id !== atom.id);
     const sameKind = others.filter((candidate) => candidate.kind === atom.kind);
     const rest = others.filter((candidate) => candidate.kind !== atom.kind);
 
-    const choices = [atom, ...sameKind, ...rest]
+    const choices = [atom, ...sameKind.sort(compareAtomId), ...rest.sort(compareAtomId)]
       .slice(0, CHOICE_COUNT)
       .map((candidate) => ({ id: candidate.id, label: candidate.meaning ?? candidate.label }))
-      .sort((a, b) => a.id.localeCompare(b.id));
+      .sort(compareChoiceId);
 
     return { choices, slots: [], candidates: [] };
   }
@@ -2604,10 +2636,15 @@ export function buildPrompt(
       (a, b) => a.slotIndex - b.slotIndex,
     );
     const childIds = new Set(edges.map((edge) => edge.childId));
+    const missingChild = edges.find((edge) => !eligibleIds.has(edge.childId));
+    if (missingChild !== undefined) {
+      throw new Error(`assembly child ${missingChild.childId} is missing from the eligible pool`);
+    }
 
     const children = pool.filter((candidate) => childIds.has(candidate.id));
     const distractors = pool
       .filter((candidate) => !childIds.has(candidate.id) && candidate.id !== atom.id)
+      .sort(compareAtomId)
       .slice(0, ASSEMBLE_DISTRACTORS);
 
     return {
@@ -2616,18 +2653,26 @@ export function buildPrompt(
         slotIndex: edge.slotIndex,
         layout: layoutSchema.parse(edge.layout),
       })),
-      candidates: [...children, ...distractors].sort((a, b) => a.id.localeCompare(b.id)),
+      candidates: [...children, ...distractors].sort(compareAtomId),
     };
   }
 
   return { choices: [], slots: [], candidates: [] };
+}
+
+function compareAtomId(a: Atom, b: Atom): number {
+  return a.id.localeCompare(b.id);
+}
+
+function compareChoiceId(a: { id: string }, b: { id: string }): number {
+  return a.id.localeCompare(b.id);
 }
 ```
 
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `set -a && . ./.env && set +a && pnpm --filter @app/api test`
-Expected: PASS, 50 tests in the package.
+Expected: PASS, including all prompt-builder tests.
 
 - [ ] **Step 5: Commit**
 
