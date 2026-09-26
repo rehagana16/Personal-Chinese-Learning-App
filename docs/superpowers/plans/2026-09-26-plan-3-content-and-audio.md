@@ -103,7 +103,7 @@
 
 **Files:** Modify `apps/api/prisma/schema.prisma`, `packages/contracts/src/atom.ts`, `packages/contracts/src/session.ts`; create one Prisma migration and contract tests.
 
-**Interfaces:** Atom stores nullable canonical stroke paths/medians and a nullable safe `audioBasename` (without `.mp3`); mnemonics carry `mnemonicReviewed=false` by default. A singleton `ContentVersion` row with ID 1 exists immediately after migration, has a nullable active graph digest before first seed, and stores verified source hashes. The migration enforces the singleton ID so the loader can lock a pre-existing row. Shared atom contracts validate stroke geometry and the safe basename, while session rep views expose a nullable server-derived audio URL and canonical stroke data. Client submission accepts no media path or correctness field.
+**Interfaces:** Atom stores nullable canonical stroke paths/medians and a nullable safe `audioBasename` (without `.mp3`); mnemonics carry `mnemonicReviewed=false` by default. A singleton `ContentVersion` row with ID 1 exists immediately after migration, has a nullable active graph digest before first seed, and stores verified source hashes. The migration enforces the singleton ID so the loader can lock a pre-existing row. Shared atom contracts validate stroke geometry and the safe basename. Add `repViewSchema.audioUrl` as optional nullable in this schema-only task to keep the existing API constructor type-safe; Task 9 derives it on the server for every rep and can make it required then. Session reps expose canonical stroke data through their atom. Client submission accepts no media path or correctness field.
 
 - [ ] Write failing contract tests for valid content fields, invalid media filename/path, and backward-compatible fixture atoms.
 - [ ] Run contract tests and confirm failure.
@@ -139,7 +139,7 @@
 
 **Files:** Create `apps/api/src/media/routes.ts`, `apps/api/test/media-routes.test.ts`; modify `apps/api/src/app.ts`, `apps/api/src/session/session-service.ts`, and contracts if required.
 
-**Interfaces:** `GET /media/:atomId` looks up a declared audio filename for an atom, streams an existing MP3 from `AUDIO_DIR`, and returns 404 for absent, corrupt, or undeclared files. Session views include `/media/<encoded atom ID>` only when the file exists.
+**Interfaces:** `GET /media/:atomId` looks up a declared audio filename for an atom, streams an existing MP3 from `AUDIO_DIR`, and returns 404 for absent, corrupt, or undeclared files. Session views derive `audioUrl` for every rep as `/media/<encoded atom ID>` only when the file exists, and `null` otherwise; make the rep-view contract required nullable once the API supplies it.
 
 - [ ] Test an existing clip, missing clip, path traversal, unknown atom, correct content type, and no media URL for a fixture atom.
 - [ ] Run focused API tests and confirm failure.
