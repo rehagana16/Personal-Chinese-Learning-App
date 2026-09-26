@@ -51,6 +51,7 @@ export const repViewSchema = z.object({
   isNew: z.boolean(),
   choices: z.array(choiceSchema),
   slots: z.array(slotSchema),
+  /** Each array position is a draggable tile; repeated atoms are separate occurrences. */
   candidates: z.array(atomSchema),
 });
 export type RepView = z.infer<typeof repViewSchema>;

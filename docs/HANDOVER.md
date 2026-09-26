@@ -1,9 +1,10 @@
 # Handover
 
-## Current status (2026-09-25, supersedes the historical handover below)
+## Current status (2026-09-26, supersedes the historical handover below)
 
 Plan 2 is implemented and independently reviewed on `codex/plan-2-scheduling-and-sessions`.
-The `e806f98` baseline passed 184 tests and typecheck; the final eligibility and study-guide fix passes 187 tests (contracts 15, domain 58, scheduler 9, API 105) and typecheck.
+The `e806f98` baseline passed 184 tests; the repeated-child assembly tile fix passes 188 tests (contracts 15, domain 58, scheduler 9, API 106) and typecheck.
+API integration tests use a 30-second timeout because Docker/Postgres calls can exceed Vitest's 5-second default on this Windows host.
 The HTTP journey offered `component:ri` on simulated day 10, and the existing `chinese-atom-graph` Docker API served sessions and stats.
 Full product integration with seeded curriculum, audio, and the future web client is pending.
 Use the branch's committed history, the canonical Plan 2 execution status, and fresh verification results before acting on the 2026-09-20 snapshot below.

@@ -65,6 +65,24 @@ describe('buildPrompt: assemble', () => {
     expect(prompt.candidates.length).toBeGreaterThan(2);
   });
 
+  it('offers a separate tile for each slot that uses the same child', () => {
+    const repeatedChildGraph = buildGraph([
+      ...fixtureEdges,
+      {
+        parentId: 'character:ming',
+        childId: 'component:ri',
+        slotIndex: 2,
+        layout: 'left-right',
+        requiredSkills: ['recognize', 'write'],
+      },
+    ]);
+    const prompt = buildPrompt('assemble', ming, pool, repeatedChildGraph);
+
+    expect(prompt.slots.map((slot) => slot.slotIndex)).toEqual([0, 1, 2]);
+    expect(prompt.candidates.map((atom) => atom.id).filter((id) => id === 'component:ri')).toHaveLength(2);
+    expect(prompt.candidates.map((atom) => atom.id).filter((id) => id === 'component:yue')).toHaveLength(1);
+  });
+
   it('never offers the answer itself as a candidate part', () => {
     expect(
       buildPrompt('assemble', ming, pool, graph).candidates.map((atom) => atom.id),

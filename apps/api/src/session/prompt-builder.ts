@@ -24,8 +24,8 @@ export function buildPrompt(
   pool: readonly Atom[],
   graph: Graph,
 ): PromptParts {
-  const eligibleIds = new Set(pool.map((candidate) => candidate.id));
-  if (!eligibleIds.has(atom.id)) {
+  const eligibleById = new Map(pool.map((candidate) => [candidate.id, candidate]));
+  if (!eligibleById.has(atom.id)) {
     throw new Error(`prompt atom ${atom.id} is missing from the eligible pool`);
   }
 
@@ -47,12 +47,12 @@ export function buildPrompt(
       (a, b) => a.slotIndex - b.slotIndex,
     );
     const childIds = new Set(edges.map((edge) => edge.childId));
-    const missingChild = edges.find((edge) => !eligibleIds.has(edge.childId));
+    const missingChild = edges.find((edge) => !eligibleById.has(edge.childId));
     if (missingChild !== undefined) {
       throw new Error(`assembly child ${missingChild.childId} is missing from the eligible pool`);
     }
 
-    const children = pool.filter((candidate) => childIds.has(candidate.id));
+    const children = edges.map((edge) => eligibleById.get(edge.childId)!);
     const distractors = pool
       .filter((candidate) => !childIds.has(candidate.id) && candidate.id !== atom.id)
       .sort(compareAtomId)

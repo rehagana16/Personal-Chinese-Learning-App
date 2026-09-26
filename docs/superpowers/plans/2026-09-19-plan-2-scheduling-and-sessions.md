@@ -3,7 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. The step checkboxes below preserve the original task instructions and are not the authoritative completion ledger; many historical red-test steps remain unchecked because their exact red runs were not verified retrospectively.
 
 **Execution status (2026-09-25):** Tasks 1-18 were implemented and independently reviewed on `codex/plan-2-scheduling-and-sessions`.
-The branch at `e806f98` passed 184 tests and typecheck; the final eligibility and study-guide fix passes 187 tests (contracts 15, domain 58, scheduler 9, API 105) and typecheck.
+The branch at `e806f98` passed 184 tests and typecheck; the eligibility and study-guide fix passed 187 tests.
+The subsequent repeated-child assembly tile fix passes 188 tests (contracts 15, domain 58, scheduler 9, API 106) with the API integration timeout set to 30 seconds for Docker/Postgres on Windows.
 Plan 2 API integration was exercised with the component:ri day-10 journey and Docker API smoke; broader product integration with the future seeded curriculum and web client remains pending.
 The committed branch history, this execution status, and current verification results supersede individual step checkboxes as status evidence.
 
@@ -211,6 +212,7 @@ export const repViewSchema = z.object({
   isNew: z.boolean(),
   choices: z.array(choiceSchema),
   slots: z.array(slotSchema),
+  /** Each array position is a draggable tile; repeated atoms are separate occurrences. */
   candidates: z.array(atomSchema),
 });
 export type RepView = z.infer<typeof repViewSchema>;
@@ -2486,6 +2488,8 @@ git commit -m "feat(api): query the unlocked frontier of unstudied pairs"
 `pool` is the already-unlocked, session-eligible atom pool selected by Task 14.
 `buildPrompt` must only choose from that supplied pool and may return fewer than four recognize choices when the pool is small; it must never add inaccessible atoms to fill the count.
 The queued atom and every required assembly child must be present in that pool; fail explicitly if Task 14 supplies an incomplete pool.
+Assembly candidates represent draggable tile occurrences, not distinct atoms: each composition edge supplies one required tile, even when two slots share a child atom.
+Clients distinguish repeated tiles by candidate array position.
 
 **Files:**
 - Create: `apps/api/src/session/prompt-builder.ts`
@@ -2563,6 +2567,24 @@ describe('buildPrompt: assemble', () => {
     expect(prompt.candidates.length).toBeGreaterThan(2);
   });
 
+  it('offers a separate tile for each slot that uses the same child', () => {
+    const repeatedChildGraph = buildGraph([
+      ...fixtureEdges,
+      {
+        parentId: 'character:ming',
+        childId: 'component:ri',
+        slotIndex: 2,
+        layout: 'left-right',
+        requiredSkills: ['recognize', 'write'],
+      },
+    ]);
+    const prompt = buildPrompt('assemble', ming, pool, repeatedChildGraph);
+
+    expect(prompt.slots.map((slot) => slot.slotIndex)).toEqual([0, 1, 2]);
+    expect(prompt.candidates.map((atom) => atom.id).filter((id) => id === 'component:ri')).toHaveLength(2);
+    expect(prompt.candidates.map((atom) => atom.id).filter((id) => id === 'component:yue')).toHaveLength(1);
+  });
+
   it('never offers the answer itself as a candidate part', () => {
     expect(
       buildPrompt('assemble', ming, pool, graph).candidates.map((atom) => atom.id),
@@ -2623,8 +2645,8 @@ export function buildPrompt(
   pool: readonly Atom[],
   graph: Graph,
 ): PromptParts {
-  const eligibleIds = new Set(pool.map((candidate) => candidate.id));
-  if (!eligibleIds.has(atom.id)) {
+  const eligibleById = new Map(pool.map((candidate) => [candidate.id, candidate]));
+  if (!eligibleById.has(atom.id)) {
     throw new Error(`prompt atom ${atom.id} is missing from the eligible pool`);
   }
 
@@ -2646,12 +2668,12 @@ export function buildPrompt(
       (a, b) => a.slotIndex - b.slotIndex,
     );
     const childIds = new Set(edges.map((edge) => edge.childId));
-    const missingChild = edges.find((edge) => !eligibleIds.has(edge.childId));
+    const missingChild = edges.find((edge) => !eligibleById.has(edge.childId));
     if (missingChild !== undefined) {
       throw new Error(`assembly child ${missingChild.childId} is missing from the eligible pool`);
     }
 
-    const children = pool.filter((candidate) => childIds.has(candidate.id));
+    const children = edges.map((edge) => eligibleById.get(edge.childId)!);
     const distractors = pool
       .filter((candidate) => !childIds.has(candidate.id) && candidate.id !== atom.id)
       .sort(compareAtomId)
@@ -4252,6 +4274,6 @@ Neither is in scope here; both are recorded so Plan 3 does not rediscover them.
 Stated so a reviewer does not have to find them.
 
 - `buildPrompt` picks distractors deterministically by sorted id, so a recognize drill shows the same four options every time an atom appears. Good for tests, weak pedagogy. Varying them per rep belongs with the web client in Plan 4, where a shuffle can be seeded from the rep id.
-- The assemble drill offers the correct children plus two distractors, so a two-slot character presents four candidates. Once real characters arrive in Plan 3, the distractor count should scale with slot count.
+- The assemble drill offers one required tile per edge plus two distractors, so a two-slot character presents four candidates even when both slots use the same atom. Once real characters arrive in Plan 3, the distractor count should scale with slot count.
 - `submitRep` reloads the graph and the whole mastery lookup inside the transaction on every rep. Correct but O(graph) per answer; fine at 11 atoms, worth revisiting after Plan 3 grows the graph to several hundred.
 - `loadStats` counts a streak by walking backwards one day at a time through an in-memory map built from every answered rep's day key. Fine at this scale, but it is a full scan of the rep table.
