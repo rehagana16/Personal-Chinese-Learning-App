@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from seeder.models import AudioManifest
 from seeder.sources import _json_records, load_sources
 
 
@@ -13,6 +14,13 @@ HSK = ROOT / 'seeder' / 'data' / 'hsk-1-3-characters.txt'
 
 
 class SourceTests(unittest.TestCase):
+    def test_audio_manifest_rejects_windows_device_basenames(self):
+        for basename in ('CON', 'con', 'AUX', 'NUL', 'PRN', 'COM1', 'COM9', 'LPT1', 'LPT9'):
+            with self.subTest(basename=basename):
+                with self.assertRaisesRegex(ValueError, 'Unsafe audio basename'):
+                    AudioManifest({'character:ni': basename})
+        self.assertEqual(AudioManifest({'character:ni': 'COM10'}).basenames['character:ni'], 'COM10')
+
     def test_pinned_source_hashes(self):
         self.assertEqual(
             hashlib.sha256(HSK.read_bytes()).hexdigest(),

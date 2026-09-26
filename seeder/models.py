@@ -1,7 +1,7 @@
 """Typed, I/O-free records shared by the curriculum seed pipeline."""
 
 from dataclasses import dataclass, field
-from pathlib import PurePath
+from pathlib import PurePath, PureWindowsPath
 import re
 
 
@@ -76,4 +76,6 @@ class AudioManifest:
             if not atom_id or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', basename):
                 raise ValueError(f'Unsafe audio basename for {atom_id!r}: {basename!r}')
             if PurePath(basename).name != basename:
+                raise ValueError(f'Unsafe audio basename: {basename!r}')
+            if PureWindowsPath(f'{basename}.mp3').is_reserved():
                 raise ValueError(f'Unsafe audio basename: {basename!r}')
