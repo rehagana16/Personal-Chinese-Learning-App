@@ -65,11 +65,11 @@
 
 ### Task 3: Classify strokes and guarantee reachable fallbacks
 
-**Files:** Create `seeder/strokes.py`, `seeder/test/test_strokes.py`; modify `seeder/hanzi.py`.
+**Files:** Create `seeder/strokes.py`, `seeder/test/test_strokes.py`; modify `seeder/models.py` for optional canonical stroke paths and medians on `SeedAtom`.
 
-**Interfaces:** `classify_stroke(median: list[list[int]]) -> str` returns a named basic stroke or `unknown`; `attach_strokes(graph: SeedGraph, graphics: Mapping[str, Graphic]) -> SeedGraph` adds ordered `stroke-seq` edges to any hanzi atom with no usable IDS edges, including selected character and component roles for the same Unicode character, and a diagnostic for every unknown classification or unusable IDS. An unsupported IDS falls back to strokes, never to a self-edge. If a selected target or required component has neither usable IDS nor graphics, raise `SeedContentError` before emitting a root atom.
+**Interfaces:** `classify_stroke(median: Sequence[Sequence[int | float]]) -> str` returns a named basic stroke or `unknown`; `attach_strokes(graph: SeedGraph, graphics: Mapping[str, GraphicsRecord]) -> SeedGraph` copies each available hanzi atom's SVG paths and medians into optional `SeedAtom` fields, and adds ordered `stroke-seq` edges to any hanzi atom with no usable IDS edges, including selected character and component roles for the same Unicode character. It appends diagnostics for unknown classification or unusable IDS. An unsupported IDS falls back to strokes, never to a self-edge. If a selected target or required component has neither usable IDS nor graphics, raise `SeedContentError` before emitting a root atom.
 
-- [ ] Test horizontal, vertical, falling, dot, and turn samples; `？`, cycles, absent graphics, and two identical strokes at different slot indices.
+- [ ] Test horizontal, vertical, falling, dot, and turn samples; `？`, cycles, absent graphics, retained SVG paths/medians, and two identical strokes at different slot indices.
 - [ ] Run focused tests and confirm failure.
 - [ ] Implement the classifier and fallback. Keep canonical paths and medians for the later stroke canvas.
 - [ ] Run focused tests and a 20-character golden graph fixture; inspect the unknown count.
