@@ -103,7 +103,7 @@
 
 **Files:** Modify `apps/api/prisma/schema.prisma`, `packages/contracts/src/atom.ts`, `packages/contracts/src/session.ts`; create one Prisma migration and contract tests.
 
-**Interfaces:** Atom stores nullable canonical stroke paths/medians and a nullable safe audio filename; mnemonics carry a reviewed flag. A singleton `ContentVersion` row stores the active graph digest and source versions. Session reps expose a nullable audio URL and canonical stroke data without accepting media paths from clients.
+**Interfaces:** Atom stores nullable canonical stroke paths/medians and a nullable safe `audioBasename` (without `.mp3`); mnemonics carry `mnemonicReviewed=false` by default. A singleton `ContentVersion` row with ID 1 exists immediately after migration, has a nullable active graph digest before first seed, and stores verified source hashes. The migration enforces the singleton ID so the loader can lock a pre-existing row. Shared atom contracts validate stroke geometry and the safe basename, while session rep views expose a nullable server-derived audio URL and canonical stroke data. Client submission accepts no media path or correctness field.
 
 - [ ] Write failing contract tests for valid content fields, invalid media filename/path, and backward-compatible fixture atoms.
 - [ ] Run contract tests and confirm failure.
