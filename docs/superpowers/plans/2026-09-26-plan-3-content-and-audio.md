@@ -55,9 +55,9 @@
 
 **Files:** Create `seeder/hanzi.py`, `seeder/romanize.py`, `seeder/test/test_hanzi.py`; modify `seeder/models.py` to add `SeedGraph.diagnostics: tuple[str, ...] = ()`.
 
-**Interfaces:** `build_hanzi(source: SourceData) -> SeedGraph` selects the 655 target characters, recursively pulls all usable IDS child characters, and assigns deterministic IDs (`character:uXXXX`, `component:uXXXX`). `numbered_pinyin(marked: str) -> str` in `seeder/romanize.py` converts source tone marks to numbered lowercase ASCII pinyin (`míng` -> `ming2`, `nǚ` -> `nv3`) for Atom.pinyin and Task 4. A nested IDS subtree without its own Unicode character uses a stable `component:ids:<digest>` node so each nested operator is preserved as `left-right`, `top-bottom`, or `enclosure`. `⿲` and `⿳` use three ordered slots; `⿻`, `？`, malformed IDS, and cycles produce diagnostics for Task 3's stroke fallback rather than edges that might lock a target forever.
+**Interfaces:** `build_hanzi(source: SourceData) -> SeedGraph` selects the 655 target characters, recursively pulls all usable IDS child characters, and assigns deterministic IDs (`character:uXXXX`, `component:uXXXX`). If a selected character is also used as a component, emit both role atoms; every IDS child edge targets a `component:*` atom, never a `character:*` atom. `numbered_pinyin(marked: str) -> str` in `seeder/romanize.py` converts source tone marks to numbered lowercase ASCII pinyin (`míng` -> `ming2`, `nǚ` -> `nv3`) for Atom.pinyin and Task 4. A nested IDS subtree without its own Unicode character uses a stable `component:ids:<digest>` node so each nested operator is preserved as `left-right`, `top-bottom`, or `enclosure`. `⿲` and `⿳` use three ordered slots; `⿻`, `？`, malformed IDS, and cycles produce diagnostics for Task 3's stroke fallback rather than edges that might lock a target forever.
 
-- [ ] Test `明 -> 日 + 月`, nested and ternary decomposition, repeated child positions, unknown/overlay/cyclic IDS diagnostics, diacritic-to-numbered pinyin conversion, and deterministic output regardless of source record order.
+- [ ] Test `明 -> 日 + 月` with 日 and 月 also selected as characters, prove the edges still target separate component atoms, nested and ternary decomposition, repeated child positions, unknown/overlay/cyclic IDS diagnostics, diacritic-to-numbered pinyin conversion, and deterministic output regardless of source record order.
 - [ ] Run the focused Python test and confirm failure.
 - [ ] Implement the parser and selection without using English or pinyin labels as stable IDs.
 - [ ] Run the focused tests and confirm pass.
@@ -67,7 +67,7 @@
 
 **Files:** Create `seeder/strokes.py`, `seeder/test/test_strokes.py`; modify `seeder/hanzi.py`.
 
-**Interfaces:** `classify_stroke(median: list[list[int]]) -> str` returns a named basic stroke or `unknown`; `attach_strokes(graph: SeedGraph, graphics: Mapping[str, Graphic]) -> SeedGraph` adds ordered `stroke-seq` edges for indivisible components and a diagnostic for every unknown classification or unusable IDS. An unsupported IDS falls back to strokes, never to a self-edge. If a selected target or required component has neither usable IDS nor graphics, raise `SeedContentError` before emitting a root atom.
+**Interfaces:** `classify_stroke(median: list[list[int]]) -> str` returns a named basic stroke or `unknown`; `attach_strokes(graph: SeedGraph, graphics: Mapping[str, Graphic]) -> SeedGraph` adds ordered `stroke-seq` edges to any hanzi atom with no usable IDS edges, including selected character and component roles for the same Unicode character, and a diagnostic for every unknown classification or unusable IDS. An unsupported IDS falls back to strokes, never to a self-edge. If a selected target or required component has neither usable IDS nor graphics, raise `SeedContentError` before emitting a root atom.
 
 - [ ] Test horizontal, vertical, falling, dot, and turn samples; `？`, cycles, absent graphics, and two identical strokes at different slot indices.
 - [ ] Run focused tests and confirm failure.
