@@ -19,7 +19,7 @@
 - Use the official HSK 3.0 examination syllabus linked from `https://www.chinesetest.cn/syllabus`, with PDF SHA-256 `ec74ce0439e837bbb15154be13e747ae798903b2fd3a331629df6c3b45504941`; its levels 1-3 contain 246, 125, and 284 distinct listed characters, or 655 total.
 - Pin Make Me a Hanzi to commit `bddc96d41bef78427ed0e034e9f7e31d71fd1b92`; retain its dictionary LGPL-3-or-later and graphics Arphic notices.
 - Pin the 2026-09-26 CC-CEDICT editor ZIP with SHA-256 `4f605f38a3d0c5fcdd2b980d3c799e37eee0150e7846d0cf09a8c412f1dcbd73`; retain CC BY-SA 4.0 attribution and do not script MDBG's release page.
-- Current Piper is GPL-3.0-or-later and outputs WAV. Convert to MP3 locally. Use `zh_CN-chaowen-medium` from Piper voices commit `c10ece1aade47bb51c153c893d14e5bf8e5b7117`; verify the ONNX SHA-256 `820d64ac16048fbcf38dd0823d37fab5f5e0c2bd71b01ca5a50f553fac19e746` and pin the JSON config hash at first download. Its training-data and fine-tuning provenance is documented but not an unrestricted redistribution grant. Do not commit voice weights or generated audio.
+- Current Piper is GPL-3.0-or-later and outputs WAV. Use `piper-tts[zh]==1.8.0`, convert to MP3 locally, and use `zh_CN-chaowen-medium` from Piper voices commit `c10ece1aade47bb51c153c893d14e5bf8e5b7117`. Verify ONNX SHA-256 `820d64ac16048fbcf38dd0823d37fab5f5e0c2bd71b01ca5a50f553fac19e746` and config SHA-256 `a6bb2caafa0645642f13cbf7e2f6fbbb16fded66e51109fc26d622f6472fa16f`. Its training-data and fine-tuning provenance is documented but not an unrestricted redistribution grant. Do not commit voice weights or generated audio.
 - Keep host ports 5434 for PostgreSQL and 3000 for API. Never stop another project's containers.
 - Do not stage the existing untracked `AGENTS.md`, secrets, or generated media.
 
@@ -127,12 +127,12 @@
 
 **Files:** Create `seeder/audio.py`, `seeder/test/test_audio.py`, `seeder/VOICE.md`; modify `seeder/models.py` if audio metadata needs refinement.
 
-**Interfaces:** `render_audio(manifest: ContentManifest, voice_path: Path, output_dir: Path) -> AudioManifest` loads Piper once, renders syllable and character audio to temporary WAV, converts via FFmpeg to MP3, verifies nonempty output, and atomically publishes safe filenames. Root initial/final/tone atoms reference a representative syllable clip. `AudioManifest` maps each audible atom ID to its published basename; Task 7's loader persists it after audio publication. Re-running skips verified clips and never writes generated audio or model weights into Git. The pinned voice download is cached in the Compose `voice-cache` volume after checksum verification.
+**Interfaces:** `render_audio(manifest: ContentManifest, voice_path: Path, output_dir: Path) -> AudioManifest` loads Piper once and uses its pinyin phoneme-ID API to synthesize canonical initial/final/tone tokens for each numbered syllable and character reading. Do not pass `xiang3` or `xiǎng` as ordinary TTS text: Piper's Chinese text phonemizer does not treat those strings as an explicit toned syllable. Validate every token against the selected model's `phoneme_id_map`, render temporary WAV, convert via FFmpeg to MP3, verify nonempty output, and atomically publish safe filenames. Root initial/final/tone atoms reference a representative syllable clip. `AudioManifest` maps each audible atom ID to its published basename; Task 7's loader persists it after audio publication. Re-running skips verified clips and never writes generated audio or model weights into Git. The pinned voice download is cached in the Compose `voice-cache` volume after checksum verification.
 
-- [ ] Test filename safety, deterministic exemplar choice, pinned model hash mismatch, missing/corrupt file re-render, and a fake synthesizer/converter failure leaving no partial MP3.
+- [ ] Test filename safety, exact pinyin-to-phoneme splitting and tone ID mapping, deterministic exemplar choice, pinned model hash mismatch, missing/corrupt file re-render, and a fake synthesizer/converter failure leaving no partial MP3.
 - [ ] Run focused tests and confirm failure.
 - [ ] Implement the pipeline and record Chaowen's source commit, upstream model card, training-data provenance, fine-tuning caveat, and downloaded model hashes in `VOICE.md`.
-- [ ] Render one real Mandarin sample and inspect file metadata/playability; run focused tests.
+- [ ] Render representative first, second, third, fourth, and neutral tones plus a polyphonic character with its chosen reading; inspect file metadata and listen or inspect pitch contours before bulk rendering; run focused tests.
 - [ ] Commit Task 8 files with `feat(seed): render local reference audio`.
 
 ### Task 9: Serve only declared media
