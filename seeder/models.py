@@ -5,6 +5,10 @@ from pathlib import PurePath, PureWindowsPath
 import re
 
 
+class SeedContentError(ValueError):
+    """Required curriculum content cannot be represented safely."""
+
+
 @dataclass(frozen=True)
 class DictionaryRecord:
     character: str
@@ -41,6 +45,8 @@ class SeedAtom:
     meaning: str | None = None
     pinyin: str | None = None
     mnemonic: str | None = None
+    stroke_paths: tuple[str, ...] | None = None
+    stroke_medians: tuple[tuple[tuple[int | float, int | float], ...], ...] | None = None
 
 
 @dataclass(frozen=True)
