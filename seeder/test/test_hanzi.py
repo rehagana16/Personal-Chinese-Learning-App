@@ -1,8 +1,10 @@
 import unittest
+from pathlib import Path
 
 from seeder.hanzi import build_hanzi
 from seeder.models import DictionaryRecord, SourceData
 from seeder.romanize import numbered_pinyin
+from seeder.sources import load_sources
 
 
 def source_for(targets, decompositions, readings=None):
@@ -21,7 +23,7 @@ def edges_from(graph, parent):
 
 class HanziTests(unittest.TestCase):
     def test_ming_and_transitive_children(self):
-        source = source_for(('明',), {'明': '⿰日月', '日': '⿴囗一', '月': '月'}, {'明': ('míng',)})
+        source = source_for(('明', '日', '月'), {'明': '⿰日月', '日': '⿴囗一', '月': '月'}, {'明': ('míng',)})
         graph = build_hanzi(source)
         self.assertEqual(edges_from(graph, 'character:u660e'), [
             ('component:u65e5', 0, 'left-right', ('recognize', 'write')),
@@ -31,7 +33,24 @@ class HanziTests(unittest.TestCase):
             ('component:u56d7', 0, 'enclosure', ('recognize', 'write')),
             ('component:u4e00', 1, 'enclosure', ('recognize', 'write')),
         ])
+        self.assertEqual(edges_from(graph, 'character:u65e5'), edges_from(graph, 'component:u65e5'))
+        self.assertIn('character:u6708', {atom.id for atom in graph.atoms})
+        self.assertIn('component:u6708', {atom.id for atom in graph.atoms})
         self.assertEqual(next(atom for atom in graph.atoms if atom.id == 'character:u660e').pinyin, 'ming2')
+
+    def test_pinned_source_keeps_overlapping_roles_separate(self):
+        root = Path(__file__).resolve().parents[2]
+        source = load_sources(root / 'seeder' / 'vendor', root / 'seeder' / 'data' / 'hsk-1-3-characters.txt')
+        graph = build_hanzi(source)
+        ids = {atom.id for atom in graph.atoms}
+        self.assertEqual(len([atom for atom in graph.atoms if atom.kind == 'character']), 655)
+        self.assertIn('character:u65e5', ids)
+        self.assertIn('component:u65e5', ids)
+        self.assertIn('character:u6708', ids)
+        self.assertIn('component:u6708', ids)
+        self.assertEqual([edge.child_id for edge in graph.edges if edge.parent_id == 'character:u660e'],
+                         ['component:u65e5', 'component:u6708'])
+        self.assertFalse([edge for edge in graph.edges if edge.child_id.startswith('character:')])
 
     def test_nested_ternary_and_repeated_slots(self):
         graph = build_hanzi(source_for(('森', '器'), {'森': '⿱木⿲木木木', '器': '⿱⿰口口⿰口口'}))

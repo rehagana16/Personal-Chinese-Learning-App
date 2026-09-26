@@ -76,12 +76,10 @@ def build_hanzi(source: SourceData) -> SeedGraph:
     diagnostics: set[str] = set()
     visited: set[str] = set()
     active: set[str] = set()
+    decompositions: dict[str, IDSNode] = {}
 
-    def character_id(character: str) -> str:
-        return _codepoint_id('character' if character in targets else 'component', character)
-
-    def add_character(character: str) -> str:
-        atom_id = character_id(character)
+    def add_character(character: str, kind: str) -> str:
+        atom_id = _codepoint_id(kind, character)
         if atom_id in atoms:
             return atom_id
         record = source.dictionary.get(character)
@@ -93,7 +91,7 @@ def build_hanzi(source: SourceData) -> SeedGraph:
             meaning = record.definition
         atoms[atom_id] = SeedAtom(
             id=atom_id,
-            kind='character' if character in targets else 'component',
+            kind=kind,
             track='hanzi', form=character, label=character,
             meaning=meaning,
             pinyin=numbered_pinyin(readings[0]) if readings else None,
@@ -114,7 +112,7 @@ def build_hanzi(source: SourceData) -> SeedGraph:
         layout = OPERATORS[node.operator][1]
         for slot, child in enumerate(node.children):
             if child.operator is None:
-                child_id = add_character(child.expression)
+                child_id = add_character(child.expression, 'component')
             else:
                 child_id = _nested_id(child.expression)
                 atoms.setdefault(child_id, SeedAtom(
@@ -124,8 +122,8 @@ def build_hanzi(source: SourceData) -> SeedGraph:
             edges[(parent_id, slot)] = SeedEdge(parent_id, child_id, slot, layout, ('recognize', 'write'))
             emit(child, child_id)
 
-    def visit(character: str) -> None:
-        add_character(character)
+    def visit(character: str, kind: str) -> None:
+        add_character(character, kind)
         if character in visited:
             return
         visited.add(character)
@@ -140,14 +138,19 @@ def build_hanzi(source: SourceData) -> SeedGraph:
                 if character in leaves or any(child in active for child in leaves):
                     raise InvalidIDS('cycle in IDS')
                 for child in sorted(leaves):
-                    visit(child)
-                emit(tree, character_id(character))
+                    visit(child, 'component')
+                decompositions[character] = tree
             except InvalidIDS as error:
                 diagnostics.add(f'{character}: {error}; stroke fallback required')
         active.remove(character)
 
     for target in sorted(targets):
-        visit(target)
+        visit(target, 'character')
+    for character in sorted(decompositions):
+        for kind in ('character', 'component'):
+            parent_id = _codepoint_id(kind, character)
+            if parent_id in atoms:
+                emit(decompositions[character], parent_id)
     return SeedGraph(
         tuple(atoms[key] for key in sorted(atoms)),
         tuple(edges[key] for key in sorted(edges)),
