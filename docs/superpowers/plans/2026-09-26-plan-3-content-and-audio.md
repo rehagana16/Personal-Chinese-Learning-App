@@ -43,7 +43,7 @@
 
 **Files:** Create `seeder/vendor/`, `seeder/data/hsk-1-3-characters.txt`, `seeder/SOURCES.md`, `seeder/models.py`, `seeder/sources.py`, `seeder/test/test_sources.py`.
 
-**Interfaces:** Define `SourceData`, `SeedAtom`, `SeedEdge`, `SeedGraph`, and `ContentManifest` as typed dataclasses in `seeder/models.py`; `load_sources(vendor_dir: Path, hsk_path: Path) -> SourceData` returns ordered HSK characters plus dictionary and graphics records keyed by one Unicode character, and a CC-CEDICT definition lookup. Reject hash mismatch, duplicate HSK entries, and malformed source records.
+**Interfaces:** Define `SourceData`, `SeedAtom`, `SeedEdge`, `SeedGraph`, `ContentManifest`, and `AudioManifest` as typed dataclasses in `seeder/models.py`; `AudioManifest` maps atom IDs to safe audio basenames. `load_sources(vendor_dir: Path, hsk_path: Path) -> SourceData` returns ordered HSK characters plus dictionary and graphics records keyed by one Unicode character, and a CC-CEDICT definition lookup. Reject hash mismatch, duplicate HSK entries, and malformed source records.
 
 - [ ] Test source hashes, 655 unique ordered HSK characters, one known dictionary/graphics/definition join, and failure on malformed input.
 - [ ] Run `python -m unittest discover -s seeder/test -p 'test_*.py' -v` and confirm the new tests fail.
@@ -125,7 +125,7 @@
 
 ### Task 8: Render local MP3 audio
 
-**Files:** Create `seeder/audio.py`, `seeder/test/test_audio.py`, `seeder/VOICE.md`.
+**Files:** Create `seeder/audio.py`, `seeder/test/test_audio.py`, `seeder/VOICE.md`; modify `seeder/models.py` if audio metadata needs refinement.
 
 **Interfaces:** `render_audio(manifest: ContentManifest, voice_path: Path, output_dir: Path) -> AudioManifest` loads Piper once, renders syllable and character audio to temporary WAV, converts via FFmpeg to MP3, verifies nonempty output, and atomically publishes safe filenames. Root initial/final/tone atoms reference a representative syllable clip. `AudioManifest` maps each audible atom ID to its published basename; Task 7's loader persists it after audio publication. Re-running skips verified clips and never writes generated audio or model weights into Git. The pinned voice download is cached in the Compose `voice-cache` volume after checksum verification.
 
