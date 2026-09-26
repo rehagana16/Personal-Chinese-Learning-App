@@ -1,0 +1,2 @@
+vendor/* -text
+data/*.txt -text
