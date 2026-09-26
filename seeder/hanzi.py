@@ -1,0 +1,155 @@
+"""Build the transitive hanzi prerequisite graph from prefix IDS records."""
+
+from dataclasses import dataclass
+import hashlib
+
+from seeder.models import SeedAtom, SeedEdge, SeedGraph, SourceData
+from seeder.romanize import numbered_pinyin
+
+
+OPERATORS = {
+    '⿰': (2, 'left-right'), '⿲': (3, 'left-right'),
+    '⿱': (2, 'top-bottom'), '⿳': (3, 'top-bottom'),
+    '⿴': (2, 'enclosure'), '⿵': (2, 'enclosure'),
+    '⿶': (2, 'enclosure'), '⿷': (2, 'enclosure'),
+    '⿸': (2, 'enclosure'), '⿹': (2, 'enclosure'),
+    '⿺': (2, 'enclosure'),
+}
+
+
+class InvalidIDS(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class IDSNode:
+    expression: str
+    operator: str | None = None
+    children: tuple['IDSNode', ...] = ()
+
+
+def _parse_ids(expression: str) -> IDSNode:
+    if not expression:
+        raise InvalidIDS('empty IDS')
+
+    def parse(index: int) -> tuple[IDSNode, int]:
+        if index >= len(expression):
+            raise InvalidIDS('incomplete IDS')
+        character = expression[index]
+        if character in ('？', '?'):
+            raise InvalidIDS('unknown IDS child')
+        if character == '⿻':
+            raise InvalidIDS('unsupported overlay IDS')
+        if character in OPERATORS:
+            arity, _ = OPERATORS[character]
+            children = []
+            cursor = index + 1
+            for _ in range(arity):
+                child, cursor = parse(cursor)
+                children.append(child)
+            return IDSNode(expression[index:cursor], character, tuple(children)), cursor
+        if '\u2ff0' <= character <= '\u2fff':
+            raise InvalidIDS(f'unsupported IDS operator {character}')
+        return IDSNode(character), index + 1
+
+    node, end = parse(0)
+    if end != len(expression):
+        raise InvalidIDS('trailing IDS content')
+    return node
+
+
+def _codepoint_id(prefix: str, character: str) -> str:
+    return f'{prefix}:u{ord(character):04x}'
+
+
+def _nested_id(expression: str) -> str:
+    digest = hashlib.sha256(expression.encode('utf-8')).hexdigest()[:20]
+    return f'component:ids:{digest}'
+
+
+def build_hanzi(source: SourceData) -> SeedGraph:
+    """Select HSK targets and every reachable character component."""
+
+    targets = set(source.hsk_characters)
+    atoms: dict[str, SeedAtom] = {}
+    edges: dict[tuple[str, int], SeedEdge] = {}
+    diagnostics: set[str] = set()
+    visited: set[str] = set()
+    active: set[str] = set()
+
+    def character_id(character: str) -> str:
+        return _codepoint_id('character' if character in targets else 'component', character)
+
+    def add_character(character: str) -> str:
+        atom_id = character_id(character)
+        if atom_id in atoms:
+            return atom_id
+        record = source.dictionary.get(character)
+        readings = record.pinyin if record else ()
+        if len(readings) > 1:
+            diagnostics.add(f'{character}: multiple pinyin readings; selected first')
+        meaning = next(iter(source.definitions.get(character, ())), None)
+        if meaning is None and record:
+            meaning = record.definition
+        atoms[atom_id] = SeedAtom(
+            id=atom_id,
+            kind='character' if character in targets else 'component',
+            track='hanzi', form=character, label=character,
+            meaning=meaning,
+            pinyin=numbered_pinyin(readings[0]) if readings else None,
+        )
+        return atom_id
+
+    def leaf_characters(node: IDSNode) -> set[str]:
+        if node.operator is None:
+            return {node.expression}
+        result: set[str] = set()
+        for child in node.children:
+            result.update(leaf_characters(child))
+        return result
+
+    def emit(node: IDSNode, parent_id: str) -> None:
+        if node.operator is None:
+            return
+        layout = OPERATORS[node.operator][1]
+        for slot, child in enumerate(node.children):
+            if child.operator is None:
+                child_id = add_character(child.expression)
+            else:
+                child_id = _nested_id(child.expression)
+                atoms.setdefault(child_id, SeedAtom(
+                    id=child_id, kind='component', track='hanzi',
+                    form=child.expression, label=child.expression,
+                ))
+            edges[(parent_id, slot)] = SeedEdge(parent_id, child_id, slot, layout, ('recognize', 'write'))
+            emit(child, child_id)
+
+    def visit(character: str) -> None:
+        add_character(character)
+        if character in visited:
+            return
+        visited.add(character)
+        active.add(character)
+        record = source.dictionary.get(character)
+        if record and record.decomposition and record.decomposition != character:
+            try:
+                tree = _parse_ids(record.decomposition)
+                if tree.operator is None:
+                    raise InvalidIDS('non-structural IDS')
+                leaves = leaf_characters(tree)
+                if character in leaves or any(child in active for child in leaves):
+                    raise InvalidIDS('cycle in IDS')
+                for child in sorted(leaves):
+                    visit(child)
+                emit(tree, character_id(character))
+            except InvalidIDS as error:
+                diagnostics.add(f'{character}: {error}; stroke fallback required')
+        active.remove(character)
+
+    for target in sorted(targets):
+        visit(target)
+    return SeedGraph(
+        tuple(atoms[key] for key in sorted(atoms)),
+        tuple(edges[key] for key in sorted(edges)),
+        tuple(sorted(diagnostics)),
+    )

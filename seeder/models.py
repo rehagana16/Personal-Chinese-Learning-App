@@ -56,6 +56,7 @@ class SeedEdge:
 class SeedGraph:
     atoms: tuple[SeedAtom, ...]
     edges: tuple[SeedEdge, ...]
+    diagnostics: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
