@@ -1,0 +1,275 @@
+import { describe, expect, it, vi } from 'vitest';
+import { submitRep } from '../src/session/rep-service.js';
+import { completeSession, startSession } from '../src/session/session-service.js';
+import { loadFixture } from '../src/fixtures/load-fixture.js';
+import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
+import { testDb } from './db-helper.js';
+
+const NOW = new Date('2026-09-19T10:00:00.000Z');
+
+async function repOfDrill(drill: string) {
+  const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+  const rep = session.reps.find((candidate) => candidate.drill === drill);
+  if (rep === undefined) throw new Error(`no ${drill} rep in the queue`);
+  return { session, rep };
+}
+
+describe('submitRep', () => {
+  it('grades a correct typed recall and schedules the atom forward', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+
+    const result = await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+      { answer: { kind: 'text', text: rep.atom.form } }, NOW);
+
+    expect(result).toMatchObject({ correct: true, rating: 'good', provenance: 'verified' });
+    expect(result.expected).toBe(rep.atom.form);
+    const state = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill },
+    });
+    expect(state.reps).toBe(1);
+    expect(state.verifiedSuccesses).toBe(1);
+    expect(state.dueAt?.getTime()).toBeGreaterThan(NOW.getTime());
+    expect(await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).toMatchObject({
+      status: 'answered', correct: true, rating: 'good', provenance: 'verified',
+      dayKey: '2026-09-19', answeredAt: NOW,
+    });
+  });
+
+  it('grades a wrong answer as again and counts no verified success', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    const result = await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+      { answer: { kind: 'text', text: 'definitely-wrong' }, effort: 'easy' }, NOW);
+
+    expect(result).toMatchObject({ correct: false, rating: 'again', provenance: 'verified' });
+    const state = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill },
+    });
+    expect(state.verifiedSuccesses).toBe(0);
+    expect(state.reps).toBe(1);
+  });
+
+  it('honours an effort hint only on a correct answer', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    const result = await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+      { answer: { kind: 'text', text: rep.atom.form }, effort: 'easy' }, NOW);
+    expect(result.rating).toBe('easy');
+  });
+
+  it('refuses an already answered rep without crediting it twice', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+    await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW);
+    await expect(submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW))
+      .rejects.toThrow(/already answered/i);
+    const state = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill },
+    });
+    expect(state).toMatchObject({ reps: 1, verifiedSuccesses: 1 });
+  });
+
+  it('gives the same not-found error for unknown and unowned reps or sessions', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    await testDb.user.create({ data: { id: 'user:other' } });
+    const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+
+    for (const [userId, sessionId, repId] of [
+      [DEFAULT_USER_ID, 'session:missing', rep.id],
+      [DEFAULT_USER_ID, session.id, 'rep:missing'],
+      ['user:other', session.id, rep.id],
+      ['user:missing', session.id, rep.id],
+    ]) {
+      await expect(submitRep(testDb, userId!, sessionId!, repId!, payload, NOW))
+        .rejects.toThrow('rep not found');
+    }
+    expect(await testDb.reviewState.count()).toBe(0);
+  });
+
+  it('refuses a pending rep after its session is completed', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    await completeSession(testDb, DEFAULT_USER_ID, session.id, NOW);
+
+    await expect(submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+      { answer: { kind: 'text', text: rep.atom.form } }, NOW))
+      .rejects.toThrow(/session completed/i);
+    expect(await testDb.reviewState.count()).toBe(0);
+    expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).status).toBe('pending');
+  });
+
+  it('refuses a queued target that became locked before submission', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    await testDb.composition.create({
+      data: {
+        parentId: rep.atom.id, childId: 'component:ri', slotIndex: 10,
+        layout: 'left-right', requiredSkills: ['write'],
+      },
+    });
+
+    await expect(submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+      { answer: { kind: 'text', text: rep.atom.form } }, NOW))
+      .rejects.toThrow(/locked/i);
+    expect(await testDb.reviewState.count()).toBe(0);
+    expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).status).toBe('pending');
+  });
+
+  it('refuses an assembly rep when its target is unlocked but a required child is locked', async () => {
+    await loadFixture(testDb);
+    await testDb.atom.create({
+      data: { id: 'character:assembly-probe', kind: 'character', track: 'hanzi',
+        form: 'probe', label: 'assembly probe' },
+    });
+    await testDb.composition.create({
+      data: { parentId: 'character:assembly-probe', childId: 'component:ri',
+        slotIndex: 0, layout: 'left-right', requiredSkills: ['recognize'] },
+    });
+    await testDb.reviewState.create({
+      data: { userId: DEFAULT_USER_ID, atomId: 'component:ri', skill: 'recognize',
+        verifiedSuccesses: 2, intervalDays: 1 },
+    });
+    const session = await testDb.session.create({
+      data: { userId: DEFAULT_USER_ID, goalReps: 40, startedAt: NOW },
+    });
+    const rep = await testDb.rep.create({
+      data: { sessionId: session.id, position: 0, atomId: 'character:assembly-probe',
+        skill: 'assemble', drill: 'assemble' },
+    });
+
+    await expect(submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+      { answer: { kind: 'assembly', slots: [{ slotIndex: 0, atomId: 'component:ri' }] } }, NOW))
+      .rejects.toThrow(/locked/i);
+    expect(await testDb.reviewState.count({
+      where: { userId: DEFAULT_USER_ID, atomId: 'character:assembly-probe', skill: 'assemble' },
+    })).toBe(0);
+    expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).status).toBe('pending');
+  });
+
+  it('reports only an atom that this rep just unlocked', async () => {
+    await loadFixture(testDb);
+    for (const atomId of ['stroke:shu', 'stroke:heng']) {
+      await testDb.reviewState.create({
+        data: {
+          userId: DEFAULT_USER_ID, atomId, skill: 'write', verifiedSuccesses: 1,
+          intervalDays: 3, dueAt: new Date(NOW.getTime() - 60_000),
+        },
+      });
+    }
+    const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    const shu = session.reps.find((r) => r.atom.id === 'stroke:shu' && r.skill === 'write');
+    const heng = session.reps.find((r) => r.atom.id === 'stroke:heng' && r.skill === 'write');
+    if (shu === undefined || heng === undefined) throw new Error('expected both strokes due');
+
+    const first = await submitRep(testDb, DEFAULT_USER_ID, session.id, shu.id,
+      { answer: { kind: 'text', text: shu.atom.form }, effort: 'easy' }, NOW);
+    const second = await submitRep(testDb, DEFAULT_USER_ID, session.id, heng.id,
+      { answer: { kind: 'text', text: heng.atom.form }, effort: 'easy' }, NOW);
+    expect(first.newlyUnlocked).toEqual([]);
+    expect(second.newlyUnlocked.map((atom) => atom.id)).toEqual(['component:ri']);
+  });
+
+  it('records a synthetic speech rep without granting verified mastery', async () => {
+    await loadFixture(testDb);
+    for (const atomId of ['initial:x', 'final:iang']) {
+      await testDb.reviewState.create({
+        data: { userId: DEFAULT_USER_ID, atomId, skill: 'hear', verifiedSuccesses: 2, intervalDays: 1 },
+      });
+    }
+    const session = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    const rep = await testDb.rep.create({
+      data: { sessionId: session.id, position: 999, atomId: 'syllable:xiang3', skill: 'say', drill: 'say-speech' },
+    });
+
+    const result = await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+      { answer: { kind: 'speech', transcript: 'xiǎng' } }, NOW);
+    expect(result).toMatchObject({ correct: true, provenance: 'self_reported' });
+    expect(result.newlyUnlocked).toEqual([]);
+    const state = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: 'syllable:xiang3', skill: 'say' },
+    });
+    expect(state.verifiedSuccesses).toBe(0);
+  });
+
+  it('rolls back the scheduler write when a later step fails', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    const before = await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } });
+    const stateBefore = await testDb.reviewState.create({
+      data: {
+        userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill,
+        verifiedSuccesses: 1, dueAt: NOW,
+      },
+    });
+    vi.stubEnv('APP_TIMEZONE', 'Invalid/Zone');
+    try {
+      await expect(submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+        { answer: { kind: 'text', text: rep.atom.form } }, NOW))
+        .rejects.toThrow(RangeError);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).toEqual(before);
+    expect(await testDb.reviewState.findUnique({
+      where: { userId_atomId_skill: { userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill } },
+    })).toEqual(stateBefore);
+  });
+
+  it('serializes simultaneous duplicate submissions', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+    const results = await Promise.allSettled([
+      submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW),
+      submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW),
+    ]);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const state = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill },
+    });
+    expect(state).toMatchObject({ reps: 1, verifiedSuccesses: 1 });
+  });
+
+  it('serializes different reps for the same atom and skill without losing a review', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    const duplicate = await testDb.rep.create({
+      data: {
+        sessionId: session.id, position: 999, atomId: rep.atom.id, skill: rep.skill,
+        drill: rep.drill,
+      },
+    });
+    const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+    await Promise.all([
+      submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW),
+      submitRep(testDb, DEFAULT_USER_ID, session.id, duplicate.id, payload, NOW),
+    ]);
+    const state = await testDb.reviewState.findFirstOrThrow({
+      where: { userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill },
+    });
+    expect(state).toMatchObject({ reps: 2, verifiedSuccesses: 2 });
+  });
+
+  it('serializes completion against submission', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('recall-text');
+    const results = await Promise.allSettled([
+      submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+        { answer: { kind: 'text', text: rep.atom.form } }, NOW),
+      completeSession(testDb, DEFAULT_USER_ID, session.id, NOW),
+    ]);
+    expect(results[1]?.status).toBe('fulfilled');
+    if (results[0]?.status === 'rejected') {
+      expect(results[0].reason.message).toMatch(/session completed/i);
+    }
+    const answered = (await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).status === 'answered';
+    const state = await testDb.reviewState.findUnique({
+      where: { userId_atomId_skill: { userId: DEFAULT_USER_ID, atomId: rep.atom.id, skill: rep.skill } },
+    });
+    expect(state?.reps ?? 0).toBe(answered ? 1 : 0);
+  });
+});

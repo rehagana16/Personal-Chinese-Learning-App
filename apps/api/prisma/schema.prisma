@@ -11,6 +11,7 @@ model User {
   id           String        @id @default(cuid())
   createdAt    DateTime      @default(now())
   reviewStates ReviewState[]
+  sessions     Session[]
 }
 
 /// Atom ids are deterministic strings such as "component:ri" or "syllable:xiang3",
@@ -28,6 +29,7 @@ model Atom {
   parentEdges  Composition[] @relation("parent")
   childEdges   Composition[] @relation("child")
   reviewStates ReviewState[]
+  reps         Rep[]
 
   @@index([kind])
   @@index([track])
@@ -62,6 +64,9 @@ model ReviewState {
   reps              Int       @default(0)
   verifiedSuccesses Int       @default(0)
   lapses            Int       @default(0)
+  fsrsState         Int       @default(0)
+  learningSteps     Int       @default(0)
+  lastReviewAt      DateTime?
   updatedAt         DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -69,4 +74,44 @@ model ReviewState {
 
   @@unique([userId, atomId, skill])
   @@index([userId, dueAt])
+}
+
+/// One study sitting. Reps are created up front so a session is resumable and a
+/// crash loses at most the rep in flight.
+model Session {
+  id          String    @id @default(cuid())
+  userId      String
+  goalReps    Int
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reps Rep[]
+
+  @@index([userId, completedAt])
+}
+
+/// A single scheduled question. `provenance` records whether the server could
+/// verify the answer; self-reported reps never count toward the mastery bar.
+model Rep {
+  id         String    @id @default(cuid())
+  sessionId  String
+  position   Int
+  atomId     String
+  skill      String
+  drill      String
+  isNew      Boolean   @default(false)
+  status     String    @default("pending")
+  correct    Boolean?
+  rating     String?
+  provenance String?
+  answeredAt DateTime?
+  dayKey     String?
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  atom    Atom    @relation(fields: [atomId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, position])
+  @@index([sessionId, status])
+  @@index([dayKey])
 }

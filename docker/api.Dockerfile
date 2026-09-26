@@ -12,6 +12,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/domain/package.json packages/domain/
+COPY packages/scheduler/package.json packages/scheduler/
 COPY apps/api/package.json apps/api/
 
 RUN pnpm install --frozen-lockfile
