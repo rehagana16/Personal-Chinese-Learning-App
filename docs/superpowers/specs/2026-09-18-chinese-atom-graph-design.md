@@ -245,8 +245,8 @@ Run on demand: `docker compose --profile seed run seeder`.
 1. Vendor datasets with their licenses: Make Me a Hanzi (stroke paths and IDS decomposition, Arphic Public License lineage), CC-CEDICT (definitions, CC BY-SA), HSK 3.0 word lists (ordering only).
 2. Select the v1 character set (HSK 1-3, about 600 characters), then transitively pull in every component and stroke those characters require.
    The graph defines its own scope; no atom list is hand-maintained.
-3. Generate the pinyin side programmatically.
-   The valid initial, final, and tone combination table is finite and rule-derivable, so no dataset is needed.
+3. Generate the pinyin side programmatically from attested single-character readings already present in the pinned Make Me a Hanzi dictionary.
+   Initial/final parsing follows finite pinyin spelling rules; no additional pronunciation dataset is needed, and lexical tone combinations are not invented by a Cartesian product.
 4. Generate audio with Piper, a local neural TTS that synthesizes inside the container without a network connection.
    As of Plan 3, the maintained Piper runtime is GPL-3.0-or-later, and the available Mandarin voice models need separate provenance review; neither is assumed permissively licensed.
    Piper is chosen over edge-tts, which calls a Microsoft endpoint through an unofficial API and is the wrong dependency for a self-hosted, offline-capable box.
