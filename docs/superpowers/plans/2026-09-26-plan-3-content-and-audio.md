@@ -161,9 +161,9 @@
 
 ### Task 11: Optional mnemonic enrichment
 
-**Files:** Create `seeder/mnemonics.py`, `seeder/test/test_mnemonics.py`; extend `seeder/__main__.py` and the manifest.
+**Files:** Create `seeder/mnemonics.py`, `seeder/test/test_mnemonics.py`, and an initial `seeder/__main__.py`; extend `seeder/models.py` and `seeder/build.py` for optional mnemonic metadata. Task 12 completes the CLI's full seed orchestration.
 
-**Interfaces:** A seed-time optional JSON input maps atom IDs to mnemonics; every imported entry is `reviewed=false` and validated against the generated atom IDs. No API key is stored or required for ordinary seeding; no mnemonic means a null field. The optional local LLM pass writes a reviewable JSON file before import, not directly to the database.
+**Interfaces:** A seed-time optional JSON input maps atom IDs to mnemonics; every imported entry is `reviewed=false` and validated against the generated atom IDs. If `SeedAtom` gains a `mnemonic_reviewed` field, exclude it alongside mnemonic text from `graph_digest`; metadata changes must retain the same graph identity and user progress. No API key is stored or required for ordinary seeding; no mnemonic means a null field. The optional local LLM pass writes a reviewable JSON file before import, not directly to the database.
 
 - [ ] Test absent input, unknown ID, duplicate ID, invalid text, and all imports remaining unreviewed.
 - [ ] Run focused tests and confirm failure.
