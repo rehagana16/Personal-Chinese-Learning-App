@@ -53,11 +53,11 @@
 
 ### Task 2: Parse IDS and select transitive hanzi components
 
-**Files:** Create `seeder/hanzi.py`, `seeder/test/test_hanzi.py`.
+**Files:** Create `seeder/hanzi.py`, `seeder/test/test_hanzi.py`; modify `seeder/models.py` to add `SeedGraph.diagnostics: tuple[str, ...] = ()`.
 
-**Interfaces:** `build_hanzi(source: SourceData) -> SeedGraph` selects the 655 target characters, recursively pulls all usable IDS child characters, and assigns deterministic IDs (`character:uXXXX`, `component:uXXXX`). Preserve each IDS operator as `left-right`, `top-bottom`, or `enclosure`; return diagnostics for unsupported decompositions.
+**Interfaces:** `build_hanzi(source: SourceData) -> SeedGraph` selects the 655 target characters, recursively pulls all usable IDS child characters, and assigns deterministic IDs (`character:uXXXX`, `component:uXXXX`). A nested IDS subtree without its own Unicode character uses a stable `component:ids:<digest>` node so each nested operator is preserved as `left-right`, `top-bottom`, or `enclosure`. `⿲` and `⿳` use three ordered slots; `⿻`, `？`, malformed IDS, and cycles produce diagnostics for Task 3's stroke fallback rather than edges that might lock a target forever.
 
-- [ ] Test `明 -> 日 + 月`, nested decomposition, repeated child positions, and deterministic output regardless of source record order.
+- [ ] Test `明 -> 日 + 月`, nested and ternary decomposition, repeated child positions, unknown/overlay/cyclic IDS diagnostics, and deterministic output regardless of source record order.
 - [ ] Run the focused Python test and confirm failure.
 - [ ] Implement the parser and selection without using English or pinyin labels as stable IDs.
 - [ ] Run the focused tests and confirm pass.
