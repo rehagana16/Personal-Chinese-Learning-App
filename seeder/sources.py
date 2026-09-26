@@ -20,11 +20,14 @@ HSK_COUNTS = {1: 246, 2: 125, 3: 284}
 CEDICT_LINE = re.compile(r'^([^ ]+) ([^ ]+) \[([^]]+)\] /(.+)/$')
 
 
-def _verify_hashes(vendor_dir: Path) -> None:
+def _verify_hashes(vendor_dir: Path) -> dict[str, str]:
+    verified = {}
     for name, expected in SOURCE_HASHES.items():
         actual = hashlib.sha256((vendor_dir / name).read_bytes()).hexdigest()
         if actual != expected:
             raise ValueError(f'SHA-256 mismatch for {name}: {actual} != {expected}')
+        verified[name] = actual
+    return verified
 
 
 def _hsk_rows(path: Path) -> tuple[tuple[str, ...], dict[str, int]]:
@@ -119,8 +122,9 @@ def load_sources(vendor_dir: Path, hsk_path: Path) -> SourceData:
     actual_hsk_hash = hashlib.sha256(hsk_path.read_bytes()).hexdigest()
     if actual_hsk_hash != HSK_HASH:
         raise ValueError(f'SHA-256 mismatch for HSK character list: {actual_hsk_hash} != {HSK_HASH}')
-    _verify_hashes(vendor_dir)
+    source_hashes = _verify_hashes(vendor_dir)
+    source_hashes[hsk_path.name] = actual_hsk_hash
     dictionary = _json_records(vendor_dir / 'dictionary.txt', 'dictionary')
     graphics = _json_records(vendor_dir / 'graphics.txt', 'graphics')
     definitions = _definitions(vendor_dir / 'cedict.zip')
-    return SourceData(characters, levels, dictionary, graphics, definitions)
+    return SourceData(characters, levels, dictionary, graphics, definitions, source_hashes)

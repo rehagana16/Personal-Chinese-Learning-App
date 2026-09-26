@@ -1,0 +1,41 @@
+"""Compose and hash a validated, deterministic curriculum manifest."""
+
+from dataclasses import asdict
+import hashlib
+import json
+
+from seeder.hanzi import build_hanzi
+from seeder.models import ContentManifest, SeedGraph, SourceData
+from seeder.pinyin import build_pinyin
+from seeder.strokes import attach_strokes
+from seeder.validate import validate_graph
+
+
+def graph_digest(graph: SeedGraph) -> str:
+    """Hash learning content, excluding diagnostics and optional mnemonic text."""
+
+    validate_graph(graph)
+    atoms = []
+    for atom in sorted(graph.atoms, key=lambda item: item.id):
+        fields = asdict(atom)
+        fields.pop('mnemonic')
+        atoms.append(fields)
+    edges = [asdict(edge) for edge in sorted(graph.edges, key=lambda item: (item.parent_id, item.slot_index))]
+    canonical = json.dumps({'atoms': atoms, 'edges': edges}, ensure_ascii=False,
+                           sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+
+
+def build_manifest(source: SourceData) -> ContentManifest:
+    """Build all tracks and reject bad content before any external write."""
+
+    hanzi = attach_strokes(build_hanzi(source), source.graphics)
+    pinyin = build_pinyin(source)
+    graph = SeedGraph(
+        tuple(sorted((*hanzi.atoms, *pinyin.atoms), key=lambda item: item.id)),
+        tuple(sorted((*hanzi.edges, *pinyin.edges), key=lambda item: (item.parent_id, item.slot_index))),
+        tuple(sorted((*hanzi.diagnostics, *pinyin.diagnostics))),
+    )
+    validate_graph(graph)
+    return ContentManifest(dict(sorted(source.source_hashes.items())), graph.atoms,
+                           graph.edges, graph.diagnostics, graph_digest(graph))

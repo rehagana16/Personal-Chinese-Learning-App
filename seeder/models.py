@@ -33,6 +33,7 @@ class SourceData:
     dictionary: dict[str, DictionaryRecord]
     graphics: dict[str, GraphicsRecord]
     definitions: dict[str, tuple[str, ...]]
+    source_hashes: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -68,8 +69,18 @@ class SeedGraph:
 @dataclass(frozen=True)
 class ContentManifest:
     source_hashes: dict[str, str]
-    atom_count: int
-    edge_count: int
+    atoms: tuple[SeedAtom, ...]
+    edges: tuple[SeedEdge, ...]
+    diagnostics: tuple[str, ...]
+    digest: str
+
+    @property
+    def atom_count(self) -> int:
+        return len(self.atoms)
+
+    @property
+    def edge_count(self) -> int:
+        return len(self.edges)
 
 
 @dataclass(frozen=True)
