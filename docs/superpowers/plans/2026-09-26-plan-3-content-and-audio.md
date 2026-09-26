@@ -1,0 +1,193 @@
+# Plan 3 Content and Audio Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Replace the demonstration graph with a reproducible HSK 1-3 curriculum, local reference audio, and API support for listening practice.
+
+**Architecture:** A one-shot Python 3.12 seeder reads pinned local source snapshots, builds and validates a deterministic atom graph, renders audio into a shared volume, and transactionally upserts content into PostgreSQL. Prisma migrations own the schema, while the seeder owns repeatable data loading. The API serves only database-declared media and schedules server-graded `hear` reps when audio exists.
+
+**Tech Stack:** Python 3.12, unittest, psycopg 3, Piper, FFmpeg, TypeScript, Fastify, Prisma, PostgreSQL 16, Vitest, Docker Compose.
+
+**Spec:** `docs/superpowers/specs/2026-09-18-chinese-atom-graph-design.md`.
+
+## Global Constraints
+
+- Keep one `Atom` and one `Composition` table for hanzi and pinyin; the existing mastery rule remains authoritative.
+- The client submits an answer, never correctness. `say` stays unscheduled until the later browser drill plan.
+- Keep sessions as persisted `Rep` rows and preserve existing review progress on a repeat seed.
+- No seed-time network access except the explicitly documented first-time Piper voice download into a persistent `voice-cache` volume; verify the pinned model hash before synthesis. Vendored curriculum inputs and later synthesis work offline.
+- Use the official HSK 3.0 examination syllabus linked from `https://www.chinesetest.cn/syllabus`, with PDF SHA-256 `ec74ce0439e837bbb15154be13e747ae798903b2fd3a331629df6c3b45504941`; its levels 1-3 contain 246, 125, and 284 distinct listed characters, or 655 total.
+- Pin Make Me a Hanzi to commit `bddc96d41bef78427ed0e034e9f7e31d71fd1b92`; retain its dictionary LGPL-3-or-later and graphics Arphic notices.
+- Pin the 2026-09-26 CC-CEDICT editor ZIP with SHA-256 `4f605f38a3d0c5fcdd2b980d3c799e37eee0150e7846d0cf09a8c412f1dcbd73`; retain CC BY-SA 4.0 attribution and do not script MDBG's release page.
+- Current Piper is GPL-3.0-or-later and outputs WAV. Convert to MP3 locally. Use `zh_CN-chaowen-medium` from Piper voices commit `c10ece1aade47bb51c153c893d14e5bf8e5b7117`; verify the ONNX SHA-256 `820d64ac16048fbcf38dd0823d37fab5f5e0c2bd71b01ca5a50f553fac19e746` and pin the JSON config hash at first download. Its training-data and fine-tuning provenance is documented but not an unrestricted redistribution grant. Do not commit voice weights or generated audio.
+- Keep host ports 5434 for PostgreSQL and 3000 for API. Never stop another project's containers.
+- Do not stage the existing untracked `AGENTS.md`, secrets, or generated media.
+
+## Review Focus
+
+- An IDS decomposition containing `？`, unsupported operators, or a cycle must be reported and fall back to valid ordered strokes without making the character unreachable; if required graphics are also absent, fail the seed. Test in Task 3.
+- Duplicate child occurrences must produce distinct ordered edges and distinct assembly tiles. Test in Tasks 3 and 11.
+- A re-seed after any answered rep must preserve `ReviewState`, `Session`, and `Rep` rows; a changed content identity must fail before writes. Fixture replacement must lock affected users before its progress check, and an unstudiable changed source must replace stale content atomically. Test in Task 7.
+- A missing or corrupt audio file must never yield a scheduled hearing rep or a successful media response. Test in Tasks 9 and 10.
+- Malformed or tampered hearing answers must be graded against server truth and cannot report a verdict. Test in Task 10.
+
+## File Map
+
+- `seeder/vendor/` holds pinned source snapshots and their license notices; `seeder/data/hsk-1-3-characters.txt` holds the 655-character ordered extraction, not the whole exam PDF.
+- `seeder/models.py`, `sources.py`, `hanzi.py`, `strokes.py`, `pinyin.py`, `validate.py`, `audio.py`, `load.py`, and `__main__.py` each own one pipeline stage; `seeder/test/` contains Python unittest coverage.
+- `apps/api/prisma/` owns content metadata migration; `packages/contracts/` owns the shared content/media payload shapes.
+- `apps/api/src/media/` serves verified audio; `packages/domain/` and `apps/api/src/session/` add hearing eligibility, prompts, and grading.
+- `docker/seeder.Dockerfile` and `docker/compose.yml` run the one-shot seed profile; `README.md` and `docs/HANDOVER.md` describe actual operation.
+
+### Task 1: Pin source snapshots and parse them
+
+**Files:** Create `seeder/vendor/`, `seeder/data/hsk-1-3-characters.txt`, `seeder/SOURCES.md`, `seeder/models.py`, `seeder/sources.py`, `seeder/test/test_sources.py`.
+
+**Interfaces:** Define `SourceData`, `SeedAtom`, `SeedEdge`, `SeedGraph`, and `ContentManifest` as typed dataclasses in `seeder/models.py`; `load_sources(vendor_dir: Path, hsk_path: Path) -> SourceData` returns ordered HSK characters plus dictionary and graphics records keyed by one Unicode character, and a CC-CEDICT definition lookup. Reject hash mismatch, duplicate HSK entries, and malformed source records.
+
+- [ ] Test source hashes, 655 unique ordered HSK characters, one known dictionary/graphics/definition join, and failure on malformed input.
+- [ ] Run `python -m unittest discover -s seeder/test -p 'test_*.py' -v` and confirm the new tests fail.
+- [ ] Vendor the pinned files with notices, extract the official ordered character lists, and implement `load_sources`.
+- [ ] Run the same tests and confirm they pass; verify source SHA-256 values independently.
+- [ ] Commit only Task 1 files with `feat(seed): pin curriculum sources`.
+
+### Task 2: Parse IDS and select transitive hanzi components
+
+**Files:** Create `seeder/hanzi.py`, `seeder/test/test_hanzi.py`.
+
+**Interfaces:** `build_hanzi(source: SourceData) -> SeedGraph` selects the 655 target characters, recursively pulls all usable IDS child characters, and assigns deterministic IDs (`character:uXXXX`, `component:uXXXX`). Preserve each IDS operator as `left-right`, `top-bottom`, or `enclosure`; return diagnostics for unsupported decompositions.
+
+- [ ] Test `明 -> 日 + 月`, nested decomposition, repeated child positions, and deterministic output regardless of source record order.
+- [ ] Run the focused Python test and confirm failure.
+- [ ] Implement the parser and selection without using English or pinyin labels as stable IDs.
+- [ ] Run the focused tests and confirm pass.
+- [ ] Commit Task 2 files with `feat(seed): build transitive hanzi graph`.
+
+### Task 3: Classify strokes and guarantee reachable fallbacks
+
+**Files:** Create `seeder/strokes.py`, `seeder/test/test_strokes.py`; modify `seeder/hanzi.py`.
+
+**Interfaces:** `classify_stroke(median: list[list[int]]) -> str` returns a named basic stroke or `unknown`; `attach_strokes(graph: SeedGraph, graphics: Mapping[str, Graphic]) -> SeedGraph` adds ordered `stroke-seq` edges for indivisible components and a diagnostic for every unknown classification or unusable IDS. An unsupported IDS falls back to strokes, never to a self-edge. If a selected target or required component has neither usable IDS nor graphics, raise `SeedContentError` before emitting a root atom.
+
+- [ ] Test horizontal, vertical, falling, dot, and turn samples; `？`, cycles, absent graphics, and two identical strokes at different slot indices.
+- [ ] Run focused tests and confirm failure.
+- [ ] Implement the classifier and fallback. Keep canonical paths and medians for the later stroke canvas.
+- [ ] Run focused tests and a 20-character golden graph fixture; inspect the unknown count.
+- [ ] Commit Task 3 files with `feat(seed): classify and attach ordered strokes`.
+
+### Task 4: Generate the pinyin graph
+
+**Files:** Create `seeder/pinyin.py`, `seeder/test/test_pinyin.py`.
+
+**Interfaces:** `build_pinyin(source: SourceData) -> SeedGraph` emits 21 initials plus a zero-initial atom, valid finals, five tones, and only valid toned syllables. A syllable has three ordered initial, final, and tone edges with `requiredSkills=['hear']`. IDs use ASCII numbered pinyin such as `syllable:xiang3`; zero-initial syllables use the explicit zero-initial root. The valid base-syllable combination table is maintained in `seeder/pinyin.py` and checked against Make Me a Hanzi pronunciations, rather than deriving lexical tones from unconstrained Cartesian products.
+
+- [ ] Test `xiang3`, a zero initial, `ü` normalization, neutral tone, invalid combinations, and deterministic unique IDs.
+- [ ] Run focused tests and confirm failure.
+- [ ] Implement the finite initial/final combination table and tone rendering; derive attested tone variants from the pinned dictionary pronunciations and reject malformed/nonstandard tokens.
+- [ ] Run focused tests and assert a documented syllable count close to the design's 1,200.
+- [ ] Commit Task 4 files with `feat(seed): generate pinyin prerequisites`.
+
+### Task 5: Validate and emit a deterministic content manifest
+
+**Files:** Create `seeder/validate.py`, `seeder/build.py`, `seeder/test/test_validate.py`.
+
+**Interfaces:** `validate_graph(graph: SeedGraph) -> None` rejects duplicate IDs/slots, dangling nodes, invalid kind/track/layout/skills, self-edges, and cycles. `build_manifest(source: SourceData) -> ContentManifest` sorts atoms/edges, records diagnostics and source hashes, and computes a stable content digest.
+
+- [ ] Test every rejection class, a stable digest across reruns, and a complete path from each HSK target to a root.
+- [ ] Run focused tests and confirm failure.
+- [ ] Implement validation and deterministic JSON serialization; fail before any database or audio write.
+- [ ] Run the full Python suite twice and compare output hashes.
+- [ ] Commit Task 5 files with `feat(seed): validate deterministic curriculum`.
+
+### Task 6: Add content metadata schema and shared contracts
+
+**Files:** Modify `apps/api/prisma/schema.prisma`, `packages/contracts/src/atom.ts`, `packages/contracts/src/session.ts`; create one Prisma migration and contract tests.
+
+**Interfaces:** Atom stores nullable canonical stroke paths/medians and a nullable safe audio filename; mnemonics carry a reviewed flag. A singleton `ContentVersion` row stores the active graph digest and source versions. Session reps expose a nullable audio URL and canonical stroke data without accepting media paths from clients.
+
+- [ ] Write failing contract tests for valid content fields, invalid media filename/path, and backward-compatible fixture atoms.
+- [ ] Run contract tests and confirm failure.
+- [ ] Add the migration and strict Zod shape; keep existing records valid.
+- [ ] Run `pnpm --filter @app/api exec prisma generate`, `pnpm typecheck`, and focused contract tests.
+- [ ] Commit Task 6 files with `feat(content): store media and stroke metadata`.
+
+### Task 7: Load content transactionally and idempotently
+
+**Files:** Create `seeder/load.py`, `seeder/test/test_load.py` and API integration test as needed.
+
+**Interfaces:** `load_manifest(connection, manifest: ContentManifest, audio: AudioManifest | None = None) -> LoadResult` locks a pre-existing singleton `ContentVersion` row and affected `User` rows in a deterministic order, then rechecks progress under those locks. It validates all data and declared audio filenames before writes, reconciles atoms and edges in one transaction, and preserves review/session rows on an identical rerun. The first replacement of the 11-atom demo fixture may discard only unstudied fixture rows and pending fixture sessions; if any fixture progress exists, fail with an explicit migration message. A changed digest may replace stale atoms and edges only when no content has study progress; otherwise fail before writes. The optional audio manifest supplies atom-to-filename mappings and may be applied on the same graph digest without resetting progress.
+
+- [ ] Test first load, identical rerun, changed digest with and without progress, stale atom removal, partial transaction rollback, a rep-commit race against fixture replacement, demo progress refusal, and preservation of answered reps and review states.
+- [ ] Run focused tests and confirm failure.
+- [ ] Implement batched SQL through psycopg 3 and record the active digest only after all upserts succeed.
+- [ ] Run tests against `TEST_DATABASE_URL` only, then independently query row counts and preserved keys.
+- [ ] Commit Task 7 files with `feat(seed): load curriculum without losing progress`.
+
+### Task 8: Render local MP3 audio
+
+**Files:** Create `seeder/audio.py`, `seeder/test/test_audio.py`, `seeder/VOICE.md`.
+
+**Interfaces:** `render_audio(manifest: ContentManifest, voice_path: Path, output_dir: Path) -> AudioManifest` loads Piper once, renders syllable and character audio to temporary WAV, converts via FFmpeg to MP3, verifies nonempty output, and atomically publishes safe filenames. Root initial/final/tone atoms reference a representative syllable clip. `AudioManifest` maps each audible atom ID to its published basename; Task 7's loader persists it after audio publication. Re-running skips verified clips and never writes generated audio or model weights into Git. The pinned voice download is cached in the Compose `voice-cache` volume after checksum verification.
+
+- [ ] Test filename safety, deterministic exemplar choice, pinned model hash mismatch, missing/corrupt file re-render, and a fake synthesizer/converter failure leaving no partial MP3.
+- [ ] Run focused tests and confirm failure.
+- [ ] Implement the pipeline and record Chaowen's source commit, upstream model card, training-data provenance, fine-tuning caveat, and downloaded model hashes in `VOICE.md`.
+- [ ] Render one real Mandarin sample and inspect file metadata/playability; run focused tests.
+- [ ] Commit Task 8 files with `feat(seed): render local reference audio`.
+
+### Task 9: Serve only declared media
+
+**Files:** Create `apps/api/src/media/routes.ts`, `apps/api/test/media-routes.test.ts`; modify `apps/api/src/app.ts`, `apps/api/src/session/session-service.ts`, and contracts if required.
+
+**Interfaces:** `GET /media/:atomId` looks up a declared audio filename for an atom, streams an existing MP3 from `AUDIO_DIR`, and returns 404 for absent, corrupt, or undeclared files. Session views include `/media/<encoded atom ID>` only when the file exists.
+
+- [ ] Test an existing clip, missing clip, path traversal, unknown atom, correct content type, and no media URL for a fixture atom.
+- [ ] Run focused API tests and confirm failure.
+- [ ] Implement the route with basename validation; Task 12 wires the read-only Docker audio mount.
+- [ ] Run focused API tests and `pnpm typecheck`.
+- [ ] Commit Task 9 files with `feat(api): serve seeded reference audio`.
+
+### Task 10: Schedule and grade hearing reps
+
+**Files:** Modify `packages/domain/src/queue.ts`, `packages/domain/src/drill.ts`, `packages/domain/src/grading.ts`, `apps/api/src/graph/frontier-repo.ts`, `apps/api/src/graph/prompt-eligibility.ts`, `apps/api/src/session/prompt-builder.ts`, and relevant contracts/tests.
+
+**Interfaces:** Hanzi keeps the Plan 2 skills. Pinyin roots schedule only `hear`, and syllables schedule `hear` once all three parts are mastered at `hear` and media exists. Root listening uses a server-graded choice; syllable listening uses typed numbered pinyin from `Atom.pinyin`, never diacritic `Atom.form`. `say` stays unscheduled. A rep without audio is omitted from new and due queues; if a clip disappears after queue persistence, the rep becomes `skipped` inside the user-locked transaction and cannot receive a grade or mastery credit.
+
+- [ ] Test kind/track skill mapping, no fixture audio yielding no hear reps, complete audio enabling root hear, mastered roots unlocking `syllable:xiang3`, missing audio before and after session creation skipping without mastery credit, numbered pinyin truth, and malicious verdict fields being ignored/rejected.
+- [ ] Run focused domain and API tests and confirm failure.
+- [ ] Implement server-derived prompts and grading with `verified` provenance for typed and choice hearing answers.
+- [ ] Run focused tests, full `pnpm test`, and `pnpm typecheck`.
+- [ ] Commit Task 10 files with `feat(session): enable verified listening practice`.
+
+### Task 11: Optional mnemonic enrichment
+
+**Files:** Create `seeder/mnemonics.py`, `seeder/test/test_mnemonics.py`; extend `seeder/__main__.py` and the manifest.
+
+**Interfaces:** A seed-time optional JSON input maps atom IDs to mnemonics; every imported entry is `reviewed=false` and validated against the generated atom IDs. No API key is stored or required for ordinary seeding; no mnemonic means a null field. The optional local LLM pass writes a reviewable JSON file before import, not directly to the database.
+
+- [ ] Test absent input, unknown ID, duplicate ID, invalid text, and all imports remaining unreviewed.
+- [ ] Run focused tests and confirm failure.
+- [ ] Implement local import/export and optional generation command; keep generation disabled by default.
+- [ ] Run focused tests and confirm no secrets or model output are tracked.
+- [ ] Commit Task 11 files with `feat(seed): support reviewable mnemonics`.
+
+### Task 12: One-shot container and end-to-end acceptance
+
+**Files:** Create `docker/seeder.Dockerfile`; modify `docker/compose.yml`, `README.md`, `docs/HANDOVER.md`, and integration tests.
+
+**Interfaces:** `docker compose -f docker/compose.yml --profile seed run --rm seeder` builds, validates, renders, then loads graph plus `AudioManifest`, and exits. The API and DB remain on their existing ports. The `voice-cache` volume persists the pinned model and the API mounts the generated audio volume read-only. The seeder is restart-safe and reports counts, diagnostics, content digest, and missing audio.
+
+- [ ] Add an integration journey on a fresh test profile: only root listening atoms are offered; a valid server-graded hear answer advances mastery; the syllable remains locked until all three child mastery bars hold; after mastery, the syllable appears with playable audio. Assert repeated component edges remain distinct in an assembly prompt.
+- [ ] Run the journey test and confirm failure before wiring the container.
+- [ ] Build the seeder image, run the one-shot seed against a disposable Compose database first, then the existing local database only after the fixture-progress preflight passes.
+- [ ] Verify the full Python suite, `pnpm test`, `pnpm typecheck`, Compose config, API `/health`, media playback, idempotent second seed, and row-count/content-digest readback.
+- [ ] Update documentation with exact source/version/license facts and remaining Plan 4 frontend scope; commit Task 12 files with `feat(seed): run complete content pipeline in Compose`.
+
+## Acceptance Criteria
+
+1. All 655 official HSK 1-3 characters exist as deterministic atoms and every selected target has a finite path to prerequisite roots.
+2. The generated graph passes validation and a repeat seed leaves atom, edge, review, session, and rep counts stable.
+3. Mandarin MP3s for each generated syllable and selected character are playable from the API; missing files are not scheduled.
+4. The API grades hearing answers against server truth, reports `verified` provenance, and unlocks a syllable only after child `hear` mastery.
+5. Python tests, all workspace tests, typecheck, and a real Compose seed and API smoke test pass.
+6. The branch receives independent task reviews and a final whole-branch review before integration is proposed.
