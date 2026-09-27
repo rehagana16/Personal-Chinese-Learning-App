@@ -17,14 +17,18 @@ model User {
 /// Atom ids are deterministic strings such as "component:ri" or "syllable:xiang3",
 /// so the seeder can re-run without creating duplicates.
 model Atom {
-  id       String  @id
-  kind     String
-  track    String
-  form     String
-  label    String
-  meaning  String?
-  pinyin   String?
-  mnemonic String?
+  id               String  @id
+  kind             String
+  track            String
+  form             String
+  label            String
+  meaning          String?
+  pinyin           String?
+  mnemonic         String?
+  mnemonicReviewed Boolean @default(false)
+  strokePaths      Json?
+  strokeMedians    Json?
+  audioBasename    String?
 
   parentEdges  Composition[] @relation("parent")
   childEdges   Composition[] @relation("child")
@@ -33,6 +37,14 @@ model Atom {
 
   @@index([kind])
   @@index([track])
+}
+
+/// The pre-existing singleton row is locked while a content seed is applied.
+model ContentVersion {
+  id                Int      @id @default(1)
+  activeGraphDigest String?
+  sourceHashes      Json     @default("{}")
+  updatedAt         DateTime @updatedAt
 }
 
 model Composition {

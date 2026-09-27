@@ -30,7 +30,13 @@ describe('loadFixture', () => {
     await loadFixture(testDb);
 
     const component = await testDb.atom.findUnique({ where: { id: 'component:ri' } });
-    expect(component).toMatchObject({ form: '日', kind: 'component', track: 'hanzi' });
+    expect(component).toMatchObject({
+      form: '日', kind: 'component', track: 'hanzi',
+      mnemonicReviewed: false,
+      strokePaths: null,
+      strokeMedians: null,
+      audioBasename: null,
+    });
 
     const edge = await testDb.composition.findUnique({
       where: { parentId_slotIndex: { parentId: 'character:ming', slotIndex: 0 } },

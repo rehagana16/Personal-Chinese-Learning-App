@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerSchema, submitRepSchema } from '../src/index.js';
+import { answerSchema, repViewSchema, submitRepSchema } from '../src/index.js';
 
 describe('answerSchema', () => {
   it('accepts a choice answer', () => {
@@ -66,4 +66,55 @@ describe('submitRepSchema', () => {
 
     expect(parsed.correct).toBeUndefined();
   });
+
+  it('strips client-supplied media fields from a submission', () => {
+    const parsed = submitRepSchema.parse({
+      answer: { kind: 'choice', choiceId: 'syllable:ming2' },
+      audioUrl: 'https://attacker.example/voice.mp3',
+      audioBasename: '../voice',
+    }) as Record<string, unknown>;
+
+    expect(parsed.audioUrl).toBeUndefined();
+    expect(parsed.audioBasename).toBeUndefined();
+  });
+});
+
+describe('repViewSchema', () => {
+  const rep = {
+    id: 'rep-1', position: 0,
+    atom: {
+      id: 'syllable:ming2', kind: 'syllable', track: 'pinyin', form: 'míng', label: 'ming2',
+    },
+    skill: 'hear', drill: 'say-speech', isNew: true,
+    choices: [], slots: [], candidates: [],
+  };
+
+  it('exposes nullable server-derived audio with canonical atom geometry', () => {
+    const parsed = repViewSchema.parse({
+      ...rep,
+      audioUrl: '/media/syllable%3Aming2',
+      atom: {
+        ...rep.atom,
+        strokePaths: ['M 0 0 L 2 2 Z'],
+        strokeMedians: [[[0, 0], [2, 2]]],
+      },
+    });
+
+    expect(parsed.audioUrl).toBe('/media/syllable%3Aming2');
+    expect(parsed.atom.strokePaths).toEqual(['M 0 0 L 2 2 Z']);
+    expect(repViewSchema.parse({ ...rep, audioUrl: null }).audioUrl).toBeNull();
+  });
+
+  it.each([
+    'https://attacker.example/media/syllable%3Aming2',
+    '/media/../syllable%3Aming2',
+    '/media/syllable:ming2',
+    '/media/syllable%3aming2',
+    '/media/syllable%3Aming2?download=1',
+    '/media/syllable%3Aming2#fragment',
+    '/media/character%3Aming2',
+  ])(
+    'rejects unsafe audio URL %s',
+    (audioUrl) => expect(() => repViewSchema.parse({ ...rep, audioUrl })).toThrow(),
+  );
 });

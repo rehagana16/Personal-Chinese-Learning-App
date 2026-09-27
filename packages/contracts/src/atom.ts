@@ -33,6 +33,15 @@ export const layoutSchema = z.enum([
 ]);
 export type Layout = z.infer<typeof layoutSchema>;
 
+/** A filename stem only; media paths are derived by the server. */
+export const audioBasenameSchema = z.string().min(1).max(128)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/)
+  .refine((value) => !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(value));
+
+const strokePathSchema = z.string().min(1)
+  .regex(/^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]+$/);
+const strokePointSchema = z.tuple([z.number().finite(), z.number().finite()]);
+
 export const atomSchema = z.object({
   id: z.string().min(1),
   kind: atomKindSchema,
@@ -42,6 +51,20 @@ export const atomSchema = z.object({
   meaning: z.string().nullable().default(null),
   pinyin: z.string().nullable().default(null),
   mnemonic: z.string().nullable().default(null),
+  mnemonicReviewed: z.boolean().default(false),
+  strokePaths: z.array(strokePathSchema).min(1).nullable().default(null),
+  strokeMedians: z.array(z.array(strokePointSchema).min(1)).min(1).nullable().default(null),
+  audioBasename: audioBasenameSchema.nullable().default(null),
+}).strict().superRefine((atom, context) => {
+  if ((atom.strokePaths === null) !== (atom.strokeMedians === null)
+    || (atom.strokePaths !== null && atom.strokeMedians !== null
+      && atom.strokePaths.length !== atom.strokeMedians.length)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['strokeMedians'],
+      message: 'stroke medians must match stroke paths',
+    });
+  }
 });
 export type Atom = z.infer<typeof atomSchema>;
 

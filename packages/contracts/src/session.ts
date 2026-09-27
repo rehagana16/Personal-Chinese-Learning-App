@@ -42,10 +42,25 @@ export const slotSchema = z.object({
   layout: layoutSchema,
 });
 
+/** Same-origin media route assembled from the atom ID, never a disk basename. */
+export const audioUrlSchema = z.string().refine((value) => {
+  const match = /^\/media\/([^/?#]+)$/.exec(value);
+  if (match === null || match[1] === undefined) return false;
+  try {
+    const atomId = decodeURIComponent(match[1]);
+    return /^[a-z]+:[A-Za-z0-9:_-]+$/.test(atomId)
+      && match[1] === encodeURIComponent(atomId);
+  } catch {
+    return false;
+  }
+});
+
 export const repViewSchema = z.object({
   id: z.string().min(1),
   position: z.number().int().min(0),
   atom: atomSchema,
+  /** Transitional optionality until the API derives this for every rep. */
+  audioUrl: audioUrlSchema.nullable().optional(),
   skill: skillSchema,
   drill: drillSchema,
   isNew: z.boolean(),
@@ -53,6 +68,15 @@ export const repViewSchema = z.object({
   slots: z.array(slotSchema),
   /** Each array position is a draggable tile; repeated atoms are separate occurrences. */
   candidates: z.array(atomSchema),
+}).superRefine((rep, context) => {
+  if (rep.audioUrl !== undefined && rep.audioUrl !== null
+    && rep.audioUrl !== `/media/${encodeURIComponent(rep.atom.id)}`) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['audioUrl'],
+      message: 'audio URL must resolve to the rep atom',
+    });
+  }
 });
 export type RepView = z.infer<typeof repViewSchema>;
 
