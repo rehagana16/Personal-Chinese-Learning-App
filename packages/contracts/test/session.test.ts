@@ -105,6 +105,10 @@ describe('repViewSchema', () => {
     expect(repViewSchema.parse({ ...rep, audioUrl: null }).audioUrl).toBeNull();
   });
 
+  it('requires the server to state media availability for every rep', () => {
+    expect(() => repViewSchema.parse(rep)).toThrow();
+  });
+
   it.each([
     'https://attacker.example/media/syllable%3Aming2',
     '/media/../syllable%3Aming2',

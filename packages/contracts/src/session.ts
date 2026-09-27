@@ -59,8 +59,7 @@ export const repViewSchema = z.object({
   id: z.string().min(1),
   position: z.number().int().min(0),
   atom: atomSchema,
-  /** Transitional optionality until the API derives this for every rep. */
-  audioUrl: audioUrlSchema.nullable().optional(),
+  audioUrl: audioUrlSchema.nullable(),
   skill: skillSchema,
   drill: drillSchema,
   isNew: z.boolean(),
@@ -69,7 +68,7 @@ export const repViewSchema = z.object({
   /** Each array position is a draggable tile; repeated atoms are separate occurrences. */
   candidates: z.array(atomSchema),
 }).superRefine((rep, context) => {
-  if (rep.audioUrl !== undefined && rep.audioUrl !== null
+  if (rep.audioUrl !== null
     && rep.audioUrl !== `/media/${encodeURIComponent(rep.atom.id)}`) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
