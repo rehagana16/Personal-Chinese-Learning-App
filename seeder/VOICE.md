@@ -18,8 +18,13 @@ Keep model weights and generated clips out of Git and review their use before re
 For the pinned corpus, render numbered syllables through Piper's pinyin phoneme-ID API using explicit initial, final, and tone tokens; ordinary text synthesis of `xiang3` or `xiǎng` does not enforce the desired reading.
 Do not call Piper's Chinese text phonemizer from the seeder: it tries to fetch an additional unpinned `g2pW` model at runtime; the phoneme-ID path needs no such download.
 Character clips reuse the selected syllable reading, and initial/final/tone roots reuse the lexically first attested syllable that contains them.
+Published clip basenames include the full pinned ONNX SHA-256, so a decodable file from another voice cannot be reused as this model's clip.
 MP3s are published only after FFmpeg conversion and decode verification.
 
 Local representative checks on 2026-09-27 produced six decodable 22,050 Hz mono MP3s for `ma1` through `ma5` and selected `le5` for polyphonic `了`.
 They lasted about 0.5-0.6 seconds each; an autocorrelation probe found `ma1` roughly level, `ma3` lower, and `ma4` falling.
 The probe found `ma2` mostly flat-to-falling, so automated metadata and F0 checks do not establish that every tone is a good teaching exemplar; a Mandarin-speaking reviewer should listen before relying on bulk audio for pronunciation feedback.
+Further raw-model probes confirmed the exact Piper IDs `[1, 6, 27, 65, 0, 2]` for `m`/`a`/`2`, matching Piper's Chinese phoneme-ID path.
+Three fresh `ma2` outputs without punctuation fell by roughly 14-36 Hz; appending a full stop or space made `ma2` mostly flat, while `ni2` still usually fell and `xiang2` sometimes rose.
+Lower synthesis noise, zero noise, and faster or slower speech did not reliably make `ma2` rise.
+This is a pinned-voice quality blocker for publishing the full 1,235-clip corpus as tone-teaching material; keep bulk generation pending a Mandarin-speaking listening decision or an explicitly repinned voice.

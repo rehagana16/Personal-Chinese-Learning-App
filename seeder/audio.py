@@ -77,7 +77,8 @@ def _syllable_clips(manifest: ContentManifest) -> dict[str, str]:
 def _audio_basename(reading: str) -> str:
     # split_pinyin already enforces ASCII lower-case spelling and a tone digit.
     split_pinyin(reading)
-    return f'syllable_{reading}'
+    # A valid clip from another model must never satisfy this voice's cache hit.
+    return f'syllable_{reading}_{VOICE_SHA256}'
 
 
 def render_audio(manifest: ContentManifest, voice_path: Path,

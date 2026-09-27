@@ -46,6 +46,10 @@ def manifest(*readings):
     return ContentManifest({}, tuple(atoms), tuple(edges), (), 'digest')
 
 
+def basename(reading):
+    return f'syllable_{reading}_{audio.VOICE_SHA256}'
+
+
 class AudioTests(unittest.TestCase):
     def setUp(self):
         self.temp = TemporaryDirectory()
@@ -81,10 +85,10 @@ class AudioTests(unittest.TestCase):
         self.assertEqual([ids[-1] for ids in self.fake_voice.ids],
                          [self.fake_voice.config.phoneme_id_map[str(tone)][0]
                           for tone in range(1, 6)])
-        self.assertEqual(result.basenames['character:u4e00'], 'syllable_ma5')
-        self.assertEqual(result.basenames['initial:m'], 'syllable_ma1')
-        self.assertEqual(result.basenames['final:a'], 'syllable_ma1')
-        self.assertEqual(result.basenames['tone:1'], 'syllable_ma1')
+        self.assertEqual(result.basenames['character:u4e00'], basename('ma5'))
+        self.assertEqual(result.basenames['initial:m'], basename('ma1'))
+        self.assertEqual(result.basenames['final:a'], basename('ma1'))
+        self.assertEqual(result.basenames['tone:1'], basename('ma1'))
 
     def test_zero_initial_and_exceptional_yo(self):
         seed = ContentManifest({}, (
@@ -93,14 +97,14 @@ class AudioTests(unittest.TestCase):
         ), (SeedEdge('syllable:yo1', 'initial:zero', 0, 'initial', ('hear',)),), (), 'digest')
         result = audio.render_audio(seed, self.voice_path, self.output)
         self.assertEqual(self.fake_voice.tokens, [('y', 'o', '1')])
-        self.assertEqual(result.basenames['initial:zero'], 'syllable_yo1')
+        self.assertEqual(result.basenames['initial:zero'], basename('yo1'))
 
     def test_exemplar_is_independent_of_manifest_order(self):
         result = audio.render_audio(manifest('ma3', 'ma1', 'ma2'),
                                     self.voice_path, self.output)
-        self.assertEqual(result.basenames['initial:m'], 'syllable_ma1')
-        self.assertEqual(result.basenames['final:a'], 'syllable_ma1')
-        self.assertEqual(result.basenames['tone:1'], 'syllable_ma1')
+        self.assertEqual(result.basenames['initial:m'], basename('ma1'))
+        self.assertEqual(result.basenames['final:a'], basename('ma1'))
+        self.assertEqual(result.basenames['tone:1'], basename('ma1'))
 
     def test_unsafe_reading_never_becomes_a_filename(self):
         seed = ContentManifest({}, (
@@ -128,13 +132,23 @@ class AudioTests(unittest.TestCase):
         self.assertEqual(len(self.fake_voice.ids), 1)
         audio.render_audio(seed, self.voice_path, self.output)
         self.assertEqual(len(self.fake_voice.ids), 1)
-        clip = self.output / 'syllable_ma1.mp3'
+        clip = self.output / f'{basename("ma1")}.mp3'
         clip.write_bytes(b'corrupt')
         audio.render_audio(seed, self.voice_path, self.output)
         self.assertEqual(len(self.fake_voice.ids), 2)
         clip.unlink()
         audio.render_audio(seed, self.voice_path, self.output)
         self.assertEqual(len(self.fake_voice.ids), 3)
+
+    def test_valid_clip_from_another_voice_is_not_reused(self):
+        seed = manifest('ma1')
+        first = audio.render_audio(seed, self.voice_path, self.output)
+        self.voice_path.write_bytes(b'another-model')
+        with patch.object(audio, 'VOICE_SHA256', hashlib.sha256(b'another-model').hexdigest()):
+            second = audio.render_audio(seed, self.voice_path, self.output)
+        self.assertNotEqual(first.basenames['syllable:ma1'],
+                            second.basenames['syllable:ma1'])
+        self.assertEqual(len(self.fake_voice.ids), 2)
 
     def test_synthesis_or_conversion_failure_leaves_no_partial_mp3(self):
         seed = manifest('ma1')
