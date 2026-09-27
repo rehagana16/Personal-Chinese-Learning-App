@@ -27,4 +27,5 @@ The probe found `ma2` mostly flat-to-falling, so automated metadata and F0 check
 Further raw-model probes confirmed the exact Piper IDs `[1, 6, 27, 65, 0, 2]` for `m`/`a`/`2`, matching Piper's Chinese phoneme-ID path.
 Three fresh `ma2` outputs without punctuation fell by roughly 14-36 Hz; appending a full stop or space made `ma2` mostly flat, while `ni2` still usually fell and `xiang2` sometimes rose.
 Lower synthesis noise, zero noise, and faster or slower speech did not reliably make `ma2` rise.
-This is a pinned-voice quality blocker for publishing the full 1,235-clip corpus as tone-teaching material; keep bulk generation pending a Mandarin-speaking listening decision or an explicitly repinned voice.
+For this plan, the representative clip was accepted as a playable reference with this measured caveat, and the full 1,235-clip corpus was rendered on 2026-09-27.
+All files decoded successfully, but individual tone contours across the corpus have not been validated.
