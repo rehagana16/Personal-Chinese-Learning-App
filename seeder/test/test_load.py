@@ -1,0 +1,262 @@
+"""Integration tests for the transactional curriculum loader."""
+
+import os
+import threading
+import time
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from urllib.parse import urlparse
+
+import psycopg
+
+from seeder.build import build_manifest, graph_digest
+from seeder.load import load_manifest
+from seeder.models import AudioManifest, ContentManifest, SeedAtom, SeedContentError, SeedEdge, SeedGraph
+from seeder.sources import load_sources
+
+
+TEST_URL = os.environ.get('TEST_DATABASE_URL')
+if not TEST_URL or TEST_URL == os.environ.get('DATABASE_URL') or not urlparse(TEST_URL).path.endswith('_test'):
+    raise RuntimeError('TEST_DATABASE_URL must name a distinct _test database')
+
+FIXTURE_IDS = (
+    'stroke:heng', 'stroke:shu', 'stroke:pie', 'component:ri', 'component:yue',
+    'character:ming', 'initial:x', 'final:iang', 'tone:3', 'tone:2',
+    'syllable:xiang3',
+)
+
+
+def manifest(*, changed=False):
+    atoms = (
+        SeedAtom('stroke:heng', 'stroke', 'hanzi', '一', 'horizontal'),
+        SeedAtom('character:one', 'character', 'hanzi', '一' if not changed else '壹', 'one',
+                 stroke_paths=('M 0 0 L 1 0',), stroke_medians=(((0, 0), (1, 0)),)),
+    )
+    edges = (SeedEdge('character:one', 'stroke:heng', 0, 'stroke-seq', ('write',)),)
+    graph = SeedGraph(atoms, edges)
+    return ContentManifest({'test': 'source-hash'}, atoms, edges, (), graph_digest(graph))
+
+
+class LoadTests(unittest.TestCase):
+    def setUp(self):
+        self.connection = psycopg.connect(TEST_URL, autocommit=True)
+        with self.connection.transaction():
+            self.connection.execute('TRUNCATE TABLE "ReviewState", "Composition", "Atom", "User" CASCADE')
+            self.connection.execute('UPDATE "ContentVersion" SET "activeGraphDigest" = NULL, "sourceHashes" = %s', ('{}',))
+
+    def tearDown(self):
+        self.connection.execute('DROP TRIGGER IF EXISTS reject_seed_edge ON "Composition"')
+        self.connection.execute('DROP FUNCTION IF EXISTS reject_seed_edge()')
+        self.connection.close()
+
+    def scalar(self, sql, params=()):
+        return self.connection.execute(sql, params).fetchone()[0]
+
+    def put_fixture(self):
+        for atom_id in FIXTURE_IDS:
+            kind = atom_id.split(':')[0]
+            track = 'pinyin' if kind in ('initial', 'final', 'tone', 'syllable') else 'hanzi'
+            self.connection.execute('INSERT INTO "Atom" (id, kind, track, form, label) '
+                                    'VALUES (%s,%s,%s,%s,%s)',
+                                    (atom_id, kind, track, atom_id, atom_id))
+
+    def wait_for_loader_version_lock(self, timeout=3):
+        deadline = time.monotonic() + timeout
+        with psycopg.connect(TEST_URL, autocommit=True, connect_timeout=3) as observer:
+            while time.monotonic() < deadline:
+                try:
+                    observer.execute('SELECT id FROM "ContentVersion" WHERE id=1 FOR UPDATE NOWAIT')
+                except psycopg.errors.LockNotAvailable:
+                    return
+                time.sleep(0.02)
+        self.fail('loader did not acquire ContentVersion lock')
+
+    def start_loader(self, seed):
+        outcome = []
+
+        def run():
+            try:
+                with psycopg.connect(TEST_URL, autocommit=True, connect_timeout=3) as other:
+                    other.execute('SET statement_timeout = 5000')
+                    load_manifest(other, seed)
+                outcome.append('loaded')
+            except Exception as error:
+                outcome.append(error)
+
+        worker = threading.Thread(target=run, daemon=True)
+        worker.start()
+        return worker, outcome
+
+    def test_first_load_and_identical_rerun_preserve_rows(self):
+        seed = manifest()
+        first = load_manifest(self.connection, seed)
+        self.assertEqual(first.digest, seed.digest)
+        self.assertEqual((self.scalar('SELECT count(*) FROM "Atom"'),
+                          self.scalar('SELECT count(*) FROM "Composition"')), (2, 1))
+        self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))
+        self.connection.execute('INSERT INTO "ReviewState" (id, "userId", "atomId", skill, reps, "updatedAt") '
+                                'VALUES (%s,%s,%s,%s,%s,now())',
+                                ('state', 'learner', 'stroke:heng', 'write', 3))
+        self.connection.execute('INSERT INTO "Session" (id, "userId", "goalReps") VALUES (%s,%s,%s)',
+                                ('session', 'learner', 5))
+        self.connection.execute('INSERT INTO "Rep" (id, "sessionId", position, "atomId", skill, drill, status) '
+                                'VALUES (%s,%s,%s,%s,%s,%s,%s)',
+                                ('rep', 'session', 0, 'stroke:heng', 'write', 'recall-text', 'answered'))
+        load_manifest(self.connection, seed)
+        self.assertEqual(self.scalar('SELECT reps FROM "ReviewState" WHERE id=%s', ('state',)), 3)
+        self.assertEqual(self.scalar('SELECT status FROM "Rep" WHERE id=%s', ('rep',)), 'answered')
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Session"'), 1)
+
+    def test_changed_digest_reconciles_stale_rows_without_progress(self):
+        old = manifest()
+        load_manifest(self.connection, old)
+        replacement = manifest(changed=True)
+        load_manifest(self.connection, replacement)
+        self.assertEqual(self.scalar('SELECT form FROM "Atom" WHERE id=%s', ('character:one',)), '壹')
+        self.assertEqual(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'), replacement.digest)
+        smaller = SeedGraph((replacement.atoms[0],), ())
+        pruned = ContentManifest({}, smaller.atoms, smaller.edges, (), graph_digest(smaller))
+        load_manifest(self.connection, pruned)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 1)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 0)
+
+    def test_changed_digest_refuses_progress_without_writes(self):
+        old = manifest()
+        load_manifest(self.connection, old)
+        self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))
+        self.connection.execute('INSERT INTO "ReviewState" (id, "userId", "atomId", skill, reps, "updatedAt") '
+                                'VALUES (%s,%s,%s,%s,%s,now())',
+                                ('state', 'learner', 'stroke:heng', 'write', 1))
+        with self.assertRaisesRegex(SeedContentError, 'progress'):
+            load_manifest(self.connection, manifest(changed=True))
+        self.assertEqual(self.scalar('SELECT form FROM "Atom" WHERE id=%s', ('character:one',)), '一')
+        self.assertEqual(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'), old.digest)
+
+    def test_digest_geometry_and_unknown_audio_fail_before_writes(self):
+        seed = manifest()
+        invalid = replace(seed, atoms=(replace(seed.atoms[1], form='乙'), seed.atoms[0]))
+        with self.assertRaisesRegex(SeedContentError, 'digest'):
+            load_manifest(self.connection, invalid)
+        bad_geometry = replace(seed.atoms[1], stroke_medians=())
+        broken = SeedGraph((seed.atoms[0], bad_geometry), seed.edges)
+        with self.assertRaisesRegex(SeedContentError, 'geometry'):
+            load_manifest(self.connection, replace(seed, atoms=broken.atoms, digest=graph_digest(broken)))
+        with self.assertRaisesRegex(SeedContentError, 'audio'):
+            load_manifest(self.connection, seed, AudioManifest({'missing': 'clip'}))
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 0)
+
+    def test_audio_update_on_same_digest_preserves_progress(self):
+        seed = manifest()
+        load_manifest(self.connection, seed)
+        self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))
+        self.connection.execute('INSERT INTO "ReviewState" (id, "userId", "atomId", skill, reps, "updatedAt") '
+                                'VALUES (%s,%s,%s,%s,%s,now())',
+                                ('state', 'learner', 'stroke:heng', 'write', 2))
+        load_manifest(self.connection, seed, AudioManifest({'character:one': 'one-clip'}))
+        self.assertEqual(self.scalar('SELECT "audioBasename" FROM "Atom" WHERE id=%s', ('character:one',)), 'one-clip')
+        self.assertEqual(self.scalar('SELECT reps FROM "ReviewState" WHERE id=%s', ('state',)), 2)
+        load_manifest(self.connection, seed)
+        self.assertEqual(self.scalar('SELECT "audioBasename" FROM "Atom" WHERE id=%s', ('character:one',)), 'one-clip')
+
+    def test_changed_graph_discards_stale_audio_on_reused_atom_id(self):
+        seed = manifest()
+        load_manifest(self.connection, seed, AudioManifest({'character:one': 'old-form'}))
+        load_manifest(self.connection, manifest(changed=True))
+        self.assertIsNone(self.scalar('SELECT "audioBasename" FROM "Atom" WHERE id=%s',
+                                      ('character:one',)))
+
+    def test_first_demo_replacement_discards_only_unstudied_pending_fixture_queue(self):
+        self.put_fixture()
+        self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))
+        self.connection.execute('INSERT INTO "Session" (id, "userId", "goalReps") VALUES (%s,%s,%s)',
+                                ('session', 'learner', 5))
+        self.connection.execute('INSERT INTO "Rep" (id, "sessionId", position, "atomId", skill, drill) '
+                                'VALUES (%s,%s,%s,%s,%s,%s)',
+                                ('rep', 'session', 0, 'stroke:shu', 'write', 'recall-text'))
+        load_manifest(self.connection, manifest())
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Session"'), 0)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 2)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "User"'), 1)
+
+    def test_demo_progress_refuses_replacement(self):
+        self.put_fixture()
+        self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))
+        self.connection.execute('INSERT INTO "ReviewState" (id, "userId", "atomId", skill, reps, "updatedAt") '
+                                'VALUES (%s,%s,%s,%s,%s,now())',
+                                ('state', 'learner', 'stroke:shu', 'write', 1))
+        with self.assertRaisesRegex(SeedContentError, 'migration'):
+            load_manifest(self.connection, manifest())
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 11)
+        self.assertIsNone(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'))
+
+    def test_unversioned_unknown_content_refuses_replacement(self):
+        self.connection.execute('INSERT INTO "Atom" (id, kind, track, form, label) '
+                                'VALUES (%s,%s,%s,%s,%s)',
+                                ('character:personal', 'character', 'hanzi', '我', 'mine'))
+        with self.assertRaisesRegex(SeedContentError, 'Unversioned'):
+            load_manifest(self.connection, manifest())
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 1)
+
+    def test_failed_edge_insert_rolls_back_atoms_and_digest(self):
+        self.connection.execute('CREATE FUNCTION reject_seed_edge() RETURNS trigger LANGUAGE plpgsql '
+                                "AS $$ BEGIN RAISE EXCEPTION 'edge refused'; END $$")
+        self.connection.execute('CREATE TRIGGER reject_seed_edge BEFORE INSERT ON "Composition" '
+                                'FOR EACH ROW EXECUTE FUNCTION reject_seed_edge()')
+        with self.assertRaisesRegex(psycopg.Error, 'edge refused'):
+            load_manifest(self.connection, manifest())
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 0)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 0)
+        self.assertIsNone(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'))
+
+    def test_inflight_rep_commit_is_seen_before_fixture_preflight(self):
+        self.put_fixture()
+        self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))
+        with psycopg.connect(TEST_URL, autocommit=True, connect_timeout=3) as rep_connection:
+            rep_connection.execute('SET statement_timeout = 5000')
+            with rep_connection.transaction():
+                rep_connection.execute('SELECT id FROM "User" WHERE id=%s FOR UPDATE', ('learner',))
+                rep_connection.execute('INSERT INTO "ReviewState" (id, "userId", "atomId", skill, reps, "updatedAt") '
+                                       'VALUES (%s,%s,%s,%s,%s,now())',
+                                       ('state', 'learner', 'stroke:shu', 'write', 1))
+                worker, outcome = self.start_loader(manifest())
+                self.wait_for_loader_version_lock()
+                self.assertTrue(worker.is_alive())
+            worker.join(5)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(len(outcome), 1)
+        self.assertIsInstance(outcome[0], SeedContentError)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 11)
+
+    def test_new_user_creation_commits_before_replacement_preflight(self):
+        self.put_fixture()
+        with psycopg.connect(TEST_URL, autocommit=True, connect_timeout=3) as new_user:
+            new_user.execute('SET statement_timeout = 5000')
+            with new_user.transaction():
+                new_user.execute('INSERT INTO "User" (id) VALUES (%s)', ('new-learner',))
+                new_user.execute('INSERT INTO "ReviewState" (id, "userId", "atomId", skill, reps, "updatedAt") '
+                                 'VALUES (%s,%s,%s,%s,%s,now())',
+                                 ('new-state', 'new-learner', 'stroke:shu', 'write', 1))
+                worker, outcome = self.start_loader(manifest())
+                self.wait_for_loader_version_lock()
+                self.assertTrue(worker.is_alive())
+            worker.join(5)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(len(outcome), 1)
+        self.assertIsInstance(outcome[0], SeedContentError)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 11)
+
+    def test_full_pinned_manifest_loads_with_declared_counts_and_digest(self):
+        root = Path(__file__).resolve().parents[2] / 'seeder'
+        source = load_sources(root / 'vendor', root / 'data' / 'hsk-1-3-characters.txt')
+        full = build_manifest(source)
+        load_manifest(self.connection, full)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 2422)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 6853)
+        self.assertEqual(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'),
+                         'f795af16ef2d81e6861f01941cb51d4f412690194652d5ea9c7b3be8c860c255')
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE "strokePaths" IS NOT NULL'), 1070)
+
+
+if __name__ == '__main__':
+    unittest.main()
