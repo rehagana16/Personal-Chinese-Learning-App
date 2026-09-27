@@ -139,9 +139,11 @@ Quality ruling (2026-09-27): repeated pinned-voice `ma2` renders have a falling 
 
 ### Task 9: Serve only declared media
 
-**Files:** Create `apps/api/src/media/routes.ts`, `apps/api/test/media-routes.test.ts`; modify `apps/api/src/app.ts`, `apps/api/src/session/session-service.ts`, and contracts if required.
+**Files:** Create `apps/api/src/media/routes.ts`, `apps/api/test/media-routes.test.ts`; modify `apps/api/src/app.ts`, `apps/api/src/session/session-service.ts`, `docker/api.Dockerfile`, and contracts if required.
 
 **Interfaces:** `GET /media/:atomId` looks up a declared audio filename for an atom, streams an existing MP3 from `AUDIO_DIR`, and returns 404 for absent, corrupt, or undeclared files. Session views derive `audioUrl` for every rep as `/media/<encoded atom ID>` only when the file exists, and `null` otherwise; make the rep-view contract required nullable once the API supplies it.
+
+Runtime decoder ruling (2026-09-27): a frame-boundary parser accepted an MP3 whose compressed payload FFmpeg could not decode. Haga approved adding FFmpeg to the API image. Task 9 must reject undecodable files with a bounded FFmpeg check shared by media routes and session availability; Task 12 verifies the rebuilt image.
 
 - [ ] Test an existing clip, missing clip, path traversal, unknown atom, correct content type, and no media URL for a fixture atom.
 - [ ] Run focused API tests and confirm failure.
