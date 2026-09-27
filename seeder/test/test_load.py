@@ -166,6 +166,45 @@ class LoadTests(unittest.TestCase):
         self.assertIsNone(self.scalar('SELECT "audioBasename" FROM "Atom" WHERE id=%s',
                                       ('character:one',)))
 
+    def test_identical_graph_preserves_mnemonic_review_until_imported_text_changes(self):
+        seed = manifest()
+        with_old = replace(seed, atoms=(seed.atoms[0], replace(seed.atoms[1], mnemonic='old cue')))
+        load_manifest(self.connection, with_old)
+        self.connection.execute('UPDATE "Atom" SET "mnemonicReviewed"=true WHERE id=%s',
+                                ('character:one',))
+        load_manifest(self.connection, seed)
+        self.assertEqual(self.connection.execute('SELECT mnemonic, "mnemonicReviewed" FROM "Atom" WHERE id=%s',
+                                                 ('character:one',)).fetchone(), ('old cue', True))
+        load_manifest(self.connection, with_old)
+        self.assertEqual(self.connection.execute('SELECT mnemonic, "mnemonicReviewed" FROM "Atom" WHERE id=%s',
+                                                 ('character:one',)).fetchone(), ('old cue', True))
+        with_new = replace(seed, atoms=(seed.atoms[0], replace(seed.atoms[1], mnemonic='new cue')))
+        load_manifest(self.connection, with_new)
+        self.assertEqual(self.connection.execute('SELECT mnemonic, "mnemonicReviewed" FROM "Atom" WHERE id=%s',
+                                                 ('character:one',)).fetchone(), ('new cue', False))
+
+    def test_changed_graph_clears_stale_mnemonics_and_review_flags(self):
+        seed = manifest()
+        with_old = replace(seed, atoms=(seed.atoms[0], replace(seed.atoms[1], mnemonic='old cue')))
+        load_manifest(self.connection, with_old)
+        self.connection.execute('UPDATE "Atom" SET "mnemonicReviewed"=true WHERE id=%s',
+                                ('character:one',))
+        changed = manifest(changed=True)
+        load_manifest(self.connection, changed)
+        self.assertEqual(self.connection.execute('SELECT mnemonic, "mnemonicReviewed" FROM "Atom" WHERE id=%s',
+                                                 ('character:one',)).fetchone(), (None, False))
+
+    def test_empty_manifest_cannot_erase_unstudied_curriculum(self):
+        seed = manifest()
+        load_manifest(self.connection, seed)
+        empty = SeedGraph((), ())
+        empty_manifest = ContentManifest({}, (), (), (), graph_digest(empty))
+        with self.assertRaisesRegex(SeedContentError, 'empty'):
+            load_manifest(self.connection, empty_manifest)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 2)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 1)
+        self.assertEqual(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'), seed.digest)
+
     def test_first_demo_replacement_discards_only_unstudied_pending_fixture_queue(self):
         self.put_fixture()
         self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))

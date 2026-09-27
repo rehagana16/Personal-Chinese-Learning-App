@@ -28,6 +28,8 @@ class LoadResult:
 
 
 def _validate_manifest(manifest: ContentManifest, audio: AudioManifest | None) -> None:
+    if not manifest.atoms:
+        raise SeedContentError('Refusing empty content manifest')
     graph = SeedGraph(manifest.atoms, manifest.edges, manifest.diagnostics)
     validate_graph(graph)
     if graph_digest(graph) != manifest.digest:
@@ -75,6 +77,10 @@ def _upsert_atoms(cursor, manifest: ContentManifest) -> None:
                 label = EXCLUDED.label, meaning = EXCLUDED.meaning,
                 pinyin = EXCLUDED.pinyin,
                 mnemonic = COALESCE(EXCLUDED.mnemonic, "Atom".mnemonic),
+                "mnemonicReviewed" = CASE
+                    WHEN EXCLUDED.mnemonic IS NOT NULL
+                         AND EXCLUDED.mnemonic IS DISTINCT FROM "Atom".mnemonic
+                    THEN false ELSE "Atom"."mnemonicReviewed" END,
                 "strokePaths" = EXCLUDED."strokePaths",
                 "strokeMedians" = EXCLUDED."strokeMedians"
         ''', (json.dumps(rows, ensure_ascii=False, allow_nan=False),))
@@ -132,6 +138,8 @@ def load_manifest(connection, manifest: ContentManifest,
                 # Pending queues are valid only for the old graph and have no progress.
                 cursor.execute('DELETE FROM "Session"')
                 cursor.execute('DELETE FROM "Composition"')
+                cursor.execute('UPDATE "Atom" SET mnemonic = NULL, "mnemonicReviewed" = false '
+                               'WHERE mnemonic IS NOT NULL OR "mnemonicReviewed"')
             _upsert_atoms(cursor, manifest)
             if changed:
                 cursor.execute('DELETE FROM "Atom" WHERE id <> ALL(%s)',
