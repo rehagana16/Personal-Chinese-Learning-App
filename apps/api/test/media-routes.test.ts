@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,9 +18,19 @@ async function audioDir(): Promise<string> {
   return dir;
 }
 
-// Two structurally valid MPEG-1 Layer III frames, sufficient for media availability tests.
+// Generate a short valid clip at test time; no generated audio is committed.
 function mp3(): Buffer {
-  const frame = Buffer.alloc(417);
+  return execFileSync(process.env.FFMPEG_PATH || 'ffmpeg', [
+    '-nostdin', '-hide_banner', '-loglevel', 'error',
+    '-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.25',
+    '-ar', '22050', '-ac', '1', '-codec:a', 'libmp3lame', '-b:a', '160k',
+    '-f', 'mp3', 'pipe:1',
+  ], { maxBuffer: 1024 * 1024 });
+}
+
+// Complete frames with illegal compressed side information; FFmpeg cannot decode them.
+function invalidPayloadMp3(): Buffer {
+  const frame = Buffer.alloc(417, 0xff);
   frame.set([0xff, 0xfb, 0x90, 0x64]);
   return Buffer.concat([frame, frame]);
 }
@@ -31,11 +42,20 @@ afterEach(async () => {
 describe('GET /media/:atomId', () => {
   it('accepts MPEG-2 Layer III high-bitrate frames used by the pinned voice', async () => {
     const dir = await audioDir();
-    const frame = Buffer.alloc(522);
-    frame.set([0xff, 0xf3, 0xe0, 0xc4]);
-    await writeFile(join(dir, 'mpeg2.mp3'), Buffer.concat([frame, frame]));
+    await writeFile(join(dir, 'mpeg2.mp3'), mp3());
 
     expect(await hasUsableAudio('mpeg2', dir)).toBe(true);
+  });
+
+  it('rejects complete frame headers with undecodable compressed payloads', async () => {
+    await loadFixture(testDb);
+    const dir = await audioDir();
+    await writeFile(join(dir, `${basename}.mp3`), invalidPayloadMp3());
+    await testDb.atom.update({ where: { id: 'syllable:xiang3' }, data: { audioBasename: basename } });
+    const app = buildApp({ db: testDb, userId: DEFAULT_USER_ID, audioDir: dir });
+
+    expect(await hasUsableAudio(basename, dir)).toBe(false);
+    expect((await app.inject({ method: 'GET', url: '/media/syllable%3Axiang3' })).statusCode).toBe(404);
   });
 
   it('serves a declared existing clip with MP3 content type', async () => {
