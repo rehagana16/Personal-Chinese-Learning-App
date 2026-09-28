@@ -69,6 +69,22 @@ with its two parts listed.
 
 The API tests need `TEST_DATABASE_URL` in the environment; vitest does not read `.env` on
 its own.
+The API media decoder and media tests also need FFmpeg on the host when tests run outside
+Docker.
+Install FFmpeg with your platform's package manager and make `ffmpeg` available on `PATH`, or
+set `FFMPEG_PATH` to its absolute executable path.
+Verify either setup with `ffmpeg -version` or by running the executable referenced by
+`FFMPEG_PATH`.
+
+PowerShell example:
+
+    $env:FFMPEG_PATH = 'C:\\tools\\ffmpeg\\bin\\ffmpeg.exe'
+    & $env:FFMPEG_PATH -version
+
+POSIX shell example:
+
+    export FFMPEG_PATH=/path/to/ffmpeg
+    "$FFMPEG_PATH" -version
 
     set -a && . ./.env && set +a
     pnpm test                         # every workspace
