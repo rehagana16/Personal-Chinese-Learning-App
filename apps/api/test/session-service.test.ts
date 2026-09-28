@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_DAILY_GOAL } from '@app/domain';
 import { completeSession, currentSession, startSession } from '../src/session/session-service.js';
 import { loadFixture } from '../src/fixtures/load-fixture.js';
@@ -7,6 +11,27 @@ import { testDb } from './db-helper.js';
 
 const NOW = new Date('2026-09-19T10:00:00.000Z');
 const TOMORROW = new Date('2026-09-20T10:00:00.000Z');
+const audioDirs: string[] = [];
+
+async function audioFixture(atomIds: readonly string[]): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'hearing-session-test-'));
+  audioDirs.push(dir);
+  const clip = execFileSync(process.env.FFMPEG_PATH || 'ffmpeg', [
+    '-nostdin', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i',
+    'sine=frequency=440:duration=0.25', '-ar', '22050', '-ac', '1',
+    '-codec:a', 'libmp3lame', '-b:a', '160k', '-f', 'mp3', 'pipe:1',
+  ]);
+  for (const atomId of atomIds) {
+    const basename = atomId.replace(/[:]/g, '_');
+    await writeFile(join(dir, `${basename}.mp3`), clip);
+    await testDb.atom.update({ where: { id: atomId }, data: { audioBasename: basename } });
+  }
+  return dir;
+}
+
+afterEach(async () => {
+  await Promise.all(audioDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+});
 
 describe('startSession', () => {
   it('persists an ordered, schedulable queue of unlocked root atoms', async () => {
@@ -25,6 +50,33 @@ describe('startSession', () => {
     expect(session.reps.map((rep) => rep.atom.id)).not.toContain('character:ming');
     expect(session.reps.map((rep) => rep.skill)).not.toContain('hear');
     expect(session.reps.map((rep) => rep.skill)).not.toContain('say');
+  });
+
+  it('enables root hearing only when usable audio exists', async () => {
+    await loadFixture(testDb);
+    const noAudio = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    expect(noAudio.reps.some((rep) => rep.skill === 'hear')).toBe(false);
+    await completeSession(testDb, DEFAULT_USER_ID, noAudio.id, NOW);
+
+    const dir = await audioFixture(['initial:x', 'final:iang', 'tone:2', 'tone:3']);
+    const withAudio = await startSession(testDb, DEFAULT_USER_ID, TOMORROW, dir);
+    expect(withAudio.reps.filter((rep) => rep.skill === 'hear').map((rep) => rep.atom.id).sort())
+      .toEqual(['final:iang', 'initial:x']);
+    expect(withAudio.reps.filter((rep) => rep.skill === 'hear')
+      .every((rep) => rep.drill === 'recognize-choice' && rep.audioUrl !== null)).toBe(true);
+  });
+
+  it('unlocks typed syllable hearing after all three hearing prerequisites are mastered', async () => {
+    await loadFixture(testDb);
+    await testDb.reviewState.createMany({ data: ['initial:x', 'final:iang', 'tone:3'].map((atomId) => ({
+      userId: DEFAULT_USER_ID, atomId, skill: 'hear', verifiedSuccesses: 2, intervalDays: 1,
+    })) });
+    const dir = await audioFixture(['syllable:xiang3']);
+
+    const session = await startSession(testDb, DEFAULT_USER_ID, NOW, dir);
+    expect(session.reps).toContainEqual(expect.objectContaining({
+      skill: 'hear', drill: 'recall-text', atom: expect.objectContaining({ id: 'syllable:xiang3' }),
+    }));
   });
 
   it('builds choices only from the currently unlocked pool, even when it is small', async () => {
@@ -60,7 +112,7 @@ describe('startSession', () => {
   it('counts unanswered offers from closed sessions against the daily quota', async () => {
     await loadFixture(testDb);
     const first = await startSession(testDb, DEFAULT_USER_ID, NOW);
-    expect(first.reps.filter((rep) => rep.isNew)).toHaveLength(8);
+    expect(first.reps.filter((rep) => rep.isNew)).toHaveLength(6);
 
     await completeSession(testDb, DEFAULT_USER_ID, first.id, NOW);
     const sameDay = await startSession(testDb, DEFAULT_USER_ID, NOW);
@@ -102,6 +154,19 @@ describe('startSession', () => {
 });
 
 describe('currentSession', () => {
+  it('marks persisted hearing reps skipped under resume when audio disappears', async () => {
+    await loadFixture(testDb);
+    const dir = await audioFixture(['initial:x']);
+    const started = await startSession(testDb, DEFAULT_USER_ID, NOW, dir);
+    const hearing = started.reps.find((rep) => rep.atom.id === 'initial:x' && rep.skill === 'hear');
+    if (hearing === undefined) throw new Error('missing hearing rep');
+    await rm(join(dir, 'initial_x.mp3'));
+
+    const resumed = await currentSession(testDb, DEFAULT_USER_ID, dir);
+    expect(resumed?.reps.map((rep) => rep.id)).not.toContain(hearing.id);
+    expect((await testDb.rep.findUniqueOrThrow({ where: { id: hearing.id } })).status).toBe('skipped');
+  });
+
   it('returns null when nothing is open', async () => {
     await loadFixture(testDb);
     expect(await currentSession(testDb, DEFAULT_USER_ID)).toBeNull();

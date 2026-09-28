@@ -5,8 +5,8 @@ export const DEFAULT_DAILY_GOAL = 40;
 export const DEFAULT_OVERDUE_CAP = 60;
 export const BACKLOG_THRESHOLD = 60;
 
-/** Skills this plan can grade honestly. Hearing and speaking need seeded audio. */
-export const SCHEDULABLE_SKILLS: readonly Skill[] = ['recognize', 'write', 'assemble'];
+/** Skills the server can grade honestly. Audio eligibility is checked by the API. */
+export const SCHEDULABLE_SKILLS: readonly Skill[] = ['recognize', 'write', 'assemble', 'hear'];
 
 /**
  * An unchecked frontier is how spaced-repetition apps die: new material keeps
@@ -44,6 +44,11 @@ export interface QueueItem {
   atomId: string;
   skill: Skill;
   isNew: boolean;
+}
+
+export function skillsForAtom(track: Track, kind: AtomKind, hasParts: boolean): readonly Skill[] {
+  if (track === 'pinyin') return ['hear'];
+  return hasParts ? ['recognize', 'write', 'assemble'] : ['recognize', 'write'];
 }
 
 function schedulable(skill: Skill): boolean {

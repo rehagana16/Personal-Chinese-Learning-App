@@ -31,7 +31,9 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
     if (!submission.success) return reply.code(400).send({ error: 'invalid_answer' });
 
     try {
-      return reply.send(await submitRep(db, userId, id, repId, submission.data, clock()));
+      return reply.send(await submitRep(
+        db, userId, id, repId, submission.data, clock(), deps.audioDir,
+      ));
     } catch (error) {
       if (error instanceof Error) {
         switch (error.message) {
@@ -43,6 +45,8 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
             return reply.code(409).send({ error: 'session_completed' });
           case 'rep target is locked':
             return reply.code(409).send({ error: 'rep_locked' });
+          case 'rep audio unavailable':
+            return reply.code(409).send({ error: 'rep_skipped' });
         }
       }
       throw error;

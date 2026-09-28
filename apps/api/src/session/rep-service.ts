@@ -9,6 +9,7 @@ import {
 import { applyRating } from '@app/scheduler';
 import type { Db } from '../db.js';
 import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
+import { hasUsableAudio } from '../media/routes.js';
 import { loadSchedulerState, saveSchedulerState } from '../scheduler/review-state-repo.js';
 import { dayKeyFor } from '../stats/stats-service.js';
 import { lockUserForSession } from './session-service.js';
@@ -21,8 +22,9 @@ export async function submitRep(
   repId: string,
   submission: SubmitRep,
   now: Date,
+  audioDir?: string,
 ): Promise<RepResult> {
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     await lockUserForSession(tx, userId);
     const rep = await tx.rep.findFirst({
       where: { id: repId, sessionId, session: { userId } },
@@ -36,6 +38,13 @@ export async function submitRep(
     const atom = atomSchema.parse(rep.atom);
     const skill = skillSchema.parse(rep.skill);
     const drill = drillSchema.parse(rep.drill);
+    if (skill === 'hear' && (
+      !await hasUsableAudio(atom.audioBasename, audioDir)
+      || (atom.kind === 'syllable' && atom.pinyin === null)
+    )) {
+      await tx.rep.update({ where: { id: repId }, data: { status: 'skipped' } });
+      return null;
+    }
     const graph = await loadGraph(tx);
     const masteryBefore = await loadMasteryLookup(tx, userId);
     const wasUnlocked = (atomId: string) => isUnlocked(atomId, graph, masteryBefore);
@@ -50,6 +59,9 @@ export async function submitRep(
       drill,
       atomId: atom.id,
       form: atom.form,
+      answerText: skill === 'hear' && atom.kind === 'syllable'
+        ? atom.pinyin ?? undefined
+        : undefined,
       slots: (graph.edgesByParent.get(atom.id) ?? []).map((edge) => ({
         slotIndex: edge.slotIndex,
         atomId: edge.childId,
@@ -89,4 +101,6 @@ export async function submitRep(
       newlyUnlocked: unlockedRows.map((row) => atomSchema.parse(row)),
     };
   }, { maxWait: 15_000, timeout: 15_000 });
+  if (result === null) throw new Error('rep audio unavailable');
+  return result;
 }

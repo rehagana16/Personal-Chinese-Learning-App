@@ -6,6 +6,7 @@ import {
 import type { Tx } from '../db.js';
 import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
 import { promptEligibility } from '../graph/prompt-eligibility.js';
+import { hasUsableAudio } from '../media/routes.js';
 import { loadDueItems } from '../scheduler/review-state-repo.js';
 
 /**
@@ -45,6 +46,15 @@ export async function remainingDailyBudget(
   now: Date,
   overdueCount: number,
 ): Promise<number> {
+  const usedPairs = await offeredNewPairsToday(db, userId, now);
+  return Math.max(0, newAtomBudget(overdueCount) - usedPairs.size);
+}
+
+export async function offeredNewPairsToday(
+  db: Tx,
+  userId: string,
+  now: Date,
+): Promise<Set<string>> {
   const today = dayKeyFor(now);
   const offered = await db.rep.findMany({
     where: { isNew: true, session: { userId } },
@@ -54,16 +64,14 @@ export async function remainingDailyBudget(
       session: { select: { startedAt: true } },
     },
   });
-  const usedPairs = new Set(
+  return new Set(
     offered
       .filter((rep) => dayKeyFor(rep.session.startedAt) === today)
       .map((rep) => `${rep.atomId}\u0000${rep.skill}`),
-  ).size;
-
-  return Math.max(0, newAtomBudget(overdueCount) - usedPairs);
+  );
 }
 
-export async function loadStats(db: Tx, userId: string, now: Date): Promise<Stats> {
+export async function loadStats(db: Tx, userId: string, now: Date, audioDir?: string): Promise<Stats> {
   const today = dayKeyFor(now);
   const [grouped, due, atoms, graph, isMastered, latestSession] = await Promise.all([
     db.rep.groupBy({
@@ -72,12 +80,20 @@ export async function loadStats(db: Tx, userId: string, now: Date): Promise<Stat
       _count: { _all: true },
     }),
     loadDueItems(db, userId, now),
-    db.atom.findMany({ select: { id: true, kind: true } }),
+    db.atom.findMany({ select: { id: true, kind: true, track: true, audioBasename: true } }),
     loadGraph(db),
     loadMasteryLookup(db, userId),
     db.session.findFirst({ where: { userId }, orderBy: { startedAt: 'desc' } }),
   ]);
-  const canPrompt = promptEligibility(atoms, graph, isMastered);
+  const canPromptWithoutAudio = promptEligibility(atoms, graph, isMastered);
+  const atomById = new Map(atoms.map((atom) => [atom.id, atom]));
+  const hearingCandidateIds = new Set(due
+    .filter((item) => item.skill === 'hear' && canPromptWithoutAudio(item.atomId, item.skill))
+    .map((item) => item.atomId));
+  const audioAtomIds = new Set((await Promise.all([...hearingCandidateIds].map(async (atomId) =>
+    await hasUsableAudio(atomById.get(atomId)?.audioBasename ?? null, audioDir) ? atomId : null,
+  ))).filter((id): id is string => id !== null));
+  const canPrompt = promptEligibility(atoms, graph, isMastered, audioAtomIds);
   const overdueCount = due.filter((item) => canPrompt(item.atomId, item.skill)).length;
 
   const goalReps = latestSession?.goalReps ?? DEFAULT_DAILY_GOAL;

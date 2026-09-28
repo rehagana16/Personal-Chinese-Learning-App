@@ -87,7 +87,7 @@ describe('loadDueItems', () => {
         },
         {
           userId: DEFAULT_USER_ID,
-          atomId: 'stroke:pie',
+          atomId: 'initial:x',
           skill: 'hear',
           dueAt: new Date(NOW.getTime() - 60_000),
         },
@@ -102,6 +102,7 @@ describe('loadDueItems', () => {
 
     expect(await loadDueItems(testDb, DEFAULT_USER_ID, NOW)).toEqual([
       { atomId: 'stroke:heng', skill: 'write', dueAt: new Date(NOW.getTime() - 60_000) },
+      { atomId: 'initial:x', skill: 'hear', dueAt: new Date(NOW.getTime() - 60_000) },
     ]);
   });
 

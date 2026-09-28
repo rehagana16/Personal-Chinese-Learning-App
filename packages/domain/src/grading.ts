@@ -4,6 +4,7 @@ export interface ExpectedAnswer {
   drill: Drill;
   atomId: string;
   form: string;
+  answerText?: string;
   slots?: readonly { slotIndex: number; atomId: string }[];
 }
 
@@ -37,9 +38,10 @@ export function gradeAnswer(expected: ExpectedAnswer, answer: Answer): GradeOutc
       );
 
     case 'recall-text':
+      const expectedText = expected.answerText ?? expected.form;
       return verified(
-        answer.kind === 'text' && normalizeText(answer.text) === normalizeText(expected.form),
-        expected.form,
+        answer.kind === 'text' && normalizeText(answer.text) === normalizeText(expectedText),
+        expectedText,
       );
 
     case 'assemble': {

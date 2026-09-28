@@ -22,7 +22,7 @@ import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
 import { promptEligibility } from '../graph/prompt-eligibility.js';
 import { hasUsableAudio } from '../media/routes.js';
 import { loadDueItems } from '../scheduler/review-state-repo.js';
-import { remainingDailyBudget } from '../stats/stats-service.js';
+import { offeredNewPairsToday, remainingDailyBudget } from '../stats/stats-service.js';
 import { buildPrompt } from './prompt-builder.js';
 
 const SESSION_INCLUDE = {
@@ -42,6 +42,15 @@ export async function lockUserForSession(
 }
 
 export async function currentSession(
+  db: Db, userId: string, audioDir?: string,
+): Promise<SessionView | null> {
+  return db.$transaction(async (tx) => {
+    await lockUserForSession(tx, userId);
+    return currentSessionLocked(tx, userId, audioDir);
+  }, { maxWait: 15_000, timeout: 15_000 });
+}
+
+async function currentSessionLocked(
   db: Tx, userId: string, audioDir?: string,
 ): Promise<SessionView | null> {
   const row = await db.session.findFirst({
@@ -49,6 +58,21 @@ export async function currentSession(
     orderBy: { startedAt: 'desc' },
     include: SESSION_INCLUDE,
   });
+
+  if (row !== null) {
+    const skippedIds = (await Promise.all(row.reps.map(async (rep) =>
+      rep.skill === 'hear' && !await hasUsableAudio(rep.atom.audioBasename, audioDir)
+        ? rep.id
+        : null,
+    ))).filter((id): id is string => id !== null);
+    if (skippedIds.length > 0) {
+      await db.rep.updateMany({
+        where: { id: { in: skippedIds }, status: 'pending' },
+        data: { status: 'skipped' },
+      });
+      row.reps = row.reps.filter((rep) => !skippedIds.includes(rep.id));
+    }
+  }
 
   return row === null ? null : toView(db, userId, row, audioDir);
 }
@@ -58,7 +82,7 @@ export async function startSession(
 ): Promise<SessionView> {
   return db.$transaction(async (tx) => {
     await lockUserForSession(tx, userId);
-    const existing = await currentSession(tx, userId, audioDir);
+    const existing = await currentSessionLocked(tx, userId, audioDir);
     if (existing !== null) return existing;
 
     const [due, frontier, atoms, graph, isMastered] = await Promise.all([
@@ -69,9 +93,19 @@ export async function startSession(
       loadMasteryLookup(tx, userId),
     ]);
     const atomById = new Map(atoms.map((atom) => [atom.id, atom]));
-    const canPrompt = promptEligibility(atoms, graph, isMastered);
+    const canPromptWithoutAudio = promptEligibility(atoms, graph, isMastered);
+    const hearingCandidateIds = new Set([
+      ...due.filter((item) => item.skill === 'hear' && canPromptWithoutAudio(item.atomId, item.skill)),
+      ...frontier.filter((item) => item.skill === 'hear' && canPromptWithoutAudio(item.atomId, item.skill)),
+    ].map((item) => item.atomId));
+    const audioAtomIds = new Set((await Promise.all([...hearingCandidateIds].map(async (atomId) =>
+      await hasUsableAudio(atomById.get(atomId)?.audioBasename ?? null, audioDir) ? atomId : null,
+    ))).filter((id): id is string => id !== null));
+    const canPrompt = promptEligibility(atoms, graph, isMastered, audioAtomIds);
     const eligibleDue = due.filter((item) => canPrompt(item.atomId, item.skill));
-    const eligibleFrontier = frontier.filter((item) => canPrompt(item.atomId, item.skill));
+    const offeredPairs = await offeredNewPairsToday(tx, userId, now);
+    const eligibleFrontier = frontier.filter((item) => canPrompt(item.atomId, item.skill)
+      && !offeredPairs.has(`${item.atomId}\u0000${item.skill}`));
 
     const selected = buildQueue({
       now,

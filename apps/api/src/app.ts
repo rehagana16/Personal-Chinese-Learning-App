@@ -24,7 +24,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   const audioDir = deps.audioDir ?? process.env.AUDIO_DIR;
   registerMediaRoutes(app, deps.db, audioDir);
   registerSessionRoutes(app, { ...deps, audioDir });
-  registerStatsRoutes(app, deps);
+  registerStatsRoutes(app, { ...deps, audioDir });
 
   return app;
 }
