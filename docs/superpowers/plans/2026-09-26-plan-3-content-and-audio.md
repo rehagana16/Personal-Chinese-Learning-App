@@ -154,7 +154,7 @@ Local development and API tests must document and supply an FFmpeg executable, e
 
 ### Task 10: Schedule and grade hearing reps
 
-**Files:** Modify `packages/domain/src/queue.ts`, `packages/domain/src/drill.ts`, `packages/domain/src/grading.ts`, `apps/api/src/graph/frontier-repo.ts`, `apps/api/src/graph/prompt-eligibility.ts`, `apps/api/src/session/prompt-builder.ts`, and relevant contracts/tests.
+**Files:** Modify `packages/domain/src/queue.ts`, `packages/domain/src/drill.ts`, `packages/domain/src/grading.ts`, `apps/api/src/graph/frontier-repo.ts`, `apps/api/src/graph/prompt-eligibility.ts`, `apps/api/src/session/prompt-builder.ts`, `apps/api/src/session/session-service.ts`, `apps/api/src/session/rep-service.ts`, session routes, `apps/api/src/stats/stats-service.ts`, and relevant contracts/tests.
 
 **Interfaces:** Hanzi keeps the Plan 2 skills. Pinyin roots schedule only `hear`, and syllables schedule `hear` once all three parts are mastered at `hear` and media exists. Root listening uses a server-graded choice; syllable listening uses typed numbered pinyin from `Atom.pinyin`, never diacritic `Atom.form`. `say` stays unscheduled. A rep without audio is omitted from new and due queues; if a clip disappears after queue persistence, the rep becomes `skipped` inside the user-locked transaction and cannot receive a grade or mastery credit.
 
