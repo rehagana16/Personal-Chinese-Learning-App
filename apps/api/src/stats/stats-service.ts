@@ -80,7 +80,7 @@ export async function loadStats(db: Tx, userId: string, now: Date, audioDir?: st
       _count: { _all: true },
     }),
     loadDueItems(db, userId, now),
-    db.atom.findMany({ select: { id: true, kind: true, track: true, audioBasename: true } }),
+    db.atom.findMany({ select: { id: true, kind: true, track: true, pinyin: true, audioBasename: true } }),
     loadGraph(db),
     loadMasteryLookup(db, userId),
     db.session.findFirst({ where: { userId }, orderBy: { startedAt: 'desc' } }),

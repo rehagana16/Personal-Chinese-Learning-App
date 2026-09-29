@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import { BACKLOG_THRESHOLD } from '@app/domain';
 import {
   dayKeyFor,
@@ -10,6 +14,27 @@ import { DEFAULT_USER_ID } from '../src/fixtures/fixture-graph.js';
 import { testDb } from './db-helper.js';
 
 const NOW = new Date('2026-09-19T10:00:00.000Z');
+const audioDirs: string[] = [];
+
+async function audioFixture(atomIds: readonly string[]): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'hearing-stats-test-'));
+  audioDirs.push(dir);
+  const clip = execFileSync(process.env.FFMPEG_PATH || 'ffmpeg', [
+    '-nostdin', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i',
+    'sine=frequency=440:duration=0.25', '-ar', '22050', '-ac', '1',
+    '-codec:a', 'libmp3lame', '-b:a', '160k', '-f', 'mp3', 'pipe:1',
+  ]);
+  for (const atomId of atomIds) {
+    const basename = atomId.replace(/[:]/g, '_');
+    await writeFile(join(dir, `${basename}.mp3`), clip);
+    await testDb.atom.update({ where: { id: atomId }, data: { audioBasename: basename } });
+  }
+  return dir;
+}
+
+afterEach(async () => {
+  await Promise.all(audioDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+});
 
 async function createSession(
   userId = DEFAULT_USER_ID,
@@ -236,6 +261,47 @@ describe('loadStats', () => {
 
     expect(stats.overdueCount).toBe(1);
     expect(stats.newBudget).toBe(8);
+  });
+
+  it('counts due syllable hearing only with numbered pinyin and usable audio', async () => {
+    await loadFixture(testDb);
+    await testDb.reviewState.createMany({ data: ['initial:x', 'final:iang', 'tone:3'].map((atomId) => ({
+      userId: DEFAULT_USER_ID, atomId, skill: 'hear', verifiedSuccesses: 2, intervalDays: 1,
+    })) });
+    await testDb.atom.createMany({ data: [
+      { id: 'syllable:invalid', kind: 'syllable', track: 'pinyin', form: 'invalid', label: 'invalid' },
+      { id: 'syllable:missing', kind: 'syllable', track: 'pinyin', form: 'missing', label: 'missing', pinyin: 'missing1' },
+    ] });
+    await testDb.reviewState.createMany({ data: ['syllable:xiang3', 'syllable:invalid', 'syllable:missing'].map((atomId) => ({
+      userId: DEFAULT_USER_ID, atomId, skill: 'hear', dueAt: NOW,
+    })) });
+    const dir = await audioFixture(['syllable:xiang3', 'syllable:invalid']);
+
+    expect((await loadStats(testDb, DEFAULT_USER_ID, NOW, dir)).overdueCount).toBe(1);
+    await rm(join(dir, 'syllable_xiang3.mp3'));
+    expect((await loadStats(testDb, DEFAULT_USER_ID, NOW, dir)).overdueCount).toBe(0);
+  });
+
+  it('stops new introductions when a due syllable reaches the backlog threshold', async () => {
+    await loadFixture(testDb);
+    await testDb.reviewState.createMany({ data: ['initial:x', 'final:iang', 'tone:3'].map((atomId) => ({
+      userId: DEFAULT_USER_ID, atomId, skill: 'hear', verifiedSuccesses: 2, intervalDays: 1,
+    })) });
+    const strokes = Array.from({ length: BACKLOG_THRESHOLD - 1 }, (_, index) => ({
+      id: `stroke:backlog-${index}`, kind: 'stroke', track: 'hanzi',
+      form: `backlog-${index}`, label: `backlog-${index}`,
+    }));
+    await testDb.atom.createMany({ data: strokes });
+    await testDb.reviewState.createMany({ data: [
+      ...strokes.map((atom) => ({ userId: DEFAULT_USER_ID, atomId: atom.id, skill: 'write', dueAt: NOW })),
+      { userId: DEFAULT_USER_ID, atomId: 'syllable:xiang3', skill: 'hear', dueAt: NOW },
+    ] });
+    const dir = await audioFixture(['syllable:xiang3']);
+
+    expect(await loadStats(testDb, DEFAULT_USER_ID, NOW, dir)).toMatchObject({
+      overdueCount: BACKLOG_THRESHOLD,
+      newBudget: 0,
+    });
   });
 
   it('reports the daily budget remaining after new pairs were offered', async () => {
