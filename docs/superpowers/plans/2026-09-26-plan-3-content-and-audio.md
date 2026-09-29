@@ -158,6 +158,9 @@ Local development and API tests must document and supply an FFmpeg executable, e
 
 **Interfaces:** Hanzi keeps the Plan 2 skills. Pinyin roots schedule only `hear`, and syllables schedule `hear` once all three parts are mastered at `hear` and media exists. Root listening uses a server-graded choice; syllable listening uses typed numbered pinyin from `Atom.pinyin`, never diacritic `Atom.form`. `say` stays unscheduled. A rep without audio is omitted from new and due queues; if a clip disappears after queue persistence, the rep becomes `skipped` on resume or submission inside the user-locked transaction and cannot receive a grade or mastery credit.
 
+Validate hearing candidates in queue order only until the overdue cap or remaining new-pair budget is filled, continuing past unavailable clips.
+Do not decode the full unlocked corpus inside the session transaction; a cold 1,235-clip runtime probe took 17.9 seconds against its 15-second timeout.
+
 - [ ] Test kind/track skill mapping, no fixture audio yielding no hear reps, complete audio enabling root hear, mastered roots unlocking `syllable:xiang3`, missing audio before and after session creation skipping without mastery credit, numbered pinyin truth, and malicious verdict fields being ignored/rejected.
 - [ ] Run focused domain and API tests and confirm failure.
 - [ ] Implement server-derived prompts and grading with `verified` provenance for typed and choice hearing answers.
@@ -186,6 +189,7 @@ Local development and API tests must document and supply an FFmpeg executable, e
 - [ ] Run the journey test and confirm failure before wiring the container.
 - [ ] Build the seeder image, run the one-shot seed against a disposable Compose database first, then the existing local database only after the fixture-progress preflight passes.
 - [ ] Verify the full Python suite, `pnpm test`, `pnpm typecheck`, Compose config, API `/health`, media playback, idempotent second seed, and row-count/content-digest readback.
+- [ ] Verify a cold session against the full corpus after all pinyin roots are mastered on a disposable test profile; session creation must finish within the transaction budget without scanning every unlocked clip.
 - [ ] Update documentation with exact source/version/license facts and remaining Plan 4 frontend scope; commit Task 12 files with `feat(seed): run complete content pipeline in Compose`.
 
 ## Acceptance Criteria
