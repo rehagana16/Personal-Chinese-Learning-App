@@ -5,6 +5,7 @@ import hashlib
 import json
 
 from seeder.hanzi import build_hanzi
+from seeder.mnemonics import apply_mnemonics
 from seeder.models import ContentManifest, SeedGraph, SourceData
 from seeder.pinyin import build_pinyin
 from seeder.strokes import attach_strokes
@@ -12,13 +13,14 @@ from seeder.validate import validate_graph
 
 
 def graph_digest(graph: SeedGraph) -> str:
-    """Hash learning content, excluding diagnostics and optional mnemonic text."""
+    """Hash learning content, excluding diagnostics and mnemonic metadata."""
 
     validate_graph(graph)
     atoms = []
     for atom in sorted(graph.atoms, key=lambda item: item.id):
         fields = asdict(atom)
         fields.pop('mnemonic')
+        fields.pop('mnemonic_reviewed')
         atoms.append(fields)
     edges = [asdict(edge) for edge in sorted(graph.edges, key=lambda item: (item.parent_id, item.slot_index))]
     canonical = json.dumps({'atoms': atoms, 'edges': edges}, ensure_ascii=False,
@@ -26,13 +28,14 @@ def graph_digest(graph: SeedGraph) -> str:
     return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
 
 
-def build_manifest(source: SourceData) -> ContentManifest:
+def build_manifest(source: SourceData, mnemonics: dict[str, str] | None = None) -> ContentManifest:
     """Build all tracks and reject bad content before any external write."""
 
     hanzi = attach_strokes(build_hanzi(source), source.graphics)
     pinyin = build_pinyin(source)
+    atoms = tuple(sorted((*hanzi.atoms, *pinyin.atoms), key=lambda item: item.id))
     graph = SeedGraph(
-        tuple(sorted((*hanzi.atoms, *pinyin.atoms), key=lambda item: item.id)),
+        apply_mnemonics(atoms, mnemonics or {}),
         tuple(sorted((*hanzi.edges, *pinyin.edges), key=lambda item: (item.parent_id, item.slot_index))),
         tuple(sorted((*hanzi.diagnostics, *pinyin.diagnostics))),
     )

@@ -48,6 +48,7 @@ class SeedAtom:
     mnemonic: str | None = None
     stroke_paths: tuple[str, ...] | None = None
     stroke_medians: tuple[tuple[tuple[int | float, int | float], ...], ...] | None = None
+    mnemonic_reviewed: bool = False
 
 
 @dataclass(frozen=True)
