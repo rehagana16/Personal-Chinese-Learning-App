@@ -15,6 +15,8 @@ import {
   groupOf,
   interleave,
   isUnlocked,
+  type DueItem,
+  type FrontierItem,
 } from '@app/domain';
 import type { Db, Tx } from '../db.js';
 import { loadFrontier } from '../graph/frontier-repo.js';
@@ -94,24 +96,35 @@ export async function startSession(
     ]);
     const atomById = new Map(atoms.map((atom) => [atom.id, atom]));
     const canPromptWithoutAudio = promptEligibility(atoms, graph, isMastered);
-    const hearingCandidateIds = new Set([
-      ...due.filter((item) => item.skill === 'hear' && canPromptWithoutAudio(item.atomId, item.skill)),
-      ...frontier.filter((item) => item.skill === 'hear' && canPromptWithoutAudio(item.atomId, item.skill)),
-    ].map((item) => item.atomId));
-    const audioAtomIds = new Set((await Promise.all([...hearingCandidateIds].map(async (atomId) =>
-      await hasUsableAudio(atomById.get(atomId)?.audioBasename ?? null, audioDir) ? atomId : null,
-    ))).filter((id): id is string => id !== null));
-    const canPrompt = promptEligibility(atoms, graph, isMastered, audioAtomIds);
-    const eligibleDue = due.filter((item) => canPrompt(item.atomId, item.skill));
+    async function playableInOrder<T extends { atomId: string; skill: string }>(
+      candidates: readonly T[], limit: number,
+    ): Promise<T[]> {
+      const playable: T[] = [];
+      for (const item of candidates) {
+        if (playable.length >= limit) break;
+        if (item.skill !== 'hear'
+          || await hasUsableAudio(atomById.get(item.atomId)?.audioBasename ?? null, audioDir)) {
+          playable.push(item);
+        }
+      }
+      return playable;
+    }
+    const eligibleDue = await playableInOrder<DueItem>(due
+      .filter((item) => canPromptWithoutAudio(item.atomId, item.skill))
+      .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime()
+        || a.atomId.localeCompare(b.atomId)), DEFAULT_OVERDUE_CAP);
     const offeredPairs = await offeredNewPairsToday(tx, userId, now);
-    const eligibleFrontier = frontier.filter((item) => canPrompt(item.atomId, item.skill)
-      && !offeredPairs.has(`${item.atomId}\u0000${item.skill}`));
+    const newBudget = await remainingDailyBudget(tx, userId, now, eligibleDue.length);
+    const eligibleFrontier = await playableInOrder<FrontierItem>(frontier
+      .filter((item) => canPromptWithoutAudio(item.atomId, item.skill)
+        && !offeredPairs.has(`${item.atomId}\u0000${item.skill}`))
+      .sort((a, b) => a.depth - b.depth || a.atomId.localeCompare(b.atomId)), newBudget);
 
     const selected = buildQueue({
       now,
       due: eligibleDue,
       frontier: eligibleFrontier,
-      newBudget: await remainingDailyBudget(tx, userId, now, eligibleDue.length),
+      newBudget,
       overdueCap: DEFAULT_OVERDUE_CAP,
     });
     const ordered = interleave(selected.map((item, index) => {
