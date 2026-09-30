@@ -181,12 +181,13 @@ Do not decode the full unlocked corpus inside the session transaction; a cold 1,
 
 ### Task 12: One-shot container and end-to-end acceptance
 
-**Files:** Create `docker/seeder.Dockerfile`; modify `docker/compose.yml`, `README.md`, `docs/HANDOVER.md`, and integration tests.
+**Files:** Create `docker/seeder.Dockerfile`; modify `docker/compose.yml`, `seeder/__main__.py`, `apps/api/src/server.ts`, `README.md`, `docs/HANDOVER.md`, and integration tests.
 
 **Interfaces:** `docker compose -f docker/compose.yml --profile seed run --rm seeder` builds, validates, renders, then loads graph plus `AudioManifest`, and exits. The API and DB remain on their existing ports. The `voice-cache` volume persists the pinned model and the API mounts the generated audio volume read-only. The seeder is restart-safe and reports counts, diagnostics, content digest, and missing audio.
 
 - [ ] Add an integration journey on a fresh test profile: only root listening atoms are offered; a valid server-graded hear answer advances mastery; the syllable remains locked until all three child mastery bars hold; after mastery, the syllable appears with playable audio. Assert repeated component edges remain distinct in an assembly prompt.
 - [ ] Run the journey test and confirm failure before wiring the container.
+- [ ] Bootstrap the default learner on API startup without loading demo content, so sessions work after a fresh database seed as well as a fixture upgrade.
 - [ ] Build the seeder image, run the one-shot seed against a disposable Compose database first, then the existing local database only after the fixture-progress preflight passes.
 - [ ] Verify the full Python suite, `pnpm test`, `pnpm typecheck`, Compose config, API `/health`, media playback, idempotent second seed, and row-count/content-digest readback.
 - [ ] Verify a cold session against the full corpus after all pinyin roots are mastered on a disposable test profile; session creation must finish within the transaction budget without scanning every unlocked clip.
