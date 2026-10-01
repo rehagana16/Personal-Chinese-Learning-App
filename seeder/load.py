@@ -6,8 +6,9 @@ import math
 from uuid import uuid4
 
 from seeder.build import graph_digest
-from seeder.models import AudioManifest, ContentManifest, SeedContentError, SeedGraph
+from seeder.models import AudioManifest, ContentManifest, SeedContentError, SeedGraph, WritingReference
 from seeder.validate import validate_graph
+from seeder.writing_references import validate_writing_references
 
 
 _FIXTURE_IDS = frozenset({
@@ -108,13 +109,16 @@ def _upsert_edges(cursor, manifest: ContentManifest) -> None:
 
 
 def load_manifest(connection, manifest: ContentManifest,
-                  audio: AudioManifest | None = None) -> LoadResult:
+                  audio: AudioManifest | None = None, *,
+                  writing_references: tuple[WritingReference, ...] = ()) -> LoadResult:
     """Serialize with study transactions and never replace studied graph content."""
 
     _validate_manifest(manifest, audio)
+    if writing_references:
+        validate_writing_references(manifest, writing_references)
     with connection.transaction():
         with connection.cursor() as cursor:
-            cursor.execute('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id = 1 FOR UPDATE')
+            cursor.execute('SELECT "activeGraphDigest", "sourceHashes" FROM "ContentVersion" WHERE id = 1 FOR UPDATE')
             row = cursor.fetchone()
             if row is None:
                 raise SeedContentError('ContentVersion singleton is missing; apply migrations first')
@@ -125,6 +129,18 @@ def load_manifest(connection, manifest: ContentManifest,
             cursor.execute('SELECT id FROM "User" ORDER BY id FOR UPDATE')
             cursor.fetchall()
             changed = active_digest != manifest.digest
+            if not changed:
+                if row[1] != manifest.source_hashes:
+                    raise SeedContentError('Same graph digest has different source hashes')
+                cursor.execute('SELECT "atomId", "ownerAtomId", "strokeIndices", "decompositionPath", '
+                               '"contentDigest", "sourceHashes", "derivationVersion", '
+                               '"referenceFingerprint" FROM "WritingReference"')
+                incoming = {ref.atom_id: ref for ref in writing_references}
+                for stored in cursor.fetchall():
+                    old = WritingReference(stored[0], stored[1], tuple(stored[2]), tuple(stored[3]),
+                                           stored[4], stored[5], stored[6], stored[7])
+                    if incoming.get(old.atom_id) != old:
+                        raise SeedContentError('Cannot change or remove an immutable writing reference')
             if changed:
                 cursor.execute('SELECT EXISTS (SELECT 1 FROM "ReviewState" LIMIT 1) OR '
                                'EXISTS (SELECT 1 FROM "Rep" WHERE status = %s LIMIT 1)',
@@ -137,6 +153,7 @@ def load_manifest(connection, manifest: ContentManifest,
                     raise SeedContentError('Unversioned content is not the known demo fixture; explicit migration required')
                 # Pending queues are valid only for the old graph and have no progress.
                 cursor.execute('DELETE FROM "Session"')
+                cursor.execute('DELETE FROM "WritingReference"')
                 cursor.execute('DELETE FROM "Composition"')
                 cursor.execute('UPDATE "Atom" SET mnemonic = NULL, "mnemonicReviewed" = false '
                                'WHERE mnemonic IS NOT NULL OR "mnemonicReviewed"')
@@ -147,6 +164,18 @@ def load_manifest(connection, manifest: ContentManifest,
                 cursor.execute('UPDATE "Atom" SET "audioBasename" = NULL '
                                'WHERE "audioBasename" IS NOT NULL')
             _upsert_edges(cursor, manifest)
+            if writing_references:
+                validate_writing_references(manifest, writing_references)
+                cursor.executemany('INSERT INTO "WritingReference" ("atomId", "ownerAtomId", '
+                                   '"strokeIndices", "decompositionPath", "contentDigest", "sourceHashes", '
+                                   '"derivationVersion", "referenceFingerprint") '
+                                   'VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s,%s) '
+                                   'ON CONFLICT ("atomId") DO NOTHING',
+                                   [(ref.atom_id, ref.owner_atom_id, list(ref.stroke_indices),
+                                     list(ref.decomposition_path), ref.content_digest,
+                                     json.dumps(ref.source_hashes, sort_keys=True),
+                                     ref.derivation_version, ref.reference_fingerprint)
+                                    for ref in writing_references])
             if audio is not None:
                 cursor.executemany('UPDATE "Atom" SET "audioBasename" = %s WHERE id = %s',
                                    [(basename, atom_id) for atom_id, basename in sorted(audio.basenames.items())])

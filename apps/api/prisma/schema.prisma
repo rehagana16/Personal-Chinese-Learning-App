@@ -30,13 +30,31 @@ model Atom {
   strokeMedians    Json?
   audioBasename    String?
 
-  parentEdges  Composition[] @relation("parent")
-  childEdges   Composition[] @relation("child")
-  reviewStates ReviewState[]
-  reps         Rep[]
+  parentEdges            Composition[]      @relation("parent")
+  childEdges             Composition[]      @relation("child")
+  reviewStates           ReviewState[]
+  reps                   Rep[]
+  writingReference       WritingReference?  @relation("writingTarget")
+  ownedWritingReferences WritingReference[] @relation("writingOwner")
 
   @@index([kind])
   @@index([track])
+}
+
+model WritingReference {
+  atomId               String @id
+  ownerAtomId          String
+  strokeIndices        Int[]
+  decompositionPath    Int[]
+  contentDigest        String
+  sourceHashes         Json
+  derivationVersion    Int
+  referenceFingerprint String
+
+  atom  Atom @relation("writingTarget", fields: [atomId], references: [id], onDelete: Restrict)
+  owner Atom @relation("writingOwner", fields: [ownerAtomId], references: [id], onDelete: Restrict)
+
+  @@index([ownerAtomId])
 }
 
 /// The pre-existing singleton row is locked while a content seed is applied.

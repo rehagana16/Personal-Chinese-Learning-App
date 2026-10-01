@@ -13,6 +13,7 @@ from seeder.load import load_manifest
 from seeder.mnemonics import generate_mnemonic_draft, load_mnemonics
 from seeder.sources import load_sources
 from seeder.voice import ensure_voice
+from seeder.writing_references import build_writing_references
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -44,6 +45,7 @@ def main(argv: list[str] | None = None) -> None:
     base_manifest = build_manifest(source)
     mnemonics = load_mnemonics(args.mnemonics, base_manifest.atoms)
     manifest = build_manifest(source, mnemonics) if mnemonics else base_manifest
+    writing_references = build_writing_references(manifest, source)
     voice_path = ensure_voice(args.voice_dir)
     audio = render_audio(manifest, voice_path, args.audio_dir)
     missing = sorted({basename for basename in audio.basenames.values()
@@ -51,7 +53,7 @@ def main(argv: list[str] | None = None) -> None:
     if missing:
         raise RuntimeError(f'Missing rendered audio: {missing[:5]} ({len(missing)} total)')
     with psycopg.connect(database_url) as connection:
-        result = load_manifest(connection, manifest, audio)
+        result = load_manifest(connection, manifest, audio, writing_references=writing_references)
     print(json.dumps({
         'atoms': result.atom_count, 'edges': result.edge_count,
         'audioMappings': result.audio_count,
