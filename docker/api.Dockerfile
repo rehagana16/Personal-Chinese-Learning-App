@@ -3,7 +3,7 @@ FROM node:22-alpine
 # Prisma's schema engine needs OpenSSL, and it probes for it by running the
 # openssl CLI. node:22-alpine ships neither the CLI nor the 1.1 compat libs, so
 # without this Prisma guesses openssl-1.1.x and the engine fails to load.
-RUN apk add --no-cache openssl
+RUN apk add --no-cache openssl ffmpeg
 
 RUN corepack enable
 

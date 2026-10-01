@@ -1,5 +1,5 @@
 import { atomKindSchema, trackSchema } from '@app/contracts';
-import { SCHEDULABLE_SKILLS, isUnlocked, type FrontierItem, type Graph } from '@app/domain';
+import { isUnlocked, skillsForAtom, type FrontierItem, type Graph } from '@app/domain';
 import type { Tx } from '../db.js';
 import { loadGraph, loadMasteryLookup } from './graph-repo.js';
 
@@ -46,7 +46,9 @@ export async function loadFrontier(
 
     const hasParts = (graph.edgesByParent.get(atom.id)?.length ?? 0) > 0;
 
-    for (const skill of SCHEDULABLE_SKILLS) {
+    const track = trackSchema.parse(atom.track);
+    const kind = atomKindSchema.parse(atom.kind);
+    for (const skill of skillsForAtom(track, kind, hasParts)) {
       if (startedKeys.has(`${atom.id}:${skill}`)) continue;
       if (skill === 'assemble' && !hasParts) continue;
 
@@ -54,8 +56,8 @@ export async function loadFrontier(
         atomId: atom.id,
         skill,
         depth: depthOf(atom.id, graph, memo),
-        track: trackSchema.parse(atom.track),
-        kind: atomKindSchema.parse(atom.kind),
+        track,
+        kind,
       });
     }
   }

@@ -17,6 +17,13 @@ describe('drillFor', () => {
   it('maps say to the speech drill', () => {
     expect(drillFor('syllable', 'say')).toBe('say-speech');
   });
+
+  it('maps pinyin root hearing to choice and syllable hearing to typed recall', () => {
+    expect(drillFor('initial', 'hear')).toBe('recognize-choice');
+    expect(drillFor('final', 'hear')).toBe('recognize-choice');
+    expect(drillFor('tone', 'hear')).toBe('recognize-choice');
+    expect(drillFor('syllable', 'hear')).toBe('recall-text');
+  });
 });
 
 describe('gradeAnswer: recognize-choice', () => {
@@ -64,6 +71,22 @@ describe('gradeAnswer: recall-text', () => {
 
   it('reports what was expected so the client can show it', () => {
     expect(gradeAnswer(expected, { kind: 'text', text: '月' }).expected).toBe('日');
+  });
+
+  it('grades syllable hearing against numbered pinyin server truth', () => {
+    const expected = {
+      drill: 'recall-text' as const,
+      atomId: 'syllable:xiang3',
+      form: 'xiǎng',
+      answerText: 'xiang3',
+    };
+
+    expect(gradeAnswer(expected, { kind: 'text', text: 'xiang3' })).toMatchObject({
+      correct: true,
+      provenance: 'verified',
+      expected: 'xiang3',
+    });
+    expect(gradeAnswer(expected, { kind: 'text', text: 'xiǎng' }).correct).toBe(false);
   });
 });
 

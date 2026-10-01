@@ -37,7 +37,11 @@ Compose does not automatically load the root `.env` when using `docker/compose.y
     pnpm install
     docker compose -f docker/compose.yml up -d db
     pnpm --filter @app/api migrate:dev
-    pnpm --filter @app/api fixture
+
+Load the full curriculum with the one-shot seeder below before studying.
+For a small demo instead, run `pnpm --filter @app/api fixture` on an otherwise empty development database.
+Do not load the demo fixture after the full seed.
+If demo review state or answered reps exist, the full seeder refuses to replace the graph; use a fresh database for the full curriculum rather than deleting learner progress.
 
 `pnpm install` may stop with `ERR_PNPM_IGNORED_BUILDS` if a dependency's build script has
 not been approved.
@@ -61,14 +65,44 @@ Either way the API answers on http://localhost:3000.
     curl -s "localhost:3000/atoms?status=unlocked"
     curl -s localhost:3000/atoms/character:ming
 
-On a freshly loaded fixture, `status=unlocked` returns only the seven root atoms (three
-strokes, an initial, a final, two tones) and `character:ming` reports `unlocked: false`
-with its two parts listed.
+On the demo fixture, `status=unlocked` returns only the seven root atoms (three strokes, an initial, a final, two tones) and `character:ming` reports `unlocked: false` with its two parts listed.
+Full-curriculum character IDs use Unicode-based names such as `character:u660e`.
+
+For the full curriculum, start the stack, then run the one-shot seeder:
+
+    docker compose -f docker/compose.yml up -d --build
+    docker compose -f docker/compose.yml --profile seed run --rm seeder
+
+The seed command validates pinned sources, builds the graph, downloads and verifies the Chaowen voice on first use, renders missing MP3s, and loads graph and audio mappings in one database transaction.
+Run it again after a restart to verify an unchanged seed; it reports atom, edge, clip and mapping counts, diagnostics, content digest, missing audio, and whether content changed.
+The `voice-cache` and `generated-audio` volumes persist downloads and clips; the API mounts the audio volume read-only.
+The initial voice download and full audio render can take several minutes.
+An optional reviewed mnemonic JSON map can be imported explicitly with `docker compose -f docker/compose.yml --profile seed run --rm -v ./mnemonics.json:/mnemonics.json:ro seeder python -m seeder seed --mnemonics /mnemonics.json`.
+Run that example from the repository root after creating `mnemonics.json` there.
+No mnemonic generation runs during seeding.
+The default learner is created at API startup without loading demo atoms.
+For pinned source hashes, upstream versions, and licenses, see [seeder/SOURCES.md](seeder/SOURCES.md) and [seeder/VOICE.md](seeder/VOICE.md).
 
 ## Test
 
 The API tests need `TEST_DATABASE_URL` in the environment; vitest does not read `.env` on
 its own.
+The API media decoder and media tests also need FFmpeg on the host when tests run outside
+Docker.
+Install FFmpeg with your platform's package manager and make `ffmpeg` available on `PATH`, or
+set `FFMPEG_PATH` to its absolute executable path.
+Verify either setup with `ffmpeg -version` or by running the executable referenced by
+`FFMPEG_PATH`.
+
+PowerShell example:
+
+    $env:FFMPEG_PATH = 'C:\\tools\\ffmpeg\\bin\\ffmpeg.exe'
+    & $env:FFMPEG_PATH -version
+
+POSIX shell example:
+
+    export FFMPEG_PATH=/path/to/ffmpeg
+    "$FFMPEG_PATH" -version
 
     set -a && . ./.env && set +a
     pnpm test                         # every workspace
@@ -93,7 +127,8 @@ database ending in `_test`, so a mistyped `.env` cannot wipe development data.
 | `packages/domain` | pure unlock and mastery logic, no I/O |
 | `packages/scheduler` | FSRS scheduling and persisted review state |
 | `apps/api` | Fastify + Prisma service |
-| `docker` | compose topology and the API image |
+| `docker` | compose topology and API/seeder images |
+| `seeder` | pinned source validation, graph build, audio render, transactional load |
 
 `packages/domain` holds the rule the whole product rests on: an atom is unlocked only when
 every child edge has all its required skills mastered, where mastery means at least two
@@ -133,11 +168,12 @@ The daily goal is 40 answered reps, and the server offers at most 8 new atom-ski
 When 60 eligible schedulable reviews are overdue, new pairs pause until the backlog clears.
 Locked targets and assembly reps with locked children do not count toward that backlog.
 The study day follows `APP_TIMEZONE`.
-Only `recognize`, `write`, and `assemble` enter the queue.
+Hanzi uses `recognize`, `write`, and `assemble` when graph prerequisites permit.
+Pinyin uses server-graded `hear` when graph prerequisites and playable audio permit.
+`say` remains unscheduled because browser speech recognition cannot verify tones.
 
 ## What is not here yet
 
-Plans 3 to 5 will add the real curriculum from open datasets and Piper audio, the web client with its stroke canvas and assembly drill, and the progress map.
-Hearing and speaking drills await seeded audio, so the pinyin track cannot progress past its root atoms until Plan 3.
-Speech grading exists, but its results are `self_reported` and cannot unlock an atom because
-browser speech recognition does not reliably verify tones.
+Plan 4 will add the web client, rep runner, stroke canvas, assembly drill, and browser E2E checks.
+Plan 5 will add the progress map and content health view.
+Speech grading exists, but its results are `self_reported` and cannot unlock an atom because browser speech recognition does not reliably verify tones.

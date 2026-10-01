@@ -1,8 +1,9 @@
-import type { Atom, Composition } from '@app/contracts';
+import { atomSchema, type Composition } from '@app/contracts';
+import type { z } from 'zod';
 
 export const DEFAULT_USER_ID = 'user:default';
 
-export const fixtureAtoms: Atom[] = [
+export const fixtureAtoms = [
   { id: 'stroke:heng', kind: 'stroke', track: 'hanzi', form: '一', label: 'heng', meaning: 'horizontal stroke', pinyin: null, mnemonic: null },
   { id: 'stroke:shu', kind: 'stroke', track: 'hanzi', form: '丨', label: 'shu', meaning: 'vertical stroke', pinyin: null, mnemonic: null },
   { id: 'stroke:pie', kind: 'stroke', track: 'hanzi', form: '丿', label: 'pie', meaning: 'left-falling stroke', pinyin: null, mnemonic: null },
@@ -14,7 +15,7 @@ export const fixtureAtoms: Atom[] = [
   { id: 'tone:3', kind: 'tone', track: 'pinyin', form: 'v', label: 'third tone', meaning: 'dipping tone', pinyin: null, mnemonic: null },
   { id: 'tone:2', kind: 'tone', track: 'pinyin', form: '/', label: 'second tone', meaning: 'rising tone', pinyin: null, mnemonic: null },
   { id: 'syllable:xiang3', kind: 'syllable', track: 'pinyin', form: 'xiǎng', label: 'xiang3', meaning: null, pinyin: 'xiang3', mnemonic: null },
-];
+] satisfies z.input<typeof atomSchema>[];
 
 /**
  * Note: syllable:xiang3 is wired to only two of its three parts here, and

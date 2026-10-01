@@ -245,16 +245,17 @@ Run on demand: `docker compose --profile seed run seeder`.
 1. Vendor datasets with their licenses: Make Me a Hanzi (stroke paths and IDS decomposition, Arphic Public License lineage), CC-CEDICT (definitions, CC BY-SA), HSK 3.0 word lists (ordering only).
 2. Select the v1 character set (HSK 1-3, about 600 characters), then transitively pull in every component and stroke those characters require.
    The graph defines its own scope; no atom list is hand-maintained.
-3. Generate the pinyin side programmatically.
-   The valid initial, final, and tone combination table is finite and rule-derivable, so no dataset is needed.
-4. Generate audio with Piper, a local neural TTS that runs inside the container with no network and a permissive license.
+3. Generate the pinyin side programmatically from attested single-character readings already present in the pinned Make Me a Hanzi dictionary.
+   Initial/final parsing follows finite pinyin spelling rules; no additional pronunciation dataset is needed, and lexical tone combinations are not invented by a Cartesian product.
+4. Generate audio with Piper, a local neural TTS that synthesizes inside the container without a network connection.
+   As of Plan 3, the maintained Piper runtime is GPL-3.0-or-later, and the available Mandarin voice models need separate provenance review; neither is assumed permissively licensed.
    Piper is chosen over edge-tts, which calls a Microsoft endpoint through an unofficial API and is the wrong dependency for a self-hosted, offline-capable box.
    Output is one mp3 per syllable and per character into the `audio/` volume.
 5. Generate mnemonics in one offline LLM pass into `seed/mnemonics.json`, each entry flagged `reviewed: false` and listed in `/health` until reviewed.
    An API key is needed at seed time only.
    Skipping this step leaves mnemonic fields empty and the app still works.
-6. Emit deterministic seed data loaded by a Prisma migration.
-   Re-running is idempotent: same input, same graph, no duplicate atoms.
+6. Emit deterministic seed data with a stable content digest.
+   Prisma migrations own schema changes; a transactional seed loader applies the generated data so re-running the same input is idempotent without duplicate atoms or loss of review history.
 
 ## Testing Strategy
 

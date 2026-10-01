@@ -1,5 +1,19 @@
 # Handover
 
+## Current status (2026-10-01)
+
+All 12 Plan 3 tasks are implemented, independently reviewed, and accepted on `codex/plan-3-content-and-audio`; integration into `master` awaits Haga's choice.
+On `codex/plan-3-content-and-audio`, the local database contains 2,422 atoms, 6,853 prerequisite edges, and 1,954 audio mappings to 1,235 persistent MP3s.
+The content digest is `f795af16ef2d81e6861f01941cb51d4f412690194652d5ea9c7b3be8c860c255`.
+The API on port 3000 serves `/health` and generated audio; its default learner is bootstrapped without demo content.
+Controller verification passed 231 workspace tests, 67 Python tests, typecheck, Compose configuration, actual API MP3 decoding, and real first/repeat seeds with stable counts and progress.
+After restarting the disposable API, a cold session selected eight hearing syllables from 1,235 eligible syllables in 1,526 ms, below the 15-second transaction budget.
+Final whole-branch review found no Important or Critical issues; the disposable `plan3task12` project and its volumes were removed after verification.
+Plan 4's web client, rep runner, stroke canvas, assembly drill, and browser E2E checks remain to be built.
+Plan 4 should automate the full-corpus loader-to-HTTP journey and assess decoder admission limits before adding concurrent frontend media and stats requests.
+The 2026-09-27 pause handover is historical and remains local outside this commit.
+The Plan 1 and Plan 2 sections below are historical snapshots.
+
 ## Current status (2026-09-26, supersedes the historical handover below)
 
 Plan 2 is implemented and independently reviewed on `codex/plan-2-scheduling-and-sessions`.

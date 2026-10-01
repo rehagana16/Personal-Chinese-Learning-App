@@ -86,4 +86,15 @@ describe('loadFrontier', () => {
 
     expect(strokeSkills).not.toContain('assemble');
   });
+
+  it('keeps hanzi skills and offers pinyin only for hearing', async () => {
+    await loadFixture(testDb);
+    const frontier = await loadFrontier(testDb, DEFAULT_USER_ID, NOW);
+
+    expect(frontier.filter((item) => item.atomId === 'stroke:heng').map((item) => item.skill).sort())
+      .toEqual(['recognize', 'write']);
+    expect(frontier.filter((item) => item.atomId === 'initial:x').map((item) => item.skill))
+      .toEqual(['hear']);
+    expect(frontier.some((item) => item.skill === 'say')).toBe(false);
+  });
 });

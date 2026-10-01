@@ -13,6 +13,7 @@ const DRILL_BY_SKILL: Record<Skill, Drill> = {
  * later plans vary the drill by atom kind - a stroke will be written on a canvas
  * while a character is assembled from parts - but today the skill alone decides.
  */
-export function drillFor(_kind: AtomKind, skill: Skill): Drill {
+export function drillFor(kind: AtomKind, skill: Skill): Drill {
+  if (skill === 'hear' && kind !== 'syllable') return 'recognize-choice';
   return DRILL_BY_SKILL[skill];
 }

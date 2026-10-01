@@ -73,7 +73,7 @@ describe('buildQueue', () => {
     expect(queue.map((item) => item.atomId)).toEqual(['stroke:heng', 'component:ri']);
   });
 
-  it('excludes hear and say, which need audio this plan does not have', () => {
+  it('schedules hear but keeps say unscheduled', () => {
     const queue = buildQueue({
       now: NOW,
       due: [
@@ -86,7 +86,7 @@ describe('buildQueue', () => {
       overdueCap: 60,
     });
 
-    expect(queue.map((item) => item.atomId)).toEqual(['stroke:heng']);
+    expect(queue.map((item) => item.atomId)).toEqual(['stroke:heng', 'initial:x', 'tone:2']);
   });
 
   it('leaves items that are not yet due out of the queue', () => {

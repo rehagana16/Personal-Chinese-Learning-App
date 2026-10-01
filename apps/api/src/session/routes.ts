@@ -8,6 +8,7 @@ export interface SessionRouteDeps {
   db: Db;
   userId: string;
   now?: () => Date;
+  audioDir?: string;
 }
 
 export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDeps): void {
@@ -15,11 +16,11 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
   const clock = deps.now ?? (() => new Date());
 
   app.post('/sessions', async (_request, reply) => {
-    return reply.code(201).send(await startSession(db, userId, clock()));
+    return reply.code(201).send(await startSession(db, userId, clock(), deps.audioDir));
   });
 
   app.get('/sessions/current', async (_request, reply) => {
-    const session = await currentSession(db, userId);
+    const session = await currentSession(db, userId, deps.audioDir);
     if (session === null) return reply.code(404).send({ error: 'no_open_session' });
     return reply.send(session);
   });
@@ -30,7 +31,9 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
     if (!submission.success) return reply.code(400).send({ error: 'invalid_answer' });
 
     try {
-      return reply.send(await submitRep(db, userId, id, repId, submission.data, clock()));
+      return reply.send(await submitRep(
+        db, userId, id, repId, submission.data, clock(), deps.audioDir,
+      ));
     } catch (error) {
       if (error instanceof Error) {
         switch (error.message) {
@@ -42,6 +45,8 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
             return reply.code(409).send({ error: 'session_completed' });
           case 'rep target is locked':
             return reply.code(409).send({ error: 'rep_locked' });
+          case 'rep audio unavailable':
+            return reply.code(409).send({ error: 'rep_skipped' });
         }
       }
       throw error;

@@ -30,6 +30,59 @@ describe('atomSchema', () => {
     expect(parsed.meaning).toBeNull();
     expect(parsed.pinyin).toBeNull();
     expect(parsed.mnemonic).toBeNull();
+    expect(parsed.mnemonicReviewed).toBe(false);
+    expect(parsed.strokePaths).toBeNull();
+    expect(parsed.strokeMedians).toBeNull();
+    expect(parsed.audioBasename).toBeNull();
+  });
+
+  it('accepts canonical stroke geometry and a safe audio basename', () => {
+    const parsed = atomSchema.parse({
+      id: 'character:ming',
+      kind: 'character',
+      track: 'hanzi',
+      form: '明',
+      label: 'bright',
+      strokePaths: ['M 0 0 L 2 2 Z', 'M 2 0 L 0 2 Z'],
+      strokeMedians: [[[0, 0], [2, 2]], [[2, 0], [0, 2]]],
+      audioBasename: 'ming2',
+      mnemonicReviewed: true,
+    });
+
+    expect(parsed.strokeMedians).toEqual([[[0, 0], [2, 2]], [[2, 0], [0, 2]]]);
+    expect(parsed.audioBasename).toBe('ming2');
+    expect(parsed.mnemonicReviewed).toBe(true);
+  });
+
+  it.each(['../voice', 'folder/voice', 'voice.mp3', 'CON', 'nul', 'voice name'])(
+    'rejects unsafe audio basename %s',
+    (audioBasename) => {
+      expect(() => atomSchema.parse({
+        id: 'syllable:ming2', kind: 'syllable', track: 'pinyin', form: 'míng', label: 'ming2',
+        audioBasename,
+      })).toThrow();
+    },
+  );
+
+  it('rejects mismatched stroke paths and medians', () => {
+    expect(() => atomSchema.parse({
+      id: 'character:ming', kind: 'character', track: 'hanzi', form: '明', label: 'bright',
+      strokePaths: ['M 0 0 L 2 2 Z'], strokeMedians: [[[0, 0]], [[2, 2]]],
+    })).toThrow();
+  });
+
+  it('rejects non-finite stroke coordinates', () => {
+    expect(() => atomSchema.parse({
+      id: 'character:ming', kind: 'character', track: 'hanzi', form: '明', label: 'bright',
+      strokePaths: ['M 0 0 L 2 2 Z'], strokeMedians: [[[0, Number.NaN]]],
+    })).toThrow();
+  });
+
+  it('rejects a path that contains no SVG move command', () => {
+    expect(() => atomSchema.parse({
+      id: 'character:ming', kind: 'character', track: 'hanzi', form: '明', label: 'bright',
+      strokePaths: ['   '], strokeMedians: [[[0, 0]]],
+    })).toThrow();
   });
 
   it('rejects an unknown kind', () => {

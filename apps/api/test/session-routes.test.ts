@@ -261,7 +261,7 @@ describe('GET /stats', () => {
     const session = await app().inject({ method: 'POST', url: '/sessions' });
     expect(session.statusCode).toBe(201);
     const reps = (session.json() as SessionView).reps;
-    expect(reps).toHaveLength(8);
+    expect(reps).toHaveLength(6);
     expect(reps.every((rep) => rep.isNew && !locked.includes(rep.atom.id))).toBe(true);
   });
 
