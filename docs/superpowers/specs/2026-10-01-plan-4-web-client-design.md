@@ -43,6 +43,7 @@ Record source hashes, owning character, group path or stroke slot, and the activ
 Store these references in a separate writing-reference table populated by the seeder, so the existing Atom payloads and curriculum digest retain their meaning.
 Store owner IDs and stroke indices rather than duplicating canonical geometry; the API resolves outlines and medians from the referenced existing owner atom.
 Load the derived references transactionally, validate them independently, and preserve existing learner and answered-rep rows on repeat runs.
+Under the content-version lock, compare active source hashes with the supplied hashes before first reference insertion or metadata updates; matching graph digests alone do not prove matching source provenance.
 For a given content digest, references are immutable and carry a derivation version and independent reference fingerprint.
 Repeat seeding verifies the existing fingerprint and refuses a changed owner, stroke selection, or derivation under the same content digest instead of silently changing an active prompt.
 An intentional future derivation replacement requires a separate reviewed migration and pending-session policy; it is not an automatic repair in this plan.
@@ -60,6 +61,7 @@ Today shows the server's study day, rep-count goal ring, streak, due reviews, re
 Explain an empty queue without implying that the daily goal was met or that more new material is guaranteed.
 Show up to three approaching unlocks with unmet prerequisites; these are previews with no manual practice action.
 Fetch a bounded summary instead of downloading all curriculum stroke geometry for the home screen.
+Use a new read-only current-session summary for the Resume action; opening Today must not skip audio reps, upgrade pending drills, or fetch full pending-rep geometry.
 
 The session route presents one pending rep at a time in persisted position order.
 Keep navigation within the drill until feedback, with a clearly labeled end-session action that preserves answered progress and warns about unanswered offers.
@@ -124,6 +126,7 @@ Vite development and nginx production proxy `/api/*` to the API with the prefix 
 Use SPA fallback for direct navigation, and bind unauthenticated services to localhost.
 Port 5173 was unoccupied at discovery; recheck before launching, and ask if it becomes occupied.
 Preserve the existing database, audio, and voice-cache volumes.
+Before declaring the installed app usable, rebuild the changed seeder and run its progress-preserving metadata upgrade on the existing curriculum, verifying 53 writing references and unchanged curriculum digest and learner rows.
 Plan the frontend dependencies and lockfile changes explicitly; stop for unexpected image-build dependency changes.
 
 Run contract/domain regressions, serialized API tests on the guarded test database, web component tests, typecheck, and a production build.

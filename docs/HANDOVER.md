@@ -12,7 +12,8 @@ Final whole-branch review found no Important or Critical issues; the disposable 
 Plan 4's web client, rep runner, stroke canvas, assembly drill, and browser E2E checks remain to be built.
 Plan 4 should automate the full-corpus loader-to-HTTP journey and assess decoder admission limits before adding concurrent frontend media and stats requests.
 Plan 4 discovery is on `codex/plan-4-web-client`; Haga approved `docs/superpowers/specs/2026-10-01-plan-4-web-client-design.md` on 2026-10-01.
-The numbered Plan 4 implementation plan is being drafted; frontend code is not implemented yet.
+The independently reviewed 12-task Plan 4 implementation plan is `docs/superpowers/plans/2026-10-01-plan-4-web-client.md`; it awaits Haga's implementation-plan review.
+No Plan 4 implementation task has started; the next task is Task 1 after plan approval, using the selected subagent-driven workflow.
 Controller discovery confirmed six stroke roots with no direct geometry and 47 synthetic component groups without direct geometry.
 An independent source audit and controller rerun found authentic complete Make Me a Hanzi occurrences for all 47 groups: 54 occurrences, 53 complete, zero unresolved groups.
 The proposed design uses immutable source references without changing prerequisite edges, curriculum digest, or learner progress.
