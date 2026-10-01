@@ -1,5 +1,29 @@
 import { z } from 'zod';
 import { atomSchema, layoutSchema, skillSchema } from './atom.js';
+import { provenanceSchema, ratingSchema } from './session.js';
+
+export const atomSummarySchema = atomSchema.innerType().pick({
+  id: true, kind: true, track: true, form: true, label: true, meaning: true, pinyin: true,
+});
+export type AtomSummary = z.infer<typeof atomSummarySchema>;
+
+export const nextUnlocksSchema = z.object({
+  items: z.array(z.object({
+    atom: atomSummarySchema,
+    unmet: z.array(z.object({ atom: atomSummarySchema, skills: z.array(skillSchema) })),
+  })).max(3),
+});
+export type NextUnlocks = z.infer<typeof nextUnlocksSchema>;
+
+export const atomHistoryEntrySchema = z.object({
+  repId: z.string().min(1),
+  skill: skillSchema,
+  correct: z.boolean(),
+  rating: ratingSchema,
+  provenance: provenanceSchema,
+  answeredAt: z.string().min(1),
+});
+export type AtomHistoryEntry = z.infer<typeof atomHistoryEntrySchema>;
 
 export const atomStatusSchema = z.enum(['unlocked', 'locked', 'all']);
 export type AtomStatus = z.infer<typeof atomStatusSchema>;
@@ -17,6 +41,8 @@ export const atomDetailSchema = z.object({
   atom: atomSchema,
   unlocked: z.boolean(),
   parts: z.array(atomPartSchema),
+  dependents: z.array(atomSummarySchema),
+  history: z.array(atomHistoryEntrySchema).max(20),
 });
 export type AtomDetail = z.infer<typeof atomDetailSchema>;
 

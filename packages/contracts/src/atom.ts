@@ -38,7 +38,7 @@ export const audioBasenameSchema = z.string().min(1).max(128)
   .regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/)
   .refine((value) => !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(value));
 
-const strokePathSchema = z.string().min(1)
+export const strokePathSchema = z.string().min(1)
   .regex(/^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE.,+\-\s]+$/);
 const strokePointSchema = z.tuple([z.number().finite(), z.number().finite()]);
 
