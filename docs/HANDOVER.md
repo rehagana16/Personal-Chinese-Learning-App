@@ -2,7 +2,7 @@
 
 ## Current status (2026-10-01)
 
-All 12 Plan 3 tasks are implemented, independently reviewed, and accepted on `codex/plan-3-content-and-audio`; integration into `master` awaits Haga's choice.
+All 12 Plan 3 tasks are implemented, independently reviewed, and merged into `master` through PR #2 at `56aad16`.
 On `codex/plan-3-content-and-audio`, the local database contains 2,422 atoms, 6,853 prerequisite edges, and 1,954 audio mappings to 1,235 persistent MP3s.
 The content digest is `f795af16ef2d81e6861f01941cb51d4f412690194652d5ea9c7b3be8c860c255`.
 The API on port 3000 serves `/health` and generated audio; its default learner is bootstrapped without demo content.
@@ -11,6 +11,11 @@ After restarting the disposable API, a cold session selected eight hearing sylla
 Final whole-branch review found no Important or Critical issues; the disposable `plan3task12` project and its volumes were removed after verification.
 Plan 4's web client, rep runner, stroke canvas, assembly drill, and browser E2E checks remain to be built.
 Plan 4 should automate the full-corpus loader-to-HTTP journey and assess decoder admission limits before adding concurrent frontend media and stats requests.
+Plan 4 discovery is on `codex/plan-4-web-client`; Haga approved `docs/superpowers/specs/2026-10-01-plan-4-web-client-design.md` on 2026-10-01.
+The numbered Plan 4 implementation plan is being drafted; frontend code is not implemented yet.
+Controller discovery confirmed six stroke roots with no direct geometry and 47 synthetic component groups without direct geometry.
+An independent source audit and controller rerun found authentic complete Make Me a Hanzi occurrences for all 47 groups: 54 occurrences, 53 complete, zero unresolved groups.
+The proposed design uses immutable source references without changing prerequisite edges, curriculum digest, or learner progress.
 The 2026-09-27 pause handover is historical and remains local outside this commit.
 The Plan 1 and Plan 2 sections below are historical snapshots.
 
