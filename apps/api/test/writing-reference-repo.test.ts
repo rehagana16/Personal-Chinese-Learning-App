@@ -99,4 +99,3 @@ describe('writing reference resolution', () => {
     await expect(testDb.atom.delete({ where: { id: 'stroke:root' } })).rejects.toThrow();
   });
 });
-
