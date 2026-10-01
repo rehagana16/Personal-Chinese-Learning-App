@@ -118,7 +118,7 @@ Do not remove legacy `recall-text`, which hearing still needs.
 
 ### Task 2: Derive complete immutable writing references from pinned sources
 
-**Files:** Create `seeder/writing_references.py` and `seeder/test/test_writing_references.py`; modify `seeder/models.py` and `seeder/hanzi.py` only to expose reusable IDS parsing and nested-ID functions without changing their behavior.
+**Files:** Create `seeder/writing_references.py` and `seeder/test/test_writing_references.py`; modify `seeder/models.py` to add the frozen writing-reference record and `seeder/hanzi.py` only to expose reusable IDS parsing and nested-ID functions without changing their behavior.
 
 **Interfaces:** Add frozen `WritingReference(atom_id: str, owner_atom_id: str, stroke_indices: tuple[int, ...], decomposition_path: tuple[int, ...], content_digest: str, source_hashes: dict[str, str], derivation_version: int, reference_fingerprint: str)`.
 Produce `build_writing_references(manifest: ContentManifest, source: SourceData) -> tuple[WritingReference, ...]` and `validate_writing_references(manifest: ContentManifest, references: tuple[WritingReference, ...]) -> None`.

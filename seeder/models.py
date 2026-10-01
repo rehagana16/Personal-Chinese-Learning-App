@@ -85,6 +85,18 @@ class ContentManifest:
 
 
 @dataclass(frozen=True)
+class WritingReference:
+    atom_id: str
+    owner_atom_id: str
+    stroke_indices: tuple[int, ...]
+    decomposition_path: tuple[int, ...]
+    content_digest: str
+    source_hashes: dict[str, str]
+    derivation_version: int
+    reference_fingerprint: str
+
+
+@dataclass(frozen=True)
 class AudioManifest:
     """Map atom IDs to basenames only, never paths or arbitrary filenames."""
 
