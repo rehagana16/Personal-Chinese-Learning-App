@@ -1,5 +1,16 @@
 # Handover
 
+## Current status (2026-10-01)
+
+Plan 3 resumed and Task 12's full curriculum and audio pipeline now runs through the one-shot Compose seeder.
+On `codex/plan-3-content-and-audio`, the local database contains 2,422 atoms, 6,853 prerequisite edges, and 1,954 audio mappings to 1,235 persistent MP3s.
+The content digest is `f795af16ef2d81e6861f01941cb51d4f412690194652d5ea9c7b3be8c860c255`.
+The API on port 3000 serves `/health` and generated audio; its default learner is bootstrapped without demo content.
+The disposable `plan3task12` Compose project remains available for independent verification, with no host port bindings.
+Plan 4's web client, rep runner, stroke canvas, assembly drill, and browser E2E checks remain to be built.
+The 2026-09-27 pause handover is historical and remains local outside this commit.
+The Plan 1 and Plan 2 sections below are historical snapshots.
+
 ## Current status (2026-09-26, supersedes the historical handover below)
 
 Plan 2 is implemented and independently reviewed on `codex/plan-2-scheduling-and-sessions`.
