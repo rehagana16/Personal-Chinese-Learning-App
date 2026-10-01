@@ -186,7 +186,8 @@ Do not decode the full unlocked corpus inside the session transaction; a cold 1,
 **Interfaces:** `docker compose -f docker/compose.yml --profile seed run --rm seeder` builds, validates, renders, then loads graph plus `AudioManifest`, and exits. The API and DB remain on their existing ports. The `voice-cache` volume persists the pinned model and the API mounts the generated audio volume read-only. The seeder is restart-safe and reports counts, diagnostics, content digest, and missing audio.
 
 - [ ] Add an integration journey on a fresh test profile: only root listening atoms are offered; a valid server-graded hear answer advances mastery; the syllable remains locked until all three child mastery bars hold; after mastery, the syllable appears with playable audio. Assert repeated component edges remain distinct in an assembly prompt.
-- [ ] Run the journey test and confirm failure before wiring the container.
+- [ ] Run the journey test before container acceptance and record its actual baseline; Task 10 may already make the fixture journey pass.
+- [ ] Confirm a focused seed-entrypoint or fresh-learner regression fails before implementing its missing wiring; do not invent a red journey when existing behavior already satisfies it.
 - [ ] Bootstrap the default learner on API startup without loading demo content, so sessions work after a fresh database seed as well as a fixture upgrade.
 - [ ] Build the seeder image, run the one-shot seed against a disposable Compose database first, then the existing local database only after the fixture-progress preflight passes.
 - [ ] Verify the full Python suite, `pnpm test`, `pnpm typecheck`, Compose config, API `/health`, media playback, idempotent second seed, and row-count/content-digest readback.
