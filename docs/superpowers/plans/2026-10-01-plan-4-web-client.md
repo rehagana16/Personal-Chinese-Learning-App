@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task with one fresh implementer and independent spec-first, then code-quality review.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Ready for review; design approved on 2026-10-01; implementation has not started.
+**Status:** Design and implementation plan approved by Haga on 2026-10-01; execution underway.
 
 **Goal:** Deliver a local, resumable browser learning experience whose handwriting, progress, and recovery decisions remain server-authoritative.
 
@@ -49,7 +49,7 @@ A small explicit session state machine reconciles ambiguous writes through owned
 Paste each complete task below verbatim into its implementer's prompt, together with Global Constraints, Review Focus, the design, and the relevant preceding Interfaces blocks.
 Do not paraphrase away assertions, signatures, or stop conditions.
 Each implementer owns only the files listed in that task and must preserve other agents' changes.
-Run one implementer at a time, then a fresh spec reviewer, then a fresh code-quality reviewer; verify their material claims against files and rerun the relevant check after fixes.
+Run one implementer at a time, then a fresh independent task reviewer who checks spec compliance first and code quality second; verify material claims against files and rerun the relevant check after fixes.
 Use Astra for reference derivation, grading calibration, migration, and final review; bounded UI implementation is suitable for Sol under the project's advisory routing policy.
 Resolve the execution workspace with the skill's `scripts/sdd-workspace PLAN_FILE`, then use `.superpowers/sdd/2026-10-01-plan-4-web-client/progress.md` and its task brief/review packages.
 The ledger's first line is `# SDD ledger - plan: docs/superpowers/plans/2026-10-01-plan-4-web-client.md`; preserve sibling SDD workspaces and never substitute a flat shared ledger.
