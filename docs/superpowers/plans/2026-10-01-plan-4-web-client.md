@@ -322,7 +322,8 @@ For detail, find direct parent atoms through `Composition.childId`, deduplicate 
 
 **Files:** Create `apps/web/package.json`, `apps/web/index.html`, `apps/web/tsconfig.json`, `apps/web/vite.config.ts`, `apps/web/vitest.config.ts`, `apps/web/src/main.tsx`, `apps/web/src/app.tsx`, `apps/web/src/styles.css`, `apps/web/src/api.ts`, `apps/web/test/setup.ts`, and `apps/web/test/api.test.ts`; allow package-manager-generated `pnpm-lock.yaml` changes only.
 
-**Interfaces:** Produce `apiGet<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T>`, `apiPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T>`, and `ApiError extends Error` with `status: number | null` and `code: string`.
+**Interfaces:** Produce `apiGet<T>(path: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>, signal?: AbortSignal): Promise<T>`, `apiPost<T>(path: string, body: unknown, schema: z.ZodType<T, z.ZodTypeDef, unknown>): Promise<T>`, and `ApiError extends Error` with `status: number | null` and `code: string`.
+Allow unknown schema input while preserving parsed output T, because existing shared schemas supply defaults and have different input and output types.
 Consume shared response schemas and export `App(): React.JSX.Element` with BrowserRouter routes `/`, `/session`, `/atom/:id`, and an honest not-found fallback.
 
 - [ ] **Step 1: Add the package and test harness, then write `rejects_invalid_response_and_preserves_api_error_code`.**
