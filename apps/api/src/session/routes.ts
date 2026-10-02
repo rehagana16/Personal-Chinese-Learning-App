@@ -1,6 +1,7 @@
 import { startSessionSchema, submitRepSchema } from '@app/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
+import { loadCurrentSessionSummary, loadRepReceipt } from './rep-receipt.js';
 import { submitRep } from './rep-service.js';
 import { completeSession, currentSession, startSession } from './session-service.js';
 
@@ -25,6 +26,19 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
     const session = await currentSession(db, userId, deps.audioDir);
     if (session === null) return reply.code(404).send({ error: 'no_open_session' });
     return reply.send(session);
+  });
+
+  app.get('/sessions/current/summary', async (_request, reply) => {
+    const summary = await loadCurrentSessionSummary(db, userId);
+    if (summary === null) return reply.code(404).send({ error: 'no_open_session' });
+    return reply.send(summary);
+  });
+
+  app.get('/sessions/:id/reps/:repId', async (request, reply) => {
+    const { id, repId } = request.params as { id: string; repId: string };
+    const receipt = await loadRepReceipt(db, userId, id, repId);
+    if (receipt === null) return reply.code(404).send({ error: 'rep_not_found' });
+    return reply.send(receipt);
   });
 
   app.post('/sessions/:id/reps/:repId', async (request, reply) => {
