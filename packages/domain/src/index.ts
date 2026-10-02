@@ -4,3 +4,4 @@ export * from './rating.js';
 export * from './queue.js';
 export * from './drill.js';
 export * from './grading.js';
+export * from './writing.js';

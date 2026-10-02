@@ -6,8 +6,8 @@ describe('drillFor', () => {
     expect(drillFor('component', 'recognize')).toBe('recognize-choice');
   });
 
-  it('maps write to typed recall', () => {
-    expect(drillFor('component', 'write')).toBe('recall-text');
+  it('maps write to sampled handwriting', () => {
+    expect(drillFor('component', 'write')).toBe('write-strokes');
   });
 
   it('maps assemble to the assembly drill', () => {

@@ -1,10 +1,12 @@
-import type { Answer, Drill, Provenance } from '@app/contracts';
+import type { Answer, Drill, Point, Provenance } from '@app/contracts';
+import { gradeWriting } from './writing.js';
 
 export interface ExpectedAnswer {
   drill: Drill;
   atomId: string;
   form: string;
   answerText?: string;
+  strokeMedians?: readonly (readonly Point[])[];
   slots?: readonly { slotIndex: number; atomId: string }[];
 }
 
@@ -31,6 +33,11 @@ function verified(correct: boolean, expected: string): GradeOutcome {
  */
 export function gradeAnswer(expected: ExpectedAnswer, answer: Answer): GradeOutcome {
   switch (expected.drill) {
+    case 'write-strokes':
+      return verified(
+        answer.kind === 'strokes' && gradeWriting(expected.strokeMedians ?? [], answer.strokes),
+        expected.form,
+      );
     case 'recognize-choice':
       return verified(
         answer.kind === 'choice' && answer.choiceId === expected.atomId,
