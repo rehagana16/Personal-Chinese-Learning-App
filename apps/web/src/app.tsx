@@ -19,16 +19,16 @@ function Today(): React.JSX.Element {
 }
 
 function Session(): React.JSX.Element {
-  return <PageFrame><p className="eyebrow">Practice</p><h1>Session</h1><p>Practice session is being prepared.</p><Link to="/">Back to Today</Link></PageFrame>;
+  return <PageFrame><p className="eyebrow">Practice</p><h1>Session</h1><p>Practice session is being prepared.</p><Link className="page-back-link" to="/">Back to Today</Link></PageFrame>;
 }
 
 function AtomDetail(): React.JSX.Element {
   const { id } = useParams();
-  return <PageFrame><p className="eyebrow">Atom detail</p><h1>{id}</h1><p>Atom details are being prepared.</p><Link to="/">Back to Today</Link></PageFrame>;
+  return <PageFrame><p className="eyebrow">Atom detail</p><h1>{id}</h1><p>Atom details are being prepared.</p><Link className="page-back-link" to="/">Back to Today</Link></PageFrame>;
 }
 
 function NotFound(): React.JSX.Element {
-  return <PageFrame><p className="eyebrow">Page not found</p><h1>Nothing here</h1><p>This address does not match a study page.</p><Link to="/">Back to Today</Link></PageFrame>;
+  return <PageFrame><p className="eyebrow">Page not found</p><h1>Nothing here</h1><p>This address does not match a study page.</p><Link className="page-back-link" to="/">Back to Today</Link></PageFrame>;
 }
 
 export function App(): React.JSX.Element {
