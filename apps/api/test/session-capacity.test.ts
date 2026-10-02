@@ -39,6 +39,21 @@ async function seedRoots(count: number, dueCount = 0): Promise<void> {
 }
 
 describe('session hearing capacity', () => {
+  it('filters writes before the overdue cap without removing playable hearing', async () => {
+    await seedRoots(100, 100);
+    await testDb.atom.createMany({ data: Array.from({ length: 65 }, (_, index) => ({
+      id: `stroke:capacity${index}`, kind: 'stroke', track: 'hanzi', form: '-', label: 'test stroke',
+    })) });
+    await testDb.reviewState.createMany({ data: Array.from({ length: 65 }, (_, index) => ({
+      userId: USER_ID, atomId: `stroke:capacity${index}`, skill: 'write',
+      dueAt: new Date(NOW.getTime() - 1_000_000),
+    })) });
+    const session = await startSession(testDb, USER_ID, NOW, 'mock-audio', { writing: false });
+    expect(session.reps).toHaveLength(60);
+    expect(session.reps.every(rep => rep.skill === 'hear')).toBe(true);
+    expect(await testDb.rep.count({ where: { skill: 'write' } })).toBe(0);
+  });
+
   it('fills eight frontier slots past missing audio without inspecting the rest', async () => {
     await seedRoots(300);
 

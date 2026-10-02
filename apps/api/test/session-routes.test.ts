@@ -18,12 +18,45 @@ async function openSession() {
 }
 
 function recallRep(session: SessionView) {
-  const rep = session.reps.find((candidate) => candidate.drill === 'recall-text');
+  const rep = session.reps.find((candidate) => candidate.drill === 'write-strokes');
   if (rep === undefined) throw new Error('expected a recall rep');
   return rep;
 }
 
 describe('POST /sessions', () => {
+  it('validates capabilities and excludes writing from new queues', async () => {
+    await loadFixture(testDb);
+    const invalid = await app().inject({ method: 'POST', url: '/sessions',
+      payload: { capabilities: { writing: false, bypass: true } } });
+    expect(invalid.statusCode).toBe(400);
+    expect(await testDb.session.count()).toBe(0);
+    const response = await app().inject({ method: 'POST', url: '/sessions',
+      payload: { capabilities: { writing: false } } });
+    expect(response.statusCode).toBe(201);
+    expect(response.json<SessionView>().reps.every(rep => rep.skill !== 'write')).toBe(true);
+  });
+
+  it('upgrades a directly submitted legacy write before grading and rejects injected sources', async () => {
+    await loadFixture(testDb);
+    const session = await testDb.session.create({ data: { userId: DEFAULT_USER_ID, goalReps: 40,
+      reps: { create: { atomId: 'stroke:heng', position: 0, skill: 'write', drill: 'recall-text' } } },
+      include: { reps: true } });
+    const rep = session.reps[0]!;
+    const url = `/sessions/${session.id}/reps/${rep.id}`;
+    const invalid = await app().inject({ method: 'POST', url,
+      payload: { answer: { kind: 'strokes', strokes: [[[100,500],[900,500]]], ownerAtomId: 'stroke:heng' } } });
+    expect(invalid.statusCode).toBe(400);
+    expect(await testDb.reviewState.count()).toBe(0);
+    expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).drill).toBe('recall-text');
+    const atom = await testDb.atom.findUniqueOrThrow({ where: { id: rep.atomId } });
+    const response = await app().inject({ method: 'POST', url,
+      payload: { answer: { kind: 'text', text: atom.form } } });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().correct).toBe(false);
+    expect((await testDb.reviewState.findFirstOrThrow()).verifiedSuccesses).toBe(0);
+    expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).drill).toBe('write-strokes');
+  });
+
   it('creates a session with a queue and the configured goal', async () => {
     await loadFixture(testDb);
     const session = await openSession();
@@ -58,7 +91,7 @@ describe('GET /sessions/current', () => {
     const rep = recallRep(session);
     const answer = await app().inject({
       method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`,
-      payload: { answer: { kind: 'text', text: rep.atom.form } },
+      payload: { answer: { kind: 'strokes', strokes: rep.writing!.medians } },
     });
     expect(answer.statusCode).toBe(200);
 
@@ -82,7 +115,7 @@ describe('POST /sessions/:id/reps/:repId', () => {
     const rep = recallRep(session);
     const response = await app().inject({
       method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`,
-      payload: { answer: { kind: 'text', text: rep.atom.form } },
+      payload: { answer: { kind: 'strokes', strokes: rep.writing!.medians } },
     });
 
     expect(response.statusCode).toBe(200);
@@ -128,7 +161,7 @@ describe('POST /sessions/:id/reps/:repId', () => {
     const session = await openSession();
     const rep = recallRep(session);
     const url = `/sessions/${session.id}/reps/${rep.id}`;
-    const payload = { answer: { kind: 'text', text: rep.atom.form } };
+    const payload = { answer: { kind: 'strokes', strokes: rep.writing!.medians } };
     expect((await app().inject({ method: 'POST', url, payload })).statusCode).toBe(200);
 
     const again = await app().inject({ method: 'POST', url, payload });
@@ -141,7 +174,7 @@ describe('POST /sessions/:id/reps/:repId', () => {
     const session = await openSession();
     const rep = recallRep(session);
     await testDb.user.create({ data: { id: 'user:other' } });
-    const payload = { answer: { kind: 'text', text: rep.atom.form } };
+    const payload = { answer: { kind: 'strokes', strokes: rep.writing!.medians } };
 
     for (const [userId, sessionId, repId] of [
       [DEFAULT_USER_ID, session.id, 'rep:missing'],
@@ -164,7 +197,7 @@ describe('POST /sessions/:id/reps/:repId', () => {
 
     const response = await app().inject({
       method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`,
-      payload: { answer: { kind: 'text', text: rep.atom.form } },
+      payload: { answer: { kind: 'strokes', strokes: rep.writing!.medians } },
     });
     expect(response.statusCode).toBe(409);
     expect(response.json()).toEqual({ error: 'session_completed' });
@@ -183,7 +216,7 @@ describe('POST /sessions/:id/reps/:repId', () => {
 
     const response = await app().inject({
       method: 'POST', url: `/sessions/${session.id}/reps/${rep.id}`,
-      payload: { answer: { kind: 'text', text: rep.atom.form } },
+      payload: { answer: { kind: 'strokes', strokes: rep.writing!.medians } },
     });
     expect(response.statusCode).toBe(409);
     expect(response.json()).toEqual({ error: 'rep_locked' });

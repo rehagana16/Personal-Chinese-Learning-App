@@ -1,4 +1,4 @@
-import { submitRepSchema } from '@app/contracts';
+import { startSessionSchema, submitRepSchema } from '@app/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { submitRep } from './rep-service.js';
@@ -15,8 +15,10 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
   const { db, userId } = deps;
   const clock = deps.now ?? (() => new Date());
 
-  app.post('/sessions', async (_request, reply) => {
-    return reply.code(201).send(await startSession(db, userId, clock(), deps.audioDir));
+  app.post('/sessions', async (request, reply) => {
+    const input = startSessionSchema.safeParse(request.body === undefined ? {} : request.body);
+    if (!input.success) return reply.code(400).send({ error: 'invalid_capabilities' });
+    return reply.code(201).send(await startSession(db, userId, clock(), deps.audioDir, input.data.capabilities));
   });
 
   app.get('/sessions/current', async (_request, reply) => {

@@ -12,6 +12,7 @@ import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
 import { hasUsableAudio } from '../media/routes.js';
 import { loadSchedulerState, saveSchedulerState } from '../scheduler/review-state-repo.js';
 import { dayKeyFor } from '../stats/stats-service.js';
+import { resolveWritingPrompt } from './writing-reference-repo.js';
 import { lockUserForSession } from './session-service.js';
 
 /** Grade, schedule, and recompute unlocks as one serialized user transaction. */
@@ -35,6 +36,10 @@ export async function submitRep(
     if (rep.session.completedAt !== null) throw new Error('session completed');
     if (rep.status !== 'pending') throw new Error('rep already answered');
 
+    if (rep.skill === 'write' && rep.drill !== 'write-strokes') {
+      await tx.rep.update({ where: { id: rep.id }, data: { drill: 'write-strokes' } });
+      rep.drill = 'write-strokes';
+    }
     const atom = atomSchema.parse(rep.atom);
     const skill = skillSchema.parse(rep.skill);
     const drill = drillSchema.parse(rep.drill);
@@ -57,6 +62,8 @@ export async function submitRep(
 
     const expected: ExpectedAnswer = {
       drill,
+      strokeMedians: skill === 'write'
+        ? (await resolveWritingPrompt(tx, atom))?.medians : undefined,
       atomId: atom.id,
       form: atom.form,
       answerText: skill === 'hear' && atom.kind === 'syllable'

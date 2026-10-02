@@ -38,6 +38,18 @@ async function repOfDrill(drill: string) {
 }
 
 describe('submitRep', () => {
+  it('resolves authoritative geometry again instead of trusting the previously issued prompt', async () => {
+    await loadFixture(testDb);
+    const { session, rep } = await repOfDrill('write-strokes');
+    await testDb.atom.update({ where: { id: rep.atom.id }, data: {
+      strokePaths: ['M 100 100 L 900 900'], strokeMedians: [[[100, 100], [900, 900]]],
+    } });
+    const result = await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
+      { answer: { kind: 'strokes', strokes: rep.writing!.medians } }, NOW);
+    expect(result.correct).toBe(false);
+    expect((await testDb.reviewState.findFirstOrThrow()).verifiedSuccesses).toBe(0);
+  });
+
   it('grades syllable hearing against numbered pinyin with verified provenance', async () => {
     await loadFixture(testDb);
     await testDb.reviewState.createMany({ data: ['initial:x', 'final:iang', 'tone:3'].map((atomId) => ({
@@ -69,12 +81,12 @@ describe('submitRep', () => {
       userId: DEFAULT_USER_ID, atomId: 'initial:x', skill: 'hear',
     } })).toBe(0);
   });
-  it('grades a correct typed recall and schedules the atom forward', async () => {
+  it('grades a correct canonical stroke answer and schedules the atom forward', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
+    const { session, rep } = await repOfDrill('write-strokes');
 
     const result = await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
-      { answer: { kind: 'text', text: rep.atom.form } }, NOW);
+      { answer: { kind: 'strokes', strokes: rep.writing!.medians } }, NOW);
 
     expect(result).toMatchObject({ correct: true, rating: 'good', provenance: 'verified' });
     expect(result.expected).toBe(rep.atom.form);
@@ -92,7 +104,7 @@ describe('submitRep', () => {
 
   it('grades a wrong answer as again and counts no verified success', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
+    const { session, rep } = await repOfDrill('write-strokes');
     const result = await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
       { answer: { kind: 'text', text: 'definitely-wrong' }, effort: 'easy' }, NOW);
 
@@ -106,16 +118,16 @@ describe('submitRep', () => {
 
   it('honours an effort hint only on a correct answer', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
+    const { session, rep } = await repOfDrill('write-strokes');
     const result = await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
-      { answer: { kind: 'text', text: rep.atom.form }, effort: 'easy' }, NOW);
+      { answer: { kind: 'strokes', strokes: rep.writing!.medians }, effort: 'easy' }, NOW);
     expect(result.rating).toBe('easy');
   });
 
   it('refuses an already answered rep without crediting it twice', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
-    const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+    const { session, rep } = await repOfDrill('write-strokes');
+    const payload = { answer: { kind: 'strokes' as const, strokes: rep.writing!.medians } };
     await submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW);
     await expect(submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW))
       .rejects.toThrow(/already answered/i);
@@ -127,9 +139,9 @@ describe('submitRep', () => {
 
   it('gives the same not-found error for unknown and unowned reps or sessions', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
+    const { session, rep } = await repOfDrill('write-strokes');
     await testDb.user.create({ data: { id: 'user:other' } });
-    const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+    const payload = { answer: { kind: 'strokes' as const, strokes: rep.writing!.medians } };
 
     for (const [userId, sessionId, repId] of [
       [DEFAULT_USER_ID, 'session:missing', rep.id],
@@ -145,11 +157,11 @@ describe('submitRep', () => {
 
   it('refuses a pending rep after its session is completed', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
+    const { session, rep } = await repOfDrill('write-strokes');
     await completeSession(testDb, DEFAULT_USER_ID, session.id, NOW);
 
     await expect(submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
-      { answer: { kind: 'text', text: rep.atom.form } }, NOW))
+      { answer: { kind: 'strokes', strokes: rep.writing!.medians } }, NOW))
       .rejects.toThrow(/session completed/i);
     expect(await testDb.reviewState.count()).toBe(0);
     expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).status).toBe('pending');
@@ -157,7 +169,7 @@ describe('submitRep', () => {
 
   it('refuses a queued target that became locked before submission', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
+    const { session, rep } = await repOfDrill('write-strokes');
     await testDb.composition.create({
       data: {
         parentId: rep.atom.id, childId: 'component:ri', slotIndex: 10,
@@ -166,7 +178,7 @@ describe('submitRep', () => {
     });
 
     await expect(submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
-      { answer: { kind: 'text', text: rep.atom.form } }, NOW))
+      { answer: { kind: 'strokes', strokes: rep.writing!.medians } }, NOW))
       .rejects.toThrow(/locked/i);
     expect(await testDb.reviewState.count()).toBe(0);
     expect((await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } })).status).toBe('pending');
@@ -219,9 +231,9 @@ describe('submitRep', () => {
     if (shu === undefined || heng === undefined) throw new Error('expected both strokes due');
 
     const first = await submitRep(testDb, DEFAULT_USER_ID, session.id, shu.id,
-      { answer: { kind: 'text', text: shu.atom.form }, effort: 'easy' }, NOW);
+      { answer: { kind: 'strokes', strokes: shu.writing!.medians }, effort: 'easy' }, NOW);
     const second = await submitRep(testDb, DEFAULT_USER_ID, session.id, heng.id,
-      { answer: { kind: 'text', text: heng.atom.form }, effort: 'easy' }, NOW);
+      { answer: { kind: 'strokes', strokes: heng.writing!.medians }, effort: 'easy' }, NOW);
     expect(first.newlyUnlocked).toEqual([]);
     expect(second.newlyUnlocked.map((atom) => atom.id)).toEqual(['component:ri']);
   });
@@ -250,7 +262,7 @@ describe('submitRep', () => {
 
   it('rolls back the scheduler write when a later step fails', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
+    const { session, rep } = await repOfDrill('write-strokes');
     const before = await testDb.rep.findUniqueOrThrow({ where: { id: rep.id } });
     const stateBefore = await testDb.reviewState.create({
       data: {
@@ -261,7 +273,7 @@ describe('submitRep', () => {
     vi.stubEnv('APP_TIMEZONE', 'Invalid/Zone');
     try {
       await expect(submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
-        { answer: { kind: 'text', text: rep.atom.form } }, NOW))
+        { answer: { kind: 'strokes', strokes: rep.writing!.medians } }, NOW))
         .rejects.toThrow(RangeError);
     } finally {
       vi.unstubAllEnvs();
@@ -274,8 +286,8 @@ describe('submitRep', () => {
 
   it('serializes simultaneous duplicate submissions', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
-    const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+    const { session, rep } = await repOfDrill('write-strokes');
+    const payload = { answer: { kind: 'strokes' as const, strokes: rep.writing!.medians } };
     const results = await Promise.allSettled([
       submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW),
       submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW),
@@ -290,14 +302,14 @@ describe('submitRep', () => {
 
   it('serializes different reps for the same atom and skill without losing a review', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
+    const { session, rep } = await repOfDrill('write-strokes');
     const duplicate = await testDb.rep.create({
       data: {
         sessionId: session.id, position: 999, atomId: rep.atom.id, skill: rep.skill,
         drill: rep.drill,
       },
     });
-    const payload = { answer: { kind: 'text' as const, text: rep.atom.form } };
+    const payload = { answer: { kind: 'strokes' as const, strokes: rep.writing!.medians } };
     await Promise.all([
       submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id, payload, NOW),
       submitRep(testDb, DEFAULT_USER_ID, session.id, duplicate.id, payload, NOW),
@@ -310,10 +322,10 @@ describe('submitRep', () => {
 
   it('serializes completion against submission', async () => {
     await loadFixture(testDb);
-    const { session, rep } = await repOfDrill('recall-text');
+    const { session, rep } = await repOfDrill('write-strokes');
     const results = await Promise.allSettled([
       submitRep(testDb, DEFAULT_USER_ID, session.id, rep.id,
-        { answer: { kind: 'text', text: rep.atom.form } }, NOW),
+        { answer: { kind: 'strokes', strokes: rep.writing!.medians } }, NOW),
       completeSession(testDb, DEFAULT_USER_ID, session.id, NOW),
     ]);
     expect(results[1]?.status).toBe('fulfilled');

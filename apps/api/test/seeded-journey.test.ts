@@ -90,7 +90,8 @@ it('studies from root hearing to an audible, fully unlocked syllable over HTTP',
           answer = { kind: 'assembly', slots: edges.map((edge) => ({
             slotIndex: edge.slotIndex, atomId: edge.childId,
           })) };
-        } else answer = { kind: 'text', text: rep.atom.form };
+        } else if (rep.drill === 'write-strokes') answer = { kind: 'strokes', strokes: rep.writing!.medians };
+        else answer = { kind: 'text', text: rep.atom.form };
         const graded = await app.inject({ method: 'POST',
           url: `/sessions/${session.id}/reps/${rep.id}`,
           payload: { answer, effort: 'easy' },

@@ -34,6 +34,32 @@ afterEach(async () => {
 });
 
 describe('startSession', () => {
+  it('filters writing before selection and preserves incompatible resumed reps', async () => {
+    await loadFixture(testDb);
+    const first = await startSession(testDb, DEFAULT_USER_ID, NOW);
+    const write = first.reps.find(rep => rep.skill === 'write')!;
+    const resumed = await startSession(testDb, DEFAULT_USER_ID, NOW, undefined, { writing: false });
+    expect(resumed.reps.map(rep => rep.id)).toContain(write.id);
+    await completeSession(testDb, DEFAULT_USER_ID, first.id, NOW);
+    const reduced = await startSession(testDb, DEFAULT_USER_ID, TOMORROW, undefined, { writing: false });
+    expect(reduced.reps.some(rep => rep.skill === 'write')).toBe(false);
+    expect(reduced.reps).toHaveLength(3);
+  });
+
+  it('upgrades only pending writes and derives counts from all persisted rows', async () => {
+    await loadFixture(testDb);
+    const session = await testDb.session.create({ data: { userId: DEFAULT_USER_ID, goalReps: 40,
+      reps: { create: ['answered', 'skipped', 'pending'].map((status, position) => ({
+        atomId: 'stroke:heng', skill: 'write', drill: 'recall-text', position, status,
+      })) } }, include: { reps: true } });
+    const before = session.reps.find(rep => rep.status === 'answered')!;
+    const resumed = await currentSession(testDb, DEFAULT_USER_ID);
+    expect(resumed?.counts).toEqual({ total: 3, answered: 1, skipped: 1, pending: 1, unavailable: 0 });
+    expect(resumed?.reps[0]?.drill).toBe('write-strokes');
+    expect(resumed?.reps[0]?.writing?.medians.length).toBeGreaterThan(0);
+    expect(await testDb.rep.findUnique({ where: { id: before.id } })).toEqual(before);
+  });
+
   it('persists an ordered, schedulable queue of unlocked root atoms', async () => {
     await loadFixture(testDb);
 
@@ -198,6 +224,9 @@ describe('currentSession', () => {
 
     const resumed = await currentSession(testDb, DEFAULT_USER_ID);
     expect(resumed?.reps.map((rep) => rep.id)).not.toContain(target.id);
+    expect(resumed?.counts.unavailable).toBe(2);
+    expect(resumed!.counts.pending).toBe(resumed!.reps.length + resumed!.counts.unavailable);
+    expect(resumed!.counts.total).toBe(resumed!.counts.answered + resumed!.counts.skipped + resumed!.counts.pending);
   });
 });
 
