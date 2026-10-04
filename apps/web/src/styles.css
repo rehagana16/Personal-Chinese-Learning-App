@@ -106,3 +106,13 @@ p { color: var(--muted); line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+.session-drill { margin-block: 2rem; }
+.session-drill fieldset { border: 0; padding: 0; margin: 1.5rem 0; }
+.session-drill legend { margin-bottom: .75rem; }
+.session-choice { display: flex; align-items: center; gap: .75rem; min-height: 44px; padding: .5rem; overflow-wrap: anywhere; }
+.session-text, .session-effort { display: grid; gap: .5rem; margin-block: 1rem; }
+.session-text input, .session-effort select { min-height: 44px; width: 100%; max-width: 24rem; padding: .5rem; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .25rem; }
+.session-feedback, .session-confirm { margin-block: 1.5rem; padding: 1rem; border: 1px solid currentColor; border-radius: .5rem; overflow-wrap: anywhere; }
+.session-page .study-button { margin: .5rem .5rem .5rem 0; }
+.session-end { display: block; }
