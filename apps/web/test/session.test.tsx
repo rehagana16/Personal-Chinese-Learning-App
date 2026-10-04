@@ -142,3 +142,27 @@ it.each(['rep_locked', 'rep_skipped'])('refreshes changed availability after %s 
   expect(calls).toEqual(['/api/sessions/current', '/api/sessions/s1/reps/r1', '/api/sessions/current']);
   expect(screen.queryByText(/Answer saved/)).toBeNull();
 });
+it.each([false, true])('keeps skipped explanation after the real queue shape removes it (closed=%s)', async (closed) => {
+  let posted = false;
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options?: RequestInit) => {
+    if (options?.method === 'POST') { posted = true; throw new Error('lost'); }
+    if (path.endsWith('/r1')) return json({ sessionId: 's1', repId: 'r1', status: 'skipped', correct: null, rating: null, provenance: null, answeredAt: null, sessionCompletedAt: closed ? 'now' : null });
+    if (!posted) return json(session);
+    if (closed) return json({ error: 'no_open_session' }, 404);
+    return json({ ...session, reps: [{ ...session.reps[0], id: 'r2', position: 1 }], counts: { total: 2, answered: 0, skipped: 1, pending: 1, unavailable: 0 } });
+  }));
+  mount(); fireEvent.click(await screen.findByLabelText('sun')); fireEvent.click(screen.getByText('Submit answer'));
+  await waitFor(() => expect(screen.getByText('End session')).toBeEnabled());
+  expect(screen.getByRole('alert')).toHaveTextContent('skipped');
+  expect(screen.getByRole('alert')).not.toHaveTextContent('saved');
+  expect(screen.queryByText('Retry same answer')).toBeNull();
+  if (closed) {
+    expect(screen.getByRole('alert')).toHaveTextContent('closed');
+    expect(screen.queryByText('Continue available reps')).toBeNull();
+  } else {
+    expect(screen.getByText('0 answered · 1 skipped · 1 pending')).toBeVisible();
+    fireEvent.click(screen.getByText('Continue available reps'));
+    expect(await screen.findByText('Submit answer')).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+  }
+});

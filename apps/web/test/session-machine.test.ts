@@ -46,3 +46,16 @@ describe('durable session transitions', () => {
     expect(failed.result).toEqual(state.result);
   });
 });
+it.each([false, true])('preserves an authoritative skipped outcome when refresh removes the rep (closed=%s)', (closed) => {
+  const receiptState = reduceSession(reconciling(), { type: 'receipt', receipt: { ...pending, status: 'skipped', sessionCompletedAt: closed ? 'now' : null } });
+  const refreshed = reduceSession(receiptState, { type: 'loaded', session: { ...session, completedAt: closed ? 'now' : null, reps: [], counts: { total: 1, answered: 0, skipped: 1, pending: 0, unavailable: 0 } } });
+  expect(refreshed.message).toContain('skipped');
+  expect(refreshed.message).not.toContain('saved');
+  expect(refreshed.session?.counts.skipped).toBe(1);
+  expect(refreshed.rep?.id).toBe('r1');
+  expect(reduceSession(refreshed, { type: 'retry' })).toEqual(refreshed);
+  if (closed) {
+    expect(refreshed.message).toContain('closed');
+    expect(reduceSession(refreshed, { type: 'next' })).toEqual(refreshed);
+  } else expect(reduceSession(refreshed, { type: 'next' }).phase).toBe('loading');
+});
