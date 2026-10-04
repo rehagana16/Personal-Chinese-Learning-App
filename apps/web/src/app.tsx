@@ -1,4 +1,6 @@
-import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router';
+import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import { TodayPage } from './pages/today.js';
+import { AtomDetailPage } from './pages/atom-detail.js';
 
 function PageFrame({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
@@ -14,17 +16,8 @@ function PageFrame({ children }: { children: React.ReactNode }): React.JSX.Eleme
   );
 }
 
-function Today(): React.JSX.Element {
-  return <PageFrame><p className="eyebrow">Your study desk</p><h1>Today</h1><p>Study overview is being prepared.</p></PageFrame>;
-}
-
 function Session(): React.JSX.Element {
   return <PageFrame><p className="eyebrow">Practice</p><h1>Session</h1><p>Practice session is being prepared.</p><Link className="page-back-link" to="/">Back to Today</Link></PageFrame>;
-}
-
-function AtomDetail(): React.JSX.Element {
-  const { id } = useParams();
-  return <PageFrame><p className="eyebrow">Atom detail</p><h1>{id}</h1><p>Atom details are being prepared.</p><Link className="page-back-link" to="/">Back to Today</Link></PageFrame>;
 }
 
 function NotFound(): React.JSX.Element {
@@ -35,9 +28,9 @@ export function App(): React.JSX.Element {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Today />} />
+        <Route path="/" element={<PageFrame><TodayPage /></PageFrame>} />
         <Route path="/session" element={<Session />} />
-        <Route path="/atom/:id" element={<AtomDetail />} />
+        <Route path="/atom/:id" element={<PageFrame><AtomDetailPage /></PageFrame>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

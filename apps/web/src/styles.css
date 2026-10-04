@@ -59,9 +59,49 @@ a { color: var(--jade); text-underline-offset: 0.2em; }
 h1 { margin: 0 0 var(--space-3); font-family: 'Noto Serif CJK SC', 'Georgia', serif; font-size: clamp(2.5rem, 7vw, 4rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; }
 p { color: var(--muted); line-height: 1.6; }
 
+.study-page { min-width: 0; }
+.study-day { margin: calc(-1 * var(--space-2)) 0 var(--space-4); font-variant-numeric: tabular-nums; }
+.study-page h2 { margin: 0 0 var(--space-1); color: var(--ink); font-size: 1.2rem; }
+.study-page p { margin-top: 0; }
+.today-goal { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.today-goal p { margin-bottom: var(--space-1); }
+.goal-ring { flex: none; display: grid; place-items: center; width: 124px; height: 124px; border-radius: 50%; background: conic-gradient(var(--jade) var(--goal-progress), var(--line) 0); }
+.goal-ring::before { content: ''; grid-area: 1 / 1; width: 104px; height: 104px; border-radius: 50%; background: var(--paper); }
+.goal-ring span { grid-area: 1 / 1; z-index: 1; color: var(--ink); font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.goal-ring small { font-size: 0.85rem; font-weight: 400; }
+.today-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-4) 0; }
+.today-facts > div { min-width: 0; padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.today-facts dt { color: var(--muted); font-size: 0.85rem; }
+.today-facts dd { margin: var(--space-1) 0 0; color: var(--ink); font-weight: 650; }
+.today-action { margin-bottom: var(--space-5); }
+.study-button { min-height: 44px; padding: 0.65rem 1.1rem; border: 1px solid var(--jade); border-radius: 5px; color: var(--jade); background: transparent; cursor: pointer; }
+.study-button.primary { color: var(--paper); background: var(--jade); }
+.study-button:disabled { opacity: 0.6; cursor: wait; }
+.study-note { font-size: 0.9rem; }
+.today-action .study-note { margin-top: var(--space-2); }
+.next-unlocks, .atom-section { padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.next-unlocks ul, .atom-list { margin: var(--space-2) 0 var(--space-4); padding-left: 1.25rem; }
+.next-unlocks li, .atom-list li { margin-bottom: var(--space-2); overflow-wrap: anywhere; }
+.next-unlocks li a, .atom-list li a { display: inline-flex; align-items: center; min-height: 44px; gap: 0.3rem; }
+.next-unlocks li p { margin: var(--space-1) 0 0; }
+.atom-heading { display: flex; align-items: center; gap: var(--space-2); }
+.atom-heading h1 { margin: 0; }
+.atom-status { padding: 0.25rem 0.6rem; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+.atom-reading { margin: var(--space-1) 0 0; font-size: 1.2rem; }
+.atom-meaning { margin-bottom: var(--space-4); color: var(--ink); font-size: 1.35rem; }
+.atom-section { margin-top: var(--space-3); }
+.atom-list li > span { display: block; color: var(--muted); font-size: 0.9rem; }
+
 @media (max-width: 600px) {
   .site-header { min-height: 68px; }
   .page-content { padding-top: var(--space-4); }
+  .today-goal { gap: var(--space-2); }
+  .goal-ring { width: 96px; height: 96px; }
+  .goal-ring::before { width: 78px; height: 78px; }
+  .goal-ring span { font-size: 1.3rem; }
+  .today-facts { grid-template-columns: 1fr; gap: 0; }
+  .today-facts > div { display: flex; justify-content: space-between; gap: var(--space-2); }
+  .today-facts dd { margin: 0; text-align: right; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
