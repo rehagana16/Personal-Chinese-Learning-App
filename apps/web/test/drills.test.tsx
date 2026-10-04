@@ -1,0 +1,143 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { Answer, Atom, RepView } from '@app/contracts';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { DrillInput } from '../src/drills/drill.js';
+import { SessionPage } from '../src/pages/session.js';
+
+const atom = (id: string, form = id): Atom => ({ id, kind: 'component', track: 'hanzi', form, label: form, meaning: null, pinyin: null, mnemonic: null, mnemonicReviewed: false, strokePaths: null, strokeMedians: null, audioBasename: null });
+const base = (overrides: Partial<RepView> = {}): RepView => ({
+  id: 'rep-1', position: 0, atom: atom('character:target', '目'), audioUrl: null,
+  skill: 'recognize', drill: 'recognize-choice', isNew: true,
+  choices: [{ id: 'a', label: 'eye' }, { id: 'b', label: 'sun' }], slots: [], candidates: [], writing: null,
+  ...overrides,
+});
+const mount = (rep: RepView, onAnswer = vi.fn<(answer: Answer) => void>(), answer: Answer | null = null) => {
+  const view = render(<DrillInput rep={rep} disabled={false} answer={answer} onAnswer={onAnswer} feedback={false} />);
+  return { ...view, onAnswer };
+};
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it('shows the actual small choice pool and a representative stroke-root outline', () => {
+  const root = base({ atom: { ...atom('stroke:heng', 'unknown'), kind: 'stroke', label: 'horizontal stroke' },
+    writing: { mode: 'trace', representative: true, paths: ['M 0 0 L 100 0'], medians: [[[0, 0], [100, 0]]], viewBox: [0, 0, 1024, 1024] } });
+  const { onAnswer } = mount(root);
+  expect(screen.getAllByRole('radio')).toHaveLength(2);
+  expect(screen.getByRole('img', { name: /representative stroke example/i }).querySelector('path')).not.toBeNull();
+  expect(screen.queryByText('unknown')).toBeNull();
+  fireEvent.click(screen.getByRole('radio', { name: 'eye' }));
+  expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'choice', choiceId: 'a' });
+});
+
+it('conceals hearing target in text and accessible names until feedback and never autoplays', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  const target = { ...atom('initial:x', 'x'), kind: 'initial' as const, track: 'pinyin' as const, pinyin: 'xi1' };
+  const rep = base({ atom: target, skill: 'hear', audioUrl: '/media/initial%3Ax', choices: [{ id: 'initial:x', label: 'Option X' }, { id: 'initial:s', label: 'Option S' }] });
+  const { container, onAnswer, rerender } = mount(rep);
+  expect(screen.queryByText(target.form)).toBeNull();
+  expect(screen.queryByText(target.pinyin!)).toBeNull();
+  expect(container.textContent).not.toContain(target.pinyin);
+  expect([...container.querySelectorAll('[aria-label],[title]')].map((node) => `${node.getAttribute('aria-label')} ${node.getAttribute('title')}`).join(' ')).not.toContain(target.pinyin);
+  expect(play).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Play reference audio' }));
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByRole('radio', { name: 'Option S' }));
+  expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'choice', choiceId: 'initial:s' });
+  rerender(<DrillInput rep={rep} disabled={true} answer={null} onAnswer={onAnswer} feedback={true} />);
+  expect(screen.getByText(/Reference: x/)).toBeVisible();
+});
+
+it('accepts exact numbered pinyin without a pronunciation claim and handles media failure', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('blocked'));
+  const target = { ...atom('syllable:ma3', '马'), kind: 'syllable' as const, track: 'pinyin' as const, pinyin: 'ma3' };
+  const rep = base({ atom: target, skill: 'hear', drill: 'recall-text', audioUrl: '/media/syllable%3Ama3', choices: [] });
+  const { onAnswer, rerender } = mount(rep);
+  expect(screen.queryByText('马')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Play reference audio' }));
+  expect(await screen.findByRole('status')).toHaveTextContent('could not play');
+  fireEvent.change(screen.getByRole('textbox', { name: /numbered pinyin/i }), { target: { value: 'ma3' } });
+  expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'text', text: 'ma3' });
+  rerender(<DrillInput rep={{ ...rep, audioUrl: null }} disabled={false} answer={null} onAnswer={onAnswer} feedback={false} />);
+  expect(screen.getByRole('status')).toHaveTextContent('unavailable');
+});
+
+it('assigns repeated candidate occurrences by keyboard and removes them', () => {
+  const repeatedId = 'component:ri';
+  const rep = base({ skill: 'assemble', drill: 'assemble', slots: [{ slotIndex: 0, layout: 'left-right' }, { slotIndex: 1, layout: 'left-right' }], candidates: [atom(repeatedId, '日'), atom(repeatedId, '日')] });
+  const { onAnswer } = mount(rep);
+  const tiles = screen.getAllByRole('button', { name: /^select tile \d/i });
+  fireEvent.click(tiles[0]!);
+  fireEvent.click(screen.getByRole('button', { name: /place in left part/i }));
+  expect(tiles[0]).toBeDisabled();
+  fireEvent.click(tiles[1]!);
+  fireEvent.click(screen.getByRole('button', { name: /place in right part/i }));
+  expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'assembly', slots: [{ slotIndex: 0, atomId: repeatedId }, { slotIndex: 1, atomId: repeatedId }] });
+  fireEvent.click(screen.getByRole('button', { name: /remove from left part/i }));
+  expect(tiles[0]).toBeEnabled();
+  expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'assembly', slots: [{ slotIndex: 1, atomId: repeatedId }] });
+});
+
+it('supports keyboard assignment and drag replacement without consuming a tile twice', async () => {
+  const user = userEvent.setup();
+  const rep = base({ skill: 'assemble', drill: 'assemble', slots: [{ slotIndex: 0, layout: 'left-right' }, { slotIndex: 1, layout: 'left-right' }], candidates: [atom('component:a', 'A'), atom('component:b', 'B')] });
+  const { onAnswer } = mount(rep);
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Select tile for Left part' })).toHaveFocus();
+  await user.tab();
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Select tile 1: A' })).toHaveFocus();
+  await user.keyboard('{Enter}');
+  await user.tab({ shift: true });
+  await user.tab({ shift: true });
+  await user.keyboard('{Enter}');
+  expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'assembly', slots: [{ slotIndex: 0, atomId: 'component:a' }] });
+  const transfer = { value: '', setData(_type: string, value: string) { this.value = value; }, getData() { return this.value; } };
+  fireEvent.dragStart(screen.getByRole('button', { name: 'Select tile 2: B' }), { dataTransfer: transfer });
+  fireEvent.dragOver(screen.getByRole('button', { name: 'Remove from Left part' }), { dataTransfer: transfer });
+  fireEvent.drop(screen.getByRole('button', { name: 'Remove from Left part' }), { dataTransfer: transfer });
+  expect(screen.getByRole('button', { name: 'Select tile 1: A' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Select tile 2: B' })).toBeDisabled();
+  expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'assembly', slots: [{ slotIndex: 0, atomId: 'component:b' }] });
+});
+
+it('renders three-part rows and columns, ordered strokes, pinyin slots, and honest enclosure', () => {
+  const layouts = [
+    { layout: 'left-right', labels: ['Left part', 'Middle part', 'Right part'], className: 'assembly-row' },
+    { layout: 'top-bottom', labels: ['Top part', 'Middle part', 'Bottom part'], className: 'assembly-column' },
+    { layout: 'stroke-seq', labels: ['Stroke 1', 'Stroke 2', 'Stroke 3'], className: 'assembly-sequence' },
+  ] as const;
+  for (const item of layouts) {
+    const rep = base({ skill: 'assemble', drill: 'assemble', slots: [0, 1, 2].map((slotIndex) => ({ slotIndex, layout: item.layout })) });
+    const view = mount(rep);
+    for (const label of item.labels) expect(screen.getByText(label)).toBeVisible();
+    expect(view.container.querySelector(`.${item.className}`)).not.toBeNull();
+    view.unmount();
+  }
+  const pinyin = base({ skill: 'assemble', drill: 'assemble', slots: ['initial', 'final', 'tone'].map((layout, slotIndex) => ({ slotIndex, layout: layout as 'initial' | 'final' | 'tone' })) });
+  const p = mount(pinyin);
+  for (const label of ['Initial', 'Final', 'Tone']) expect(screen.getByText(label)).toBeVisible();
+  p.unmount();
+  mount(base({ skill: 'assemble', drill: 'assemble', slots: [0, 1].map((slotIndex) => ({ slotIndex, layout: 'enclosure' })) }));
+  expect(screen.getByText('Outer part')).toBeVisible();
+  expect(screen.getByText('Inner part')).toBeVisible();
+  expect(screen.getByText('The opening direction is not available in this content.')).toBeVisible();
+});
+
+it('keeps the hearing target concealed in the session and sends exact typed pinyin', async () => {
+  const target = { ...atom('syllable:ma3', '马'), kind: 'syllable' as const, track: 'pinyin' as const, pinyin: 'ma3' };
+  const rep = base({ atom: target, skill: 'hear', drill: 'recall-text', audioUrl: '/media/syllable%3Ama3', choices: [] });
+  const posts: unknown[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (_path: string, options?: RequestInit) => {
+    if (options?.method === 'POST') { posts.push(JSON.parse(options.body as string)); return new Response(JSON.stringify({ correct: true, rating: 'good', provenance: 'verified', expected: 'ma3', newlyUnlocked: [] })); }
+    return new Response(JSON.stringify({ id: 'session-1', goalReps: 20, completedAt: null, counts: { total: 1, answered: 0, skipped: 0, pending: 1, unavailable: 0 }, reps: [rep] }));
+  }));
+  const view = render(<MemoryRouter initialEntries={['/session']}><Routes><Route path="/session" element={<SessionPage />} /></Routes></MemoryRouter>);
+  await screen.findByRole('textbox', { name: /numbered pinyin/i });
+  expect(screen.queryByText(target.form)).toBeNull();
+  expect(screen.queryByText(target.pinyin)).toBeNull();
+  expect([...view.container.querySelectorAll('[aria-label],[title]')].map((node) => `${node.getAttribute('aria-label')} ${node.getAttribute('title')}`).join(' ')).not.toContain(target.pinyin);
+  fireEvent.change(screen.getByRole('textbox', { name: /numbered pinyin/i }), { target: { value: 'ma3' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
+  await waitFor(() => expect(posts).toEqual([{ answer: { kind: 'text', text: 'ma3' } }]));
+});

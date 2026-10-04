@@ -481,8 +481,9 @@ Provide Undo/Clear with accessible names and disabled states, and retain a cente
 
 **Files:** Create `apps/web/src/drills/recognition.tsx`, `apps/web/src/drills/hearing.tsx`, `apps/web/src/drills/assembly.tsx`, `apps/web/src/drills/drill.tsx`, and `apps/web/test/drills.test.tsx`; modify `apps/web/src/pages/session.tsx` and `apps/web/src/styles.css`.
 
-**Interfaces:** Produce `DrillInput(props: { rep: RepView; disabled: boolean; answer: Answer | null; onAnswer: (answer: Answer) => void; feedback: boolean }): React.JSX.Element`.
+**Interfaces:** Produce `DrillInput(props: { rep: RepView; disabled: boolean; answer: Answer | null; onAnswer: (answer: Answer) => void; feedback: boolean; onDrawingChange?: (drawing: boolean) => void }): React.JSX.Element`.
 Recognition, Hearing, and Assembly components accept the same props; Writing is adapted to Task 10's stroke value interface.
+Forward the optional writing-gesture callback to preserve Task 10's Submit guard while a stroke is incomplete.
 Assembly local tile keys are `${rep.id}:${candidateIndex}`, and assignments map slotIndex to tile key until submission converts them to atom IDs.
 
 - [ ] **Step 1: Write small-pool, hearing concealment, repeated-tile, and layout tests.**

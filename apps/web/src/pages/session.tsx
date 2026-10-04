@@ -1,10 +1,10 @@
-﻿import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
-import { repReceiptSchema, repResultSchema, sessionViewSchema, type Answer, type Effort, type RepView, type SampledStrokes, type SubmitRep } from '@app/contracts';
+import { repReceiptSchema, repResultSchema, sessionViewSchema, type Answer, type Effort, type SubmitRep } from '@app/contracts';
 import { apiGet, apiPost, ApiError } from '../api.js';
 import { initialSessionState, reduceSession } from '../session/session-machine.js';
-import { WritingDrill } from '../drills/writing.js';
+import { DrillInput, supportsDrill } from '../drills/drill.js';
 
 const completionSchema = z.object({ status: z.literal('completed') });
 
@@ -16,19 +16,12 @@ function writingAvailable(): boolean {
     && typeof SVGElement.prototype.setPointerCapture === 'function';
 }
 
-// This answer-only boundary is shared by the upcoming drill components.
-function AnswerInput({ rep, answer, disabled, onAnswer }: {
-  rep: RepView; answer: Answer | undefined; disabled: boolean; onAnswer: (answer: Answer) => void;
-}): React.JSX.Element {
-  if (rep.drill === 'recognize-choice') return <fieldset disabled={disabled}><legend>Choose your answer</legend>{rep.choices.map((choice) => <label className="session-choice" key={choice.id}><input type="radio" name="answer" checked={answer?.kind === 'choice' && answer.choiceId === choice.id} onChange={() => onAnswer({ kind: 'choice', choiceId: choice.id })} />{choice.label}</label>)}</fieldset>;
-  return <label className="session-text">Your answer<input maxLength={64} disabled={disabled} value={answer?.kind === 'text' ? answer.text : ''} onChange={(event) => onAnswer({ kind: 'text', text: event.target.value })} /></label>;
-}
-
 export function SessionPage(): React.JSX.Element {
   const [state, dispatch] = useReducer(reduceSession, initialSessionState);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [effort, setEffort] = useState<Effort | undefined>();
+  const effortRef = useRef<Effort | undefined>(undefined);
   const [drawing, setDrawing] = useState(false);
   const lock = useRef(false);
   const generation = useRef(0);
@@ -54,7 +47,7 @@ export function SessionPage(): React.JSX.Element {
     return () => { generation.current++; read.current?.abort(); };
   }, []);
 
-  useEffect(() => { setEffort(undefined); setDrawing(false); }, [state.rep?.id]);
+  useLayoutEffect(() => { effortRef.current = undefined; setEffort(undefined); setDrawing(false); }, [state.rep?.id]);
 
   async function reconcile(value: number): Promise<void> {
     if (!state.session || !state.rep) return;
@@ -107,14 +100,15 @@ export function SessionPage(): React.JSX.Element {
   }
 
   const writingRep = state.rep?.drill === 'write-strokes' && state.rep.skill === 'write';
-  const unsupported = state.rep && (writingRep ? !writingAvailable() || !state.rep.writing : !['recognize-choice', 'recall-text'].includes(state.rep.drill));
+  const unsupported = state.rep && (!supportsDrill(state.rep) || (writingRep && !writingAvailable()));
   const canAnswer = state.phase === 'answering' && !unsupported;
   const feedback = state.result ?? (state.receipt?.status === 'answered' ? state.receipt : null);
   const answer = state.submission?.answer;
-  const validAnswer = answer && (answer.kind === 'text' ? answer.text.trim().length > 0 : answer.kind === 'strokes' ? answer.strokes.length > 0 && !drawing : true);
+  const validAnswer = answer && (answer.kind === 'text' ? answer.text.trim().length > 0 : answer.kind === 'strokes' ? answer.strokes.length > 0 && !drawing : answer.kind === 'assembly' ? answer.slots.length === state.rep?.slots.length && answer.slots.every((slot) => state.rep?.slots.some((expected) => expected.slotIndex === slot.slotIndex)) : true);
   const pendingWork = busy || ['loading', 'submitting', 'reconciling', 'completing'].includes(state.phase);
   function input(next: Answer): void {
-    const submission: SubmitRep = { answer: next, ...(effort ? { effort } : {}) };
+    const selectedEffort = effortRef.current;
+    const submission: SubmitRep = { answer: next, ...(selectedEffort ? { effort: selectedEffort } : {}) };
     dispatch({ type: 'input', submission });
   }
 
@@ -124,12 +118,13 @@ export function SessionPage(): React.JSX.Element {
     {state.phase === 'loading' && <p role="status">Loading session...</p>}
     {state.message && <p role={['blocked', 'error'].includes(state.phase) ? 'alert' : 'status'}>{state.message}</p>}
     {state.rep && <section className="session-drill" aria-label="Current practice rep">
-      <h2>{state.rep.skill === 'hear' && !feedback ? 'Listen and answer' : writingRep && state.rep.writing?.mode === 'recall' && !feedback ? 'Write from memory' : state.rep.atom.form}</h2>
+      <h2>{state.rep.skill === 'hear' && !feedback ? 'Listen and answer' : writingRep && state.rep.writing?.mode === 'recall' && !feedback ? 'Write from memory' : state.rep.atom.kind === 'stroke' && state.rep.skill === 'recognize' ? 'Identify the stroke' : state.rep.atom.form}</h2>
       {unsupported && !feedback && <p>{state.rep.skill === 'write' && !writingAvailable() ? 'Writing input is unavailable. Continue on a compatible device, or end this session explicitly.' : 'This drill is not available in this client yet. Continue on a compatible device, or end this session explicitly.'}</p>}
       {canAnswer && <>
-        {writingRep ? <WritingDrill rep={state.rep} disabled={pendingWork || confirmEnd} value={answer?.kind === 'strokes' ? answer.strokes : []} onChange={(strokes: SampledStrokes) => input({ kind: 'strokes', strokes })} onDrawingChange={setDrawing} /> : <AnswerInput rep={state.rep} answer={answer} disabled={pendingWork || confirmEnd} onAnswer={(next) => input(next)} />}
+        <DrillInput rep={state.rep} disabled={pendingWork || confirmEnd} answer={answer ?? null} onAnswer={input} feedback={false} onDrawingChange={setDrawing} />
         <label className="session-effort">Effort<select aria-label="Effort" disabled={pendingWork || confirmEnd} value={effort ?? 'default'} onChange={(event) => {
           const effort = event.target.value === 'default' ? undefined : event.target.value as Effort;
+          effortRef.current = effort;
           setEffort(effort);
           if (answer) dispatch({ type: 'input', submission: { answer, ...(effort ? { effort } : {}) } });
         }}><option value="default">Default</option><option value="hard">Hard</option><option value="easy">Easy</option></select></label>
