@@ -116,3 +116,10 @@ p { color: var(--muted); line-height: 1.6; }
 .session-feedback, .session-confirm { margin-block: 1.5rem; padding: 1rem; border: 1px solid currentColor; border-radius: .5rem; overflow-wrap: anywhere; }
 .session-page .study-button { margin: .5rem .5rem .5rem 0; }
 .session-end { display: block; }
+.writing-drill { max-width: 38rem; }
+.writing-surface { display: block; width: min(100%, 34rem); aspect-ratio: 1; margin-inline: auto; border: 1px solid var(--line); border-radius: .5rem; background: #fffefa; touch-action: none; }
+.writing-paper { fill: #fffefa; }
+.writing-guide { fill: none; stroke: #b4cfc3; stroke-width: 5; }
+.writing-guide circle { fill: var(--jade); stroke: none; }
+.writing-ink { fill: none; stroke: var(--ink); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+.writing-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

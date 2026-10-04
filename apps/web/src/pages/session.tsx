@@ -1,9 +1,10 @@
 ﻿import { useEffect, useReducer, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
-import { repReceiptSchema, repResultSchema, sessionViewSchema, type Answer, type Effort, type RepView, type SubmitRep } from '@app/contracts';
+import { repReceiptSchema, repResultSchema, sessionViewSchema, type Answer, type Effort, type RepView, type SampledStrokes, type SubmitRep } from '@app/contracts';
 import { apiGet, apiPost, ApiError } from '../api.js';
 import { initialSessionState, reduceSession } from '../session/session-machine.js';
+import { WritingDrill } from '../drills/writing.js';
 
 const completionSchema = z.object({ status: z.literal('completed') });
 
@@ -28,6 +29,7 @@ export function SessionPage(): React.JSX.Element {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [effort, setEffort] = useState<Effort | undefined>();
+  const [drawing, setDrawing] = useState(false);
   const lock = useRef(false);
   const generation = useRef(0);
   const read = useRef<AbortController | null>(null);
@@ -52,7 +54,7 @@ export function SessionPage(): React.JSX.Element {
     return () => { generation.current++; read.current?.abort(); };
   }, []);
 
-  useEffect(() => { setEffort(undefined); }, [state.rep?.id]);
+  useEffect(() => { setEffort(undefined); setDrawing(false); }, [state.rep?.id]);
 
   async function reconcile(value: number): Promise<void> {
     if (!state.session || !state.rep) return;
@@ -104,11 +106,12 @@ export function SessionPage(): React.JSX.Element {
     }
   }
 
-  const unsupported = state.rep?.skill === 'write' || (state.rep && !['recognize-choice', 'recall-text'].includes(state.rep.drill));
+  const writingRep = state.rep?.drill === 'write-strokes' && state.rep.skill === 'write';
+  const unsupported = state.rep && (writingRep ? !writingAvailable() || !state.rep.writing : !['recognize-choice', 'recall-text'].includes(state.rep.drill));
   const canAnswer = state.phase === 'answering' && !unsupported;
   const feedback = state.result ?? (state.receipt?.status === 'answered' ? state.receipt : null);
   const answer = state.submission?.answer;
-  const validAnswer = answer && (answer.kind !== 'text' || answer.text.trim().length > 0);
+  const validAnswer = answer && (answer.kind === 'text' ? answer.text.trim().length > 0 : answer.kind === 'strokes' ? answer.strokes.length > 0 && !drawing : true);
   const pendingWork = busy || ['loading', 'submitting', 'reconciling', 'completing'].includes(state.phase);
   function input(next: Answer): void {
     const submission: SubmitRep = { answer: next, ...(effort ? { effort } : {}) };
@@ -121,10 +124,10 @@ export function SessionPage(): React.JSX.Element {
     {state.phase === 'loading' && <p role="status">Loading session...</p>}
     {state.message && <p role={['blocked', 'error'].includes(state.phase) ? 'alert' : 'status'}>{state.message}</p>}
     {state.rep && <section className="session-drill" aria-label="Current practice rep">
-      <h2>{state.rep.skill === 'hear' && !feedback ? 'Listen and answer' : state.rep.atom.form}</h2>
+      <h2>{state.rep.skill === 'hear' && !feedback ? 'Listen and answer' : writingRep && state.rep.writing?.mode === 'recall' && !feedback ? 'Write from memory' : state.rep.atom.form}</h2>
       {unsupported && !feedback && <p>{state.rep.skill === 'write' && !writingAvailable() ? 'Writing input is unavailable. Continue on a compatible device, or end this session explicitly.' : 'This drill is not available in this client yet. Continue on a compatible device, or end this session explicitly.'}</p>}
       {canAnswer && <>
-        <AnswerInput rep={state.rep} answer={answer} disabled={pendingWork || confirmEnd} onAnswer={(next) => input(next)} />
+        {writingRep ? <WritingDrill rep={state.rep} disabled={pendingWork || confirmEnd} value={answer?.kind === 'strokes' ? answer.strokes : []} onChange={(strokes: SampledStrokes) => input({ kind: 'strokes', strokes })} onDrawingChange={setDrawing} /> : <AnswerInput rep={state.rep} answer={answer} disabled={pendingWork || confirmEnd} onAnswer={(next) => input(next)} />}
         <label className="session-effort">Effort<select aria-label="Effort" disabled={pendingWork || confirmEnd} value={effort ?? 'default'} onChange={(event) => {
           const effort = event.target.value === 'default' ? undefined : event.target.value as Effort;
           setEffort(effort);

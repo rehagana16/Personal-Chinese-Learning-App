@@ -446,7 +446,7 @@ Use returned counts for progress after reload, not queue length subtracted from 
 
 ### Task 10: Implement native SVG handwriting input
 
-**Files:** Create `apps/web/src/drills/writing.tsx`, `apps/web/src/drills/stroke-input.ts`, and `apps/web/test/writing.test.tsx`; modify `apps/web/src/pages/session.tsx` and `apps/web/src/styles.css`.
+**Files:** Create `apps/web/src/drills/writing.tsx`, `apps/web/src/drills/stroke-input.ts`, and `apps/web/test/writing.test.tsx`; modify `apps/web/src/pages/session.tsx`, `apps/web/src/styles.css`, and `apps/web/package.json`; allow package-manager-generated `pnpm-lock.yaml` changes only.
 
 **Interfaces:** Produce `WritingDrill(props: { rep: RepView; disabled: boolean; value: SampledStrokes; onChange: (value: SampledStrokes) => void }): React.JSX.Element` and `clientPoint(svg: SVGGraphicsElement, clientX: number, clientY: number): Point | null`.
 Consume `WritingPrompt.viewBox` as display-space, use an inner `scale(1,-1)` SVG group for source-space geometry, and transform client coordinates through that group's inverse screen CTM back into source-space.
@@ -469,6 +469,7 @@ Test pointer capture loss, a second simultaneous pointer, resize between strokes
 - [ ] **Step 3: Implement single-primary-pointer drawing with capture and `touch-action: none` only on the writing surface.**
 Collect points in source space, discard only the active incomplete stroke on cancel/lost capture, and keep completed strokes across request failures.
 At pointerup, arc-length-resample oversized captures to 256 points, preserve endpoints, and reject degenerate taps with visible guidance.
+Reuse the existing pure `resampleStroke` export from `@app/domain` through a `workspace:*` dependency rather than duplicating its algorithm in the client.
 Stop accepting a 33rd stroke and explain Clear or Undo; never clamp canonical coordinates.
 Trace roots show safe SVG paths and first-to-last direction cues; unknown roots explicitly say representative example.
 Recall components/characters show meaning and pinyin, falling back to the honest atom label when missing, and hide outlines until feedback.
