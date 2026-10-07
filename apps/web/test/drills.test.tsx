@@ -33,19 +33,38 @@ it('shows the actual small choice pool and a representative stroke-root outline'
 it('conceals hearing target in text and accessible names until feedback and never autoplays', async () => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
   const target = { ...atom('initial:x', 'x'), kind: 'initial' as const, track: 'pinyin' as const, pinyin: 'xi1' };
-  const rep = base({ atom: target, skill: 'hear', audioUrl: '/media/initial%3Ax', choices: [{ id: 'initial:x', label: 'Option X' }, { id: 'initial:s', label: 'Option S' }] });
+  const rep = base({ atom: target, skill: 'hear', audioUrl: '/media/initial%3Ax', choices: [{ id: 'initial:x', label: 'x' }, { id: 'initial:s', label: 's' }] });
   const { container, onAnswer, rerender } = mount(rep);
-  expect(screen.queryByText(target.form)).toBeNull();
+  expect(screen.getByRole('radio', { name: 'x' })).toBeVisible();
+  expect(screen.getByRole('radio', { name: 's' })).toBeVisible();
+  expect(screen.queryByRole('heading', { name: target.form })).toBeNull();
+  expect(screen.queryByText(/^Reference:/)).toBeNull();
+  expect(screen.queryByText(/correct option/i)).toBeNull();
   expect(screen.queryByText(target.pinyin!)).toBeNull();
   expect(container.textContent).not.toContain(target.pinyin);
-  expect([...container.querySelectorAll('[aria-label],[title]')].map((node) => `${node.getAttribute('aria-label')} ${node.getAttribute('title')}`).join(' ')).not.toContain(target.pinyin);
+  const metadata = [...container.querySelectorAll('[aria-label],[title]')].map((node) => `${node.getAttribute('aria-label')} ${node.getAttribute('title')}`).join(' ');
+  expect(metadata).not.toContain(target.pinyin);
+  expect(metadata).not.toContain('initial:x');
+  expect(screen.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).checked)).toBe(true);
   expect(play).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Play reference audio' }));
   await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
-  fireEvent.click(screen.getByRole('radio', { name: 'Option S' }));
+  fireEvent.click(screen.getByRole('radio', { name: 's' }));
   expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'choice', choiceId: 'initial:s' });
   rerender(<DrillInput rep={rep} disabled={true} answer={null} onAnswer={onAnswer} feedback={true} />);
   expect(screen.getByText(/Reference: x/)).toBeVisible();
+});
+
+it.each([
+  { kind: 'syllable' as const, drill: 'recognize-choice' as const },
+  { kind: 'initial' as const, drill: 'recall-text' as const },
+])('rejects unsupported hearing pair $kind/$drill instead of sending a mismatched answer', ({ kind, drill }) => {
+  const rep = base({ atom: { ...atom(`${kind}:target`, 'x'), kind, track: 'pinyin' }, skill: 'hear', drill, choices: [{ id: 'a', label: 'x' }] });
+  const { onAnswer } = mount(rep);
+  expect(screen.getByRole('alert')).toHaveTextContent('not supported');
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(onAnswer).not.toHaveBeenCalled();
 });
 
 it('accepts exact numbered pinyin without a pronunciation claim and handles media failure', async () => {
@@ -140,4 +159,28 @@ it('keeps the hearing target concealed in the session and sends exact typed piny
   fireEvent.change(screen.getByRole('textbox', { name: /numbered pinyin/i }), { target: { value: 'ma3' } });
   fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
   await waitFor(() => expect(posts).toEqual([{ answer: { kind: 'text', text: 'ma3' } }]));
+});
+
+it.each(['response', 'recovered receipt'])('shows hearing form and pinyin after %s feedback', async (outcome) => {
+  const target = { ...atom('initial:x', 'x'), kind: 'initial' as const, track: 'pinyin' as const, pinyin: 'xi1' };
+  const rep = base({ atom: target, skill: 'hear', audioUrl: '/media/initial%3Ax', choices: [{ id: 'initial:x', label: 'x' }, { id: 'initial:s', label: 's' }] });
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options?: RequestInit) => {
+    if (options?.method === 'POST') {
+      if (outcome === 'recovered receipt') throw new Error('lost response');
+      return new Response(JSON.stringify({ correct: true, rating: 'good', provenance: 'verified', expected: 'x', newlyUnlocked: [] }));
+    }
+    if (path.endsWith('/rep-1')) return new Response(JSON.stringify({ sessionId: 'session-1', repId: 'rep-1', status: 'answered', correct: true, rating: 'good', provenance: 'verified', answeredAt: 'now', sessionCompletedAt: null }));
+    return new Response(JSON.stringify({ id: 'session-1', goalReps: 20, completedAt: null, counts: { total: 1, answered: 0, skipped: 0, pending: 1, unavailable: 0 }, reps: [rep] }));
+  }));
+  render(<MemoryRouter initialEntries={['/session']}><Routes><Route path="/session" element={<SessionPage />} /></Routes></MemoryRouter>);
+  expect(await screen.findByRole('heading', { name: 'Listen and answer' })).toBeVisible();
+  expect(screen.queryByText(/^Reference:/)).toBeNull();
+  fireEvent.click(screen.getByRole('radio', { name: 's' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
+  expect(await screen.findByText('Reference: x (xi1)')).toBeVisible();
+  expect(screen.getByText('Rating: good')).toBeVisible();
+  if (outcome === 'recovered receipt') {
+    expect(screen.getByText(/detailed expected-answer and unlock feedback is unavailable/i)).toBeVisible();
+    expect(screen.queryByText('Expected: x')).toBeNull();
+  }
 });

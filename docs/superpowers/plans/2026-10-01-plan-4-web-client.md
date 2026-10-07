@@ -490,8 +490,8 @@ Assembly local tile keys are `${rep.id}:${candidateIndex}`, and assignments map 
 
 ```ts
 expect(screen.getAllByRole('radio')).toHaveLength(2);
-expect(screen.queryByText(target.form)).toBeNull();
-expect(screen.queryByText(target.pinyin!)).toBeNull();
+expect(screen.queryByText(/^Reference:/)).toBeNull();
+expect(screen.queryByRole('heading', { name: target.form })).toBeNull();
 expect(audioPlay).not.toHaveBeenCalled();
 expect(submitted).toEqual({ kind: 'assembly', slots: [{ slotIndex: 0, atomId: repeatedId }, { slotIndex: 1, atomId: repeatedId }] });
 expect(screen.getByText('Outer part')).toBeVisible();
@@ -499,6 +499,8 @@ expect(screen.getByText('Inner part')).toBeVisible();
 ```
 
 Test accessible text and labels as well as visible text so hearing does not reveal the answer through aria-label/title.
+Multiple-choice option labels may contain the target form among the unmarked alternatives; conceal target-specific headings, reference text, and metadata instead of hiding the answer choices.
+Use real initial/final labels in concealment tests and assert that nothing identifies the correct option before feedback.
 Test keyboard select/assign/remove, drag replacement, three-part rows/columns, stroke-seq and pinyin slots, missing audio, and playback rejection.
 
 - [ ] **Step 2: Run `pnpm --filter @app/web exec vitest run test/drills.test.tsx`; expect missing drill behavior.**

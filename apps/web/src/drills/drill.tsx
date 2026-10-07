@@ -8,7 +8,7 @@ export type DrillProps = { rep: RepView; disabled: boolean; answer: Answer | nul
 
 export function supportsDrill(rep: RepView): boolean {
   return (rep.skill === 'recognize' && rep.drill === 'recognize-choice' && (rep.atom.kind !== 'stroke' || rep.writing?.representative === true))
-    || (rep.skill === 'hear' && (rep.drill === 'recognize-choice' || rep.drill === 'recall-text'))
+    || (rep.skill === 'hear' && (rep.atom.kind === 'syllable' ? rep.drill === 'recall-text' : rep.drill === 'recognize-choice'))
     || (rep.skill === 'assemble' && rep.drill === 'assemble')
     || (rep.skill === 'write' && rep.drill === 'write-strokes' && rep.writing !== null);
 }

@@ -131,7 +131,7 @@ export function SessionPage(): React.JSX.Element {
         <p className="study-note">Default gives Good for a correct answer. Incorrect answers receive Again.</p>
         <button className="study-button primary" disabled={!validAnswer || pendingWork || confirmEnd} onClick={() => void run(submit)}>Submit answer</button>
       </>}
-      {feedback && <div className="session-feedback"><h3>{feedback.correct ? 'Correct' : 'Not quite'}</h3><p>Rating: {feedback.rating}</p><p>Evidence: {feedback.provenance}</p>{state.result && <><p>Expected: {state.result.expected}</p>{state.result.newlyUnlocked.length > 0 && <p>Unlocked: {state.result.newlyUnlocked.map((atom) => atom.label).join(', ')}</p>}</>}
+      {feedback && <div className="session-feedback"><h3>{feedback.correct ? 'Correct' : 'Not quite'}</h3><p>Rating: {feedback.rating}</p><p>Evidence: {feedback.provenance}</p>{state.rep.skill === 'hear' && <p>Reference: {state.rep.atom.form}{state.rep.atom.pinyin ? ` (${state.rep.atom.pinyin})` : ''}</p>}{state.result && <><p>Expected: {state.result.expected}</p>{state.result.newlyUnlocked.length > 0 && <p>Unlocked: {state.result.newlyUnlocked.map((atom) => atom.label).join(', ')}</p>}</>}
         {state.receipt?.status === 'answered' && !state.message?.includes('Detailed expected-answer') && <p>Detailed expected-answer and unlock feedback is unavailable for this recovered answer.</p>}
         <button className="study-button primary" disabled={pendingWork || confirmEnd} onClick={() => void run(async (value) => { dispatch({ type: 'next' }); await load(value); })}>Next</button>
       </div>}
