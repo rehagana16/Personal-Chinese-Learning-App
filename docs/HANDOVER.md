@@ -1,5 +1,59 @@
 # Handover
 
+## Current status (2026-10-11)
+
+Plan 4 is implemented on `codex/plan-4-web-client`; Tasks 1-11 are accepted, and Task 12 implementation gates passed while independent task and whole-branch OCR reviews remain pending.
+Resume from `.superpowers/sdd/2026-10-01-plan-4-web-client/progress.md`, which records the controller's acceptance decisions.
+Task 12 adds the disposable Playwright harness, full-corpus loader-to-HTTP journey, cold decoder admission regression, and nginx packaging.
+The real Chromium cancellation regression also required a narrow writing-canvas fix to release pointer capture when ending a session during a gesture.
+The fixture idempotency regression now checks canonical geometry and compares complete Atom, Composition, and User rows before and after reload.
+Do not restart or reinterpret accepted Tasks 1-11 from the historical handovers below.
+
+### Installed application and preserved learner state
+
+The main `chinese-atom-graph` project serves nginx on `127.0.0.1:5173`, API on `127.0.0.1:3000`, and PostgreSQL on `127.0.0.1:5434`.
+The API and database were healthy and the expected loopback bindings were verified again on October 11 after restarting Docker Desktop.
+The October 7 rebuilt API applied the additive writing-reference migration, and the real one-shot seeder installed exactly 53 references using the existing voice and audio volumes.
+The seed reported unchanged content, with digest `f795af16ef2d81e6861f01941cb51d4f412690194652d5ea9c7b3be8c860c255`, 2,422 atoms, 6,853 edges, and 1,954 audio mappings.
+`artifacts/plan-4/main-before.json` and `main-after.json` are exactly equal JSON after trimming the trailing newline.
+The controller reverified the same exact snapshot after the October 11 Docker restart.
+They include every review, rep, session, and user row, the answered count, content digest, and atom/edge/audio counts.
+The main learner had zero reviews, reps, and sessions before the upgrade and still has zero afterward; progress preservation with nonempty history is separately exercised in the disposable repeat-seed regression.
+Read-only nginx verification passed for Today, direct encoded atom navigation, API prefix stripping, and actual generated MP3 playback at desktop and mobile widths.
+Fetching `/session` directly returned the SPA HTML; session interaction is verified only against the disposable harness because mounting the main session page can call the mutating current-session endpoint.
+The main summary's `404 no_open_session` is the correct response for this empty learner.
+The smoke script rejects non-GET API traffic and `/api/sessions/current`, and the post-smoke database snapshot was unchanged.
+Its route, playback, overflow, target-size, keyboard-focus, screenshot, and external-request evidence is in `artifacts/plan-4/nginx-smoke.json` and `nginx-*.png`.
+
+### Verification and continuation
+
+Use the exact final-gate commands in README after exporting both database URLs and `FFMPEG_PATH`.
+The verified host runtime is Node 24.15.0 and pnpm 12.4.2, with Python 3.12 and `psycopg[binary]==3.2.10` through `uv`.
+On this Windows host, normalize the exported database host from `localhost` to `127.0.0.1` to avoid the known DNS delay.
+The FFmpeg executable used for verification is `C:/Users/LENOVO/AppData/Local/Temp/piper-pronunciation-spike/ffmpeg.exe`; verify that temporary path still exists before reuse.
+API, Python loader, and browser suites must remain sequential because each resets the guarded `_test` database.
+Never run the browser fixtures against the main learner or use its current-session endpoint as a read-only probe.
+October 7 gate logs remain in `artifacts/plan-4/logs/final-*.log`; later refresh logs use `oct10-final-*.log` and `oct11-final-*.log`, with explicit commands and exit codes in UTF-8.
+October 10 passed contracts 41, domain 84, scheduler 9, Python 81, API 156, and web 63 tests.
+October 11 passed all workspace typechecks, the focused lifecycle regression, production web build, all 50 desktop/mobile browser cases, Compose validation, and builds of web/API/seeder images.
+The final full API cold gate recorded 16 distinct decodes, maximum four active, session 3,341 ms, stats 1,387 ms, maximum media 1,956 ms, and combined 3,369 ms, all below the unchanged 15-second budget.
+The full-corpus journey reached all six stroke roots through real HTTP by simulated day 8 and preserved existing progress on repeat seed.
+The earlier failed fixture assertion is retained in `final-api-before-fixture-correction.log`.
+The controller recorded and verified the original capture failure in the execution ledger; later Playwright runs replaced its transient failure output, while focused green logs and the retained receipt trace remain available.
+The first October 10 API run exceeded the full-corpus test's 120-second outer timeout, leaving async work that collided with the next test's reset; its output is preserved in `oct10-final-api-before-harness-correction.log`.
+The corrected corpus test has a 300-second outer budget for the multi-day journey and Python loads, retains all 15-second request/transaction limits, and uses an awaited Vitest context hook to cancel and drain unfinished work before another reset.
+`oct10-focused-fixed-drain.log` proves the lifecycle correction with an isolated real Vitest timeout probe: the timeout still fails, while the following test can start only after cleanup completes.
+The Task 12 report records final counts, cold timings, cleanup, and the commit for independent review.
+The October 10 timed-out corpus audio directory was removed after verifying its ownership and contents; `artifacts/plan-4/cleanup.json` records the removal.
+After the October 11 browser run, no harness/test process or matching temporary audio/probe directory remained.
+
+The client never submits correctness; grading, mastery, daily offer budgets, and FSRS rules remain server-owned.
+`say` remains unscheduled, and the progress map and content health pages remain Plan 5 work.
+The browser gate covers Chromium desktop and touch-enabled Chromium, not physical iOS devices or other browser engines.
+The deterministic browser corpus uses a synthetic MP3; installed nginx smoke separately verifies the real pronunciation media.
+Unrelated untracked `AGENTS.md` and `docs/handoffs/2026-09-27-plan-3-paused.md` remain untouched.
+No push, merge, or destructive cleanup is authorized by the Task 12 completion step; the controller owns final independent review and integration choices.
+
 ## Current status (2026-10-01)
 
 All 12 Plan 3 tasks are implemented, independently reviewed, and merged into `master` through PR #2 at `56aad16`.

@@ -14,6 +14,7 @@ COPY packages/contracts/package.json packages/contracts/
 COPY packages/domain/package.json packages/domain/
 COPY packages/scheduler/package.json packages/scheduler/
 COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
 
 RUN pnpm install --frozen-lockfile
 

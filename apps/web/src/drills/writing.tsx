@@ -3,7 +3,7 @@ import type { Point, RepView, SampledStrokes } from '@app/contracts';
 import { clientPoint, sampleStroke } from './stroke-input.js';
 
 type Props = { rep: RepView; disabled: boolean; value: SampledStrokes; onChange: (value: SampledStrokes) => void; onDrawingChange?: (drawing: boolean) => void };
-type Active = { pointerId: number; points: Point[] };
+type Active = { pointerId: number; points: Point[]; target: SVGSVGElement };
 
 function path(points: readonly Point[]): string {
   return points.map(([x, y], index) => `${index ? 'L' : 'M'}${x} ${y}`).join(' ');
@@ -17,7 +17,11 @@ export function WritingDrill({ rep, disabled, value, onChange, onDrawingChange }
   const [guidance, setGuidance] = useState('Draw each stroke in order. Your drawing is checked when you submit.');
 
   function cancel(): void {
+    const captured = active.current;
     active.current = null;
+    if (captured?.target.hasPointerCapture(captured.pointerId)) {
+      captured.target.releasePointerCapture(captured.pointerId);
+    }
     setDraft([]);
     onDrawingChange?.(false);
   }
@@ -34,7 +38,7 @@ export function WritingDrill({ rep, disabled, value, onChange, onDrawingChange }
     if (value.length >= 32) { setGuidance('Maximum 32 strokes. Use Undo stroke or Clear drawing.'); return; }
     const first = point(event);
     if (!first) { setGuidance('Could not locate this pointer on the writing surface. Try again.'); return; }
-    active.current = { pointerId: event.pointerId, points: [first] };
+    active.current = { pointerId: event.pointerId, points: [first], target: event.currentTarget };
     setDraft([first]);
     onDrawingChange?.(true);
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { cancel(); setGuidance('Pointer capture failed. Try drawing again.'); }

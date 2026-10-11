@@ -519,7 +519,7 @@ Dispatch drills exhaustively by skill/drill, report an unsupported combination v
 
 ### Task 12: Package and prove complete local browser journeys
 
-**Files:** Create `docker/web.Dockerfile`, `docker/nginx.conf`, `apps/web/playwright.config.ts`, `apps/web/e2e/server.ts`, `apps/web/e2e/fixtures.ts`, `apps/web/e2e/study.spec.ts`, `apps/web/e2e/recovery.spec.ts`, `apps/api/test/full-corpus-journey.test.ts`, and `seeder/test/export_browser_fixture.py`; modify `docker/compose.yml`, `docker/api.Dockerfile`, `apps/web/package.json`, `README.md`, `docs/HANDOVER.md`, and package-manager-generated `pnpm-lock.yaml` if needed.
+**Files:** Create `docker/web.Dockerfile`, `docker/nginx.conf`, `apps/web/playwright.config.ts`, `apps/web/e2e/server.ts`, `apps/web/e2e/fixtures.ts`, `apps/web/e2e/study.spec.ts`, `apps/web/e2e/recovery.spec.ts`, `apps/api/test/full-corpus-journey.test.ts`, and `seeder/test/export_browser_fixture.py`; modify `docker/compose.yml`, `docker/api.Dockerfile`, `apps/web/package.json`, `apps/web/vitest.config.ts`, `apps/web/tsconfig.json`, `README.md`, `docs/HANDOVER.md`, and package-manager-generated `pnpm-lock.yaml` if needed.
 
 **Interfaces:** `apps/web/e2e/server.ts` is the test-only server entry point; export no production endpoint for test resets or clocks.
 Browser harness starts `buildApp({ db, userId, now, audioDir })` with `db` constructed exclusively from validated `TEST_DATABASE_URL`, generates disposable audio, and listens with `{ host: '127.0.0.1', port: 0 }`.
@@ -560,6 +560,8 @@ Preserve existing volumes and API image dependencies; explicitly include the web
 Stop on an unexpected dependency, lockfile, or image workaround instead of installing around it.
 Run direct navigation to `/session` and an encoded `/atom/:id` against nginx, not only Vite.
 Harness seeds only its disposable database and cleans temporary audio/processes in finally blocks; never truncate or reset the learner database.
+Limit Vitest discovery to `test/**/*.test.ts` and `test/**/*.test.tsx`, keeping Playwright's database scenarios out of parallel component runs.
+Include `e2e` and `playwright.config.ts` in the web TypeScript check so the new harness is checked rather than only transpiled by Playwright.
 The full-corpus test invokes the real Python build/reference/loader path, verifies exact digest/counts, starts Fastify HTTP, creates a fresh disposable learner, and submits genuine canonical strokes through the answer endpoint.
 Assert all 47 synthetic groups resolve usable recall prompts and six roots resolve representative trace prompts; use resolver-level coverage for locked groups and HTTP for naturally available reps rather than unlocking them by bypass.
 Before browser concurrency runs, add a cold admission regression that exceeds the existing four decoder slots and observes queue wait time, then measures simultaneous cold session, stats, and media requests after restarting the disposable API.
@@ -590,6 +592,14 @@ docker compose -f docker/compose.yml build web api seeder
 
 Before each database suite confirm no other suite is active and its database guard passes.
 Inspect desktop/mobile screenshots, target sizes, focus order, no overflow, actual canvas interactions, audio playback, and end-session wording; store screenshots and traces under `artifacts/plan-4/` without committing bulky generated assets.
+The browser regression confirmed that ending a session during an active SVG gesture leaves pointer capture held.
+Extend Task 12 ownership to `apps/web/src/drills/writing.tsx` and its focused tests for the smallest capture cleanup fix; clear the active gesture before releasing capture on cancellation, including disabled and invalid-coordinate paths.
+The final API suite also exposed an obsolete null-geometry assertion in `apps/api/test/load-fixture.test.ts` after Task 5 installed canonical fixture strokes.
+Extend Task 12 ownership to that test, assert the intended geometry, and compare actual rows before and after the repeat load to retain the idempotency guarantee.
+The October 10 run exposed a separate harness defect: the full-corpus test exceeded its 120-second outer timeout, and its unfinished work collided with the following test's database reset.
+Allow a 300-second outer full-corpus test budget for the multi-day journey and Python loads, while retaining the 15-second HTTP/transaction assertions and original 30-day progression limits.
+Extend Task 12 to `apps/api/test/draining-work.ts` and its `draining-work.test.ts` regression if a shared helper is needed; use the installed Vitest test context's awaited `onTestFinished` hook to abort and drain original work and concurrent requests before the next destructive reset.
+Add focused cancellation/drain regression evidence and preserve the failing run; do not impose a subprocess timeout that can leave a Python loader child running after its launcher exits.
 After disposable repeat-seed/progress-preservation tests pass, snapshot the main project database's review rows, answered reps, session rows/counts, graph digest, and atom/edge/audio-mapping counts before the metadata upgrade.
 After confirming 5173 is free and the existing API belongs to this project, run `docker compose -f docker/compose.yml up -d api web` and wait for health/readiness; API startup applies the reviewed additive migration.
 Run `docker compose -f docker/compose.yml --profile seed run --rm seeder` using the rebuilt seeder image and existing warm voice/audio caches before browser smoke checks.

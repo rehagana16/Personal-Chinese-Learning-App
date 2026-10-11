@@ -22,7 +22,7 @@ function setup(value: SampledStrokes = [], mode: 'trace' | 'recall' = 'trace') {
   const onChange = vi.fn();
   const view = render(<WritingDrill rep={rep(mode, true)} disabled={false} value={value} onChange={onChange} />);
   const surface = screen.getByLabelText('Writing surface');
-  Object.assign(surface, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
+  Object.assign(surface, { setPointerCapture: vi.fn(), hasPointerCapture: vi.fn(() => true), releasePointerCapture: vi.fn() });
   const group = view.container.querySelector('[data-testid="source-geometry"]') as SVGGraphicsElement;
   Object.assign(group, { getScreenCTM: () => ({ inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }) });
   return { ...view, surface, group, onChange };
@@ -106,6 +106,7 @@ it('drops an active gesture when disabled but keeps completed strokes', () => {
   pointer(surface, 'pointerdown', 1, 10, 10);
   expect(onDrawingChange).toHaveBeenLastCalledWith(true);
   rerender(<WritingDrill rep={rep('trace', true)} disabled={true} value={complete} onChange={onChange} onDrawingChange={onDrawingChange} />);
+  expect(surface.releasePointerCapture).toHaveBeenCalledWith(1);
   expect(onDrawingChange).toHaveBeenLastCalledWith(false);
   pointer(surface, 'pointerup', 1, 30, 30);
   expect(onChange).not.toHaveBeenCalled();
@@ -116,9 +117,13 @@ it('keeps strokes and effort when a lost POST response needs explicit retry', as
   const originalPoint = Object.getOwnPropertyDescriptor(SVGSVGElement.prototype, 'createSVGPoint');
   const originalMatrix = Object.getOwnPropertyDescriptor(SVGElement.prototype, 'getScreenCTM');
   const originalCapture = Object.getOwnPropertyDescriptor(SVGElement.prototype, 'setPointerCapture');
+  const originalHasCapture = Object.getOwnPropertyDescriptor(SVGElement.prototype, 'hasPointerCapture');
+  const originalRelease = Object.getOwnPropertyDescriptor(SVGElement.prototype, 'releasePointerCapture');
   Object.defineProperty(SVGSVGElement.prototype, 'createSVGPoint', { configurable: true, value: () => ({}) });
   Object.defineProperty(SVGElement.prototype, 'getScreenCTM', { configurable: true, value: () => ({ inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }) });
   Object.defineProperty(SVGElement.prototype, 'setPointerCapture', { configurable: true, value: () => {} });
+  Object.defineProperty(SVGElement.prototype, 'hasPointerCapture', { configurable: true, value: () => true });
+  Object.defineProperty(SVGElement.prototype, 'releasePointerCapture', { configurable: true, value: () => {} });
   vi.stubGlobal('SVGGraphicsElement', SVGElement);
   vi.stubGlobal('PointerEvent', Event);
   const session = { id: 's1', goalReps: 20, completedAt: null, counts: { total: 1, answered: 0, skipped: 0, pending: 1, unavailable: 0 }, reps: [rep('trace')] };
@@ -143,7 +148,7 @@ it('keeps strokes and effort when a lost POST response needs explicit retry', as
     expect(posts[0]).toEqual({ answer: { kind: 'strokes', strokes: [[[10, 10], [30, 30]]] }, effort: 'easy' });
     expect(posts[1]).toEqual(posts[0]);
   } finally {
-    for (const [target, name, descriptor] of [[SVGSVGElement.prototype, 'createSVGPoint', originalPoint], [SVGElement.prototype, 'getScreenCTM', originalMatrix], [SVGElement.prototype, 'setPointerCapture', originalCapture]] as const) {
+    for (const [target, name, descriptor] of [[SVGSVGElement.prototype, 'createSVGPoint', originalPoint], [SVGElement.prototype, 'getScreenCTM', originalMatrix], [SVGElement.prototype, 'setPointerCapture', originalCapture], [SVGElement.prototype, 'hasPointerCapture', originalHasCapture], [SVGElement.prototype, 'releasePointerCapture', originalRelease]] as const) {
       if (descriptor) Object.defineProperty(target, name, descriptor);
       else Reflect.deleteProperty(target, name);
     }
