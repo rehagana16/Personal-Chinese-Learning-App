@@ -1,5 +1,25 @@
 # Handover
 
+## Final review fixes (2026-10-13)
+
+Tasks 1-12 remain accepted; the final whole-branch review identified two integration defects and one coverage improvement, addressed in one scoped fix wave.
+Stroke recognition now accepts resolved directly owned geometry as well as representative references, with distinct canonical/representative labels and unchanged server provenance.
+Session branding is inert, and recovery cannot directly navigate away while retained input or answer outcome remains unresolved; explicit End/Finish confirmation remains available.
+App-level regressions cover draft input, delayed responses, lost POST responses, failed receipts, exact retry payloads, and safe startup/closed/skipped returns.
+The reduced-motion browser assertion now reads applied animation/transition durations; deleting the application rule fails that assertion even while the emulated browser preference remains enabled.
+
+The October 12 RED run reproduced seven failures before product edits, and the October 13 default web command passed all 74 tests.
+Web Vitest now serializes files because the unchanged 300-point writing test exceeded its five-second limit under concurrent files (5,453 ms), but passed alone in 364 ms and within the serial writing file in 404 ms.
+The five-second timeout and all assertions remain unchanged; file concurrency on stronger hosts is the explicit tradeoff.
+Web typecheck and production build passed; the controller owns the subsequent workspace gate and rebuilding the installed web image.
+The full 52-case Chromium run produced 51 passes and one desktop harness setup timeout before the test body; the affected desktop lost-response case then passed with its original 120-second setup budget.
+The successful rerun measured 39,504 ms for setup, including 24,174 ms for the synchronous Python fixture loader, and 6.3 seconds for the test body.
+The earlier setup took 141,526 ms, but its trace did not record internal phases, so the precise slow phase is unproven; no harness budget or production request limit was changed.
+The failed setup's one verified synthetic-audio directory was removed after confirming its 1,235 MP3-only contents and no owned loader process; the successful rerun cleaned itself up, leaving zero matching directories or test processes.
+Evidence is in `artifacts/plan-4/logs/oct12-final-fix-*.log`, `oct13-final-fix-*.log`, the separately retained failure/success traces, and `oct13-final-fix-cleanup.json`.
+The fix report is `.superpowers/sdd/2026-10-01-plan-4-web-client/final-fix-report.md`; scoped independent review, final integration decisions, and installed-web refresh remain controller work.
+No API, resolver, seeder, contracts, lockfile, graph, grading, or main learner data was changed by this wave.
+
 ## Current status (2026-10-11)
 
 Plan 4 is implemented on `codex/plan-4-web-client`; Tasks 1-11 are accepted, and Task 12 implementation gates passed while independent task and whole-branch OCR reviews remain pending.

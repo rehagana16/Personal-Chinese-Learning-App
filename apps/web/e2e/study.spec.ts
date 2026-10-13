@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 import type { RepView } from '@app/contracts';
 import { test, expect, prepareRep } from './fixtures.js';
 import { browserUserId } from './server.js';
+import { atomSchema, writingPromptSchema } from '@app/contracts';
+import { fixtureAtoms } from '../../api/src/fixtures/fixture-graph.js';
 
 export async function draw(page: Page, strokes: NonNullable<RepView['writing']>['medians'], touch: boolean): Promise<void> {
   const surface = page.getByRole('img', { name: 'Writing surface' });
@@ -45,6 +47,27 @@ test('starts, resumes after reload, and explicitly completes a session', async (
   await expect(page).toHaveURL(/\/$/);
 });
 
+test('demo stroke recognition displays its own canonical outline and accepts a choice', async ({ page }) => {
+  const atom = atomSchema.parse(fixtureAtoms.find((item) => item.id === 'stroke:heng'));
+  const writing = writingPromptSchema.parse({ mode: 'trace', representative: false, paths: atom.strokePaths, medians: atom.strokeMedians, viewBox: [-32, -1056, 1088, 1168] });
+  const rep: RepView = { id: 'demo-rep', position: 0, atom, audioUrl: null, skill: 'recognize', drill: 'recognize-choice', isNew: true, choices: [{ id: atom.id, label: atom.label }], slots: [], candidates: [], writing };
+  const submissions: unknown[] = [];
+  await page.route('**/api/**', async (route) => {
+    if (route.request().method() === 'POST') {
+      submissions.push(route.request().postDataJSON());
+      return route.fulfill({ json: { correct: true, rating: 'good', provenance: 'verified', expected: atom.label, newlyUnlocked: [] } });
+    }
+    return route.fulfill({ json: { id: 'demo-session', goalReps: 20, completedAt: null, counts: { total: 1, answered: 0, skipped: 0, pending: 1, unavailable: 0 }, reps: [rep] } });
+  });
+  await page.goto('/session');
+  await expect(page.getByRole('img', { name: 'Canonical stroke: heng' }).locator('path')).toHaveAttribute('d', atom.strokePaths![0]!);
+  await expect(page.getByText(/representative/i)).toHaveCount(0);
+  await page.getByRole('radio', { name: 'heng', exact: true }).check();
+  await page.getByRole('button', { name: 'Submit answer' }).click();
+  await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
+  expect(submissions).toEqual([{ answer: { kind: 'choice', choiceId: atom.id } }]);
+});
+
 test('recognition uses keyboard focus, saves once, and finishes the exhausted queue', async ({ page, db, harness }, info) => {
   const atom = await db.atom.findFirstOrThrow({ where: { kind: 'stroke' }, orderBy: { id: 'asc' } });
   const rep = await prepareRep(db, harness.apiUrl, atom.id, 'recognize', 'recognize-choice');
@@ -54,7 +77,16 @@ test('recognition uses keyboard focus, saves once, and finishes the exhausted qu
   await choice.focus();
   await page.keyboard.press('Space');
   await expect(choice).toBeFocused();
-  expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+  const submit = page.getByRole('button', { name: 'Submit answer' });
+  // Inspect the applied app rule, not just the browser's emulated preference.
+  const motionDurations = () => submit.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [parseFloat(style.animationDuration), parseFloat(style.transitionDuration)];
+  });
+  expect(await motionDurations()).toEqual([0.00001, 0.00001]);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await motionDurations()).toEqual([0, 0]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: 'Submit answer' }).click();
   await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
   await expect(page.getByText('1 answered', { exact: false })).toBeVisible();

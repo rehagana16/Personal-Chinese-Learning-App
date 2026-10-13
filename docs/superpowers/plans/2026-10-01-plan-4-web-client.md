@@ -432,6 +432,9 @@ Before POST, provide an optional effort choice: Default (omit `effort`, producin
 Bind this choice into the retained SubmitRep payload; incorrect answers still use server-derived Again.
 After POST, display the stored rating without allowing a second POST to change effort or reschedule the answered rep.
 Keep the active rep until feedback is acknowledged; disable submit/next during in-flight work and retain input until authoritative reconciliation.
+Keep shell branding inert on the session route, with explicit End/Finish confirmation as the ordinary exit.
+Do not expose a direct recovery return while retained input or submission outcome remains unresolved; allow safe return for startup/no-session failures and authoritative skipped, answered, or closed outcomes.
+Exercise the real App header with draft input, delayed POST, lost response, and failed receipt recovery; preserve the exact answer and effort for explicit retry.
 After a network failure or `rep_answered`, GET the owned receipt before refreshing current session/stats.
 An answered receipt yields saved-result feedback using only its persisted values and a message that detailed expected/unlock feedback is unavailable; pending permits explicit retry only if the session remains open.
 Skipped, closed, missing, and unresolved receipt states have distinct visible explanations and recovery actions.
@@ -505,8 +508,9 @@ Test keyboard select/assign/remove, drag replacement, three-part rows/columns, s
 
 - [ ] **Step 2: Run `pnpm --filter @app/web exec vitest run test/drills.test.tsx`; expect missing drill behavior.**
 - [ ] **Step 3: Render the server's actual choice count and preserve answer payload semantics.
-Stroke-root recognition renders its resolved representative outline so an unnamed root is learnable as a shape; do not substitute the literal form `unknown` as the only target.
-Keep representative labeling honest, and leave ordinary recognition semantics unchanged.**
+Stroke-root recognition renders its resolved outline, accepting both directly owned canonical geometry and validated representative references, so an unnamed root is learnable as a shape; do not substitute the literal form `unknown` as the only target.
+Label directly owned geometry as canonical and referenced geometry as a representative example, retaining the resolver's provenance flag and rejecting genuinely missing geometry.
+Cover the documented demo fixture's three directly owned stroke roots through the web dispatcher, and leave ordinary recognition semantics unchanged.**
 Hearing requires deliberate Play reference action, hides target form/pinyin until feedback, and sends choice ID for non-syllables or exact typed numbered pinyin for syllables.
 Never describe typed correctness as verified pronunciation.
 Assembly supports click/keyboard placement as the universal input and drag as an enhancement, with each occurrence consumed at most once and removable from a slot.
@@ -591,6 +595,9 @@ docker compose -f docker/compose.yml build web api seeder
 ```
 
 Before each database suite confirm no other suite is active and its database guard passes.
+Run web component files serially with `fileParallelism: false` in Vitest configuration, preserving the existing five-second timeout and assertions.
+The October 12 Windows run timed out the unchanged 300-point writing regression at 5,453 ms under concurrent files; it passed in 364 ms alone, the complete writing file passed in 404 ms in the serial suite, and the October 13 default command passed all 74 tests after serialization.
+This trades file-level concurrency on faster hosts for a reliable default gate on the supported Windows environment.
 Inspect desktop/mobile screenshots, target sizes, focus order, no overflow, actual canvas interactions, audio playback, and end-session wording; store screenshots and traces under `artifacts/plan-4/` without committing bulky generated assets.
 The browser regression confirmed that ending a session during an active SVG gesture leaves pointer capture held.
 Extend Task 12 ownership to `apps/web/src/drills/writing.tsx` and its focused tests for the smallest capture cleanup fix; clear the active gesture before releasing capture on cancellation, including disabled and invalid-coordinate paths.
@@ -631,3 +638,13 @@ Stop for occupied required production/development ports, unexpected build/depend
 Calibration and cold-concurrency failures require bounded diagnosis, TDD correction, and revalidation of the original acceptance criteria; only escalate when the fix requires a genuine user decision or named stop gate.
 Record the exact failing command and evidence before asking for a decision; do not convert a failure into a weaker acceptance test.
 This document is ready for implementation-plan review, not evidence that implementation or verification has run.
+
+## Final review fix evidence (2026-10-13)
+
+The scoped final review wave corrected Tasks 9 and 11 as clarified above, without reopening accepted Tasks 1-12.
+The October 12 regression-first run failed seven targeted checks before implementation; the October 13 default web command passed 74 tests after the measured Vitest serialization correction.
+Web typecheck and production build passed, and the reduced-motion mutation probe proved the new computed-style assertion fails when the application's media rule is removed.
+The 52-case browser run passed 51 cases; the remaining desktop lost-response case timed out during fixture setup before any behavioral assertion and passed on a focused rerun with the original setup budget.
+The successful setup took 39,504 ms, including a 24,174 ms synchronous fixture loader, while the earlier setup trace recorded 141,526 ms without enough internal timing to identify its slow phase.
+Preserved logs, both traces, screenshots, and verified temporary-directory cleanup are under `artifacts/plan-4/`; exact commands and dispositions are in the local final-fix report.
+The controller still owns scoped independent review, workspace verification, installed-web refresh, and integration choices.

@@ -3,14 +3,12 @@ import { TodayPage } from './pages/today.js';
 import { AtomDetailPage } from './pages/atom-detail.js';
 import { SessionPage } from './pages/session.js';
 
-function PageFrame({ children }: { children: React.ReactNode }): React.JSX.Element {
+function PageFrame({ children, homeLink = true }: { children: React.ReactNode; homeLink?: boolean }): React.JSX.Element {
+  const brand = <><span className="site-mark" aria-hidden="true">字</span><span>Hanzi Study</span></>;
   return (
     <div className="app-frame">
       <header className="site-header">
-        <Link className="site-name" to="/" aria-label="Hanzi Study home">
-          <span className="site-mark" aria-hidden="true">字</span>
-          <span>Hanzi Study</span>
-        </Link>
+        {homeLink ? <Link className="site-name" to="/" aria-label="Hanzi Study home">{brand}</Link> : <span className="site-name">{brand}</span>}
       </header>
       <main className="page-content">{children}</main>
     </div>
@@ -26,7 +24,7 @@ export function App(): React.JSX.Element {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<PageFrame><TodayPage /></PageFrame>} />
-        <Route path="/session" element={<PageFrame><SessionPage /></PageFrame>} />
+        <Route path="/session" element={<PageFrame homeLink={false}><SessionPage /></PageFrame>} />
         <Route path="/atom/:id" element={<PageFrame><AtomDetailPage /></PageFrame>} />
         <Route path="*" element={<NotFound />} />
       </Routes>

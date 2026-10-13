@@ -5,6 +5,8 @@ import type { Answer, Atom, RepView } from '@app/contracts';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { DrillInput } from '../src/drills/drill.js';
 import { SessionPage } from '../src/pages/session.js';
+import { atomSchema, writingPromptSchema } from '@app/contracts';
+import { fixtureAtoms } from '../../api/src/fixtures/fixture-graph.js';
 
 const atom = (id: string, form = id): Atom => ({ id, kind: 'component', track: 'hanzi', form, label: form, meaning: null, pinyin: null, mnemonic: null, mnemonicReviewed: false, strokePaths: null, strokeMedians: null, audioBasename: null });
 const base = (overrides: Partial<RepView> = {}): RepView => ({
@@ -28,6 +30,25 @@ it('shows the actual small choice pool and a representative stroke-root outline'
   expect(screen.queryByText('unknown')).toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: 'eye' }));
   expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'choice', choiceId: 'a' });
+});
+
+it.each(fixtureAtoms.filter((item) => item.kind === 'stroke'))('accepts directly owned demo geometry for $id through the dispatcher', (fixture) => {
+  const atom = atomSchema.parse(fixture);
+  const writing = writingPromptSchema.parse({ mode: 'trace', representative: false, paths: atom.strokePaths, medians: atom.strokeMedians, viewBox: [-32, -1056, 1088, 1168] });
+  const { onAnswer } = mount(base({ atom, writing, choices: [{ id: atom.id, label: atom.label }] }));
+  const outline = screen.getByRole('img', { name: `Canonical stroke: ${atom.label}` });
+  expect(outline.querySelector('path')).toHaveAttribute('d', atom.strokePaths![0]);
+  expect(screen.queryByText(/representative/i)).toBeNull();
+  fireEvent.click(screen.getByRole('radio', { name: atom.label }));
+  expect(onAnswer).toHaveBeenLastCalledWith({ kind: 'choice', choiceId: atom.id });
+  expect(writing.representative).toBe(false);
+});
+
+it('rejects stroke recognition with genuinely missing resolved geometry', () => {
+  const { onAnswer } = mount(base({ atom: { ...atom('stroke:missing'), kind: 'stroke' }, writing: null }));
+  expect(screen.getByRole('alert')).toHaveTextContent('not supported');
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(onAnswer).not.toHaveBeenCalled();
 });
 
 it('conceals hearing target in text and accessible names until feedback and never autoplays', async () => {

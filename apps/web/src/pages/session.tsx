@@ -106,6 +106,8 @@ export function SessionPage(): React.JSX.Element {
   const answer = state.submission?.answer;
   const validAnswer = answer && (answer.kind === 'text' ? answer.text.trim().length > 0 : answer.kind === 'strokes' ? answer.strokes.length > 0 && !drawing : answer.kind === 'assembly' ? answer.slots.length === state.rep?.slots.length && answer.slots.every((slot) => state.rep?.slots.some((expected) => expected.slotIndex === slot.slotIndex)) : true);
   const pendingWork = busy || ['loading', 'submitting', 'reconciling', 'completing'].includes(state.phase);
+  const safeReturn = !state.submission || feedback !== null || state.receipt?.status === 'skipped'
+    || (state.session?.completedAt ?? null) !== null || (state.receipt?.sessionCompletedAt ?? null) !== null;
   function input(next: Answer): void {
     const selectedEffort = effortRef.current;
     const submission: SubmitRep = { answer: next, ...(selectedEffort ? { effort: selectedEffort } : {}) };
@@ -143,6 +145,6 @@ export function SessionPage(): React.JSX.Element {
     {state.phase === 'error' && <button className="study-button" disabled={busy} onClick={() => void run(load)}>Reload session</button>}
     {state.session && <button className="study-button session-end" disabled={pendingWork || confirmEnd} onClick={() => setConfirmEnd(true)}>{state.phase === 'empty' ? 'Finish session' : 'End session'}</button>}
     {confirmEnd && <section className="session-confirm" role="region" aria-label="End session confirmation"><p>Answered progress is saved. Unanswered new pairs still count toward today's allowance.</p><button className="study-button primary" disabled={pendingWork} onClick={() => void run(complete)}>Confirm end session</button><button className="study-button" disabled={pendingWork} onClick={() => setConfirmEnd(false)}>Keep practicing</button></section>}
-    {['error', 'blocked'].includes(state.phase) && <Link className="page-back-link" to="/">Back to Today</Link>}
+    {['error', 'blocked'].includes(state.phase) && safeReturn && !pendingWork && <Link className="page-back-link" to="/">Back to Today</Link>}
   </div>;
 }

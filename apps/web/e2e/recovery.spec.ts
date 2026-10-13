@@ -9,17 +9,28 @@ for (const outcome of ['lost', 'pending', 'unresolved', 'closed', 'skipped'] as 
     await page.goto('/session');
     await page.getByRole('radio', { name: rep.choices.find((choice) => choice.id === atom.id)!.label, exact: true }).check();
     await page.getByRole('combobox', { name: 'Effort' }).selectOption('easy');
+    await page.getByRole('banner').getByText('Hanzi Study', { exact: true }).click();
+    await expect(page).toHaveURL(/\/session$/);
+    await expect(page.getByRole('radio', { name: rep.choices.find((choice) => choice.id === atom.id)!.label, exact: true })).toBeChecked();
+    await expect(page.getByRole('combobox', { name: 'Effort' })).toHaveValue('easy');
     const submissions: unknown[] = [];
     page.on('request', (request) => {
       if (request.method() === 'POST' && /\/api\/sessions\/[^/]+\/reps\//.test(request.url())) submissions.push(request.postDataJSON());
     });
     let posts = 0;
+    let releasePost!: () => void;
+    const postGate = new Promise<void>((resolve) => { releasePost = resolve; });
+    let releaseReceipt!: () => void;
+    const receiptGate = new Promise<void>((resolve) => { releaseReceipt = resolve; });
+    let receiptStarted = false;
     await page.route('**/api/sessions/*/reps/*', async (route) => {
       if (route.request().method() !== 'POST') {
+        if (outcome === 'lost') { receiptStarted = true; await receiptGate; }
         if (outcome === 'unresolved') return route.abort();
         return route.continue();
       }
       posts++;
+      if (outcome === 'lost') await postGate;
       if (outcome === 'lost') { const response = await route.fetch(); expect(response.status()).toBe(200); }
       if (outcome === 'closed') {
         const row = await db.rep.findUniqueOrThrow({ where: { id: rep.id } });
@@ -34,12 +45,24 @@ for (const outcome of ['lost', 'pending', 'unresolved', 'closed', 'skipped'] as 
     });
     await page.getByRole('button', { name: 'Submit answer' }).click();
     if (outcome === 'lost') {
+      await expect(page.getByText('Submitting answer...')).toBeVisible();
+      await page.getByRole('banner').getByText('Hanzi Study', { exact: true }).click();
+      await expect(page).toHaveURL(/\/session$/);
+      releasePost();
+      await expect.poll(() => receiptStarted).toBe(true);
+      await page.getByRole('banner').getByText('Hanzi Study', { exact: true }).click();
+      await expect(page).toHaveURL(/\/session$/);
+      releaseReceipt();
       await expect(page.getByText(/Answer saved/)).toBeVisible();
+      expect(submissions).toEqual([{ answer: { kind: 'choice', choiceId: atom.id }, effort: 'easy' }]);
       expect(await db.rep.count({ where: { id: rep.id, status: 'answered' } })).toBe(1);
       expect(await db.reviewState.findUniqueOrThrow({ where: { userId_atomId_skill: { userId: browserUserId, atomId: atom.id, skill } } })).toMatchObject({ reps: 1 });
     } else if (outcome === 'pending' || outcome === 'unresolved') {
       if (outcome === 'unresolved') {
         await expect(page.getByText(/Outcome unresolved/)).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Back to Today' })).toHaveCount(0);
+        await page.getByRole('banner').getByText('Hanzi Study', { exact: true }).click();
+        await expect(page).toHaveURL(/\/session$/);
         await page.unroute('**/api/sessions/*/reps/*');
         await page.getByRole('button', { name: 'Check answer outcome' }).click();
       }
