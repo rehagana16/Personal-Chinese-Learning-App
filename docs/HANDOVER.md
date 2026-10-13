@@ -1,5 +1,24 @@
 # Handover
 
+## Plan 5 design started (2026-10-13)
+
+Haga authorized merging PR #3 and starting Plan 5.
+PR #3 is merged into master as `19521ea223e0c9d60209e302e2bac5ec96930489`; the local master was fast-forwarded to that merge.
+The post-merge `pnpm test` passed all 364 workspace tests, including the unchanged 30-day journey, with exit code 0.
+Its log is `artifacts/plan-4/logs/oct13-postmerge-workspace.log`.
+Current work is on `codex/plan-5-progress-and-content-health`, branched from merged master.
+The proposed design is `docs/superpowers/specs/2026-10-13-plan-5-progress-and-content-health-design.md` and awaits Haga's approval.
+No Plan 5 product implementation or dependency changes have started.
+Next, obtain written-design approval, write the implementation plan, and obtain plan approval with execution-method selection.
+Do not replay completed Plan 4 tasks or treat older pre-merge handover sections as current integration status.
+
+Plan 5 adds the progress map and read-only content health pages.
+The design addresses a verified data gap: seeder diagnostic strings are currently printed but not persisted.
+It proposes additive diagnostic metadata, lightweight bounded map responses, and page-local audio file inspection without bulk decoding.
+The existing learner, graph digest, writing references, grading, queues, and session recovery must remain preserved.
+The installed Plan 4 frontend remains available at `http://127.0.0.1:5173`; the stack has not been rebuilt for this documentation-only step.
+The runtime and sequential-test constraints in the sections below still apply.
+
 ## Plan 4 complete (2026-10-13)
 
 All 12 Plan 4 tasks and the final consolidated fix wave are accepted on `codex/plan-4-web-client`, based on merged Plan 3 at `56aad16`.
@@ -20,8 +39,8 @@ Historical existing-volume ownership warnings are retained; the persistent cache
 
 Controller reports, reviews, rulings, and the final ledger are archived locally under `artifacts/plan-4/sdd-review/`; the completed plan's scratch directory is removed after archival.
 Do not resume the older scratch-ledger pointers in the historical sections below or replay completed tasks.
-No push or merge has occurred; integration awaits Haga's choice.
-Plan 5 remains: progress map and content health pages; `say` remains unscheduled.
+PR #3 was subsequently pushed and merged with Haga's authorization; see the current Plan 5 section above.
+Plan 5 is in design: progress map and content health pages; `say` remains unscheduled.
 Browser coverage remains Chromium desktop/emulated touch, with no certification for physical iOS, other engines, or assistive technology operation.
 Unrelated untracked `AGENTS.md` and the historical pause handoff remain preserved.
 
