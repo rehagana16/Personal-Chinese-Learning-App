@@ -1,5 +1,30 @@
 # Handover
 
+## Plan 4 complete (2026-10-13)
+
+All 12 Plan 4 tasks and the final consolidated fix wave are accepted on `codex/plan-4-web-client`, based on merged Plan 3 at `56aad16`.
+Implementation commits end at `90435a0`; final whole-branch OCR review and its scoped fix re-review have no remaining Critical or Important findings.
+The final current-head `pnpm test` passed 364 tests: contracts 41, domain 84, scheduler 9, API 156, and web 74.
+Python verification passed 81 tests; 52 desktop/mobile Chromium cases passed across the 51-pass full run and the one setup-blocked case's focused rerun under the original budget.
+That browser evidence is not a clean single 52-case run; the retained setup-timeout trace and unknown original slow phase remain disclosed below.
+Typecheck, production web build, Compose configuration, all three image builds, and the final fixed-web image rebuild passed.
+The final cold gate launched 16 real decoders with at most four active, completing concurrent session/stat/media work in 993 ms under the unchanged 15-second limit.
+The full corpus reached all six stroke roots by simulated day 8, and the original 30-day `component:ri` journey passed.
+
+The fixed frontend is installed at `http://127.0.0.1:5173`, with healthy API/database services on loopback ports 3000/5434.
+Exactly 53 writing references remain installed.
+The October 13 before/after main learner snapshots are exactly equal after image refresh and read-only nginx smoke; no learner practice was submitted by verification.
+The installed-bundle probe separately confirms usable canonical fixture outlines, inert session branding, and retained answer/effort, with every API request intercepted locally.
+Evidence is in `artifacts/plan-4/logs/oct13-controller-workspace.log`, `oct13-final-web-image.log`, `oct13-installed-web.log`, `oct13-installed-fix-probe.log`, and `oct13-main-before.json`/`oct13-main-after.json`.
+Historical existing-volume ownership warnings are retained; the persistent caches were preserved rather than changing clean-bootstrap semantics merely to suppress warnings.
+
+Controller reports, reviews, rulings, and the final ledger are archived locally under `artifacts/plan-4/sdd-review/`; the completed plan's scratch directory is removed after archival.
+Do not resume the older scratch-ledger pointers in the historical sections below or replay completed tasks.
+No push or merge has occurred; integration awaits Haga's choice.
+Plan 5 remains: progress map and content health pages; `say` remains unscheduled.
+Browser coverage remains Chromium desktop/emulated touch, with no certification for physical iOS, other engines, or assistive technology operation.
+Unrelated untracked `AGENTS.md` and the historical pause handoff remain preserved.
+
 ## Final review fixes (2026-10-13)
 
 Tasks 1-12 remain accepted; the final whole-branch review identified two integration defects and one coverage improvement, addressed in one scoped fix wave.
@@ -17,7 +42,7 @@ The successful rerun measured 39,504 ms for setup, including 24,174 ms for the s
 The earlier setup took 141,526 ms, but its trace did not record internal phases, so the precise slow phase is unproven; no harness budget or production request limit was changed.
 The failed setup's one verified synthetic-audio directory was removed after confirming its 1,235 MP3-only contents and no owned loader process; the successful rerun cleaned itself up, leaving zero matching directories or test processes.
 Evidence is in `artifacts/plan-4/logs/oct12-final-fix-*.log`, `oct13-final-fix-*.log`, the separately retained failure/success traces, and `oct13-final-fix-cleanup.json`.
-The fix report is `.superpowers/sdd/2026-10-01-plan-4-web-client/final-fix-report.md`; scoped independent review, final integration decisions, and installed-web refresh remain controller work.
+The fix report and approved scoped re-review are archived under `artifacts/plan-4/sdd-review/`; subsequent controller verification and installed-web refresh are recorded in the completion section above.
 No API, resolver, seeder, contracts, lockfile, graph, grading, or main learner data was changed by this wave.
 
 ## Current status (2026-10-11)

@@ -3,7 +3,11 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task with one fresh implementer and independent spec-first, then code-quality review.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Design and implementation plan approved by Haga on 2026-10-01; execution underway.
+**Status:** All 12 tasks and final review fixes accepted on 2026-10-13; verification complete, integration choice pending.
+
+Final proof: 364 workspace tests, 81 Python tests, and 52 browser cases across full/focused runs, plus typecheck, builds, installed nginx smoke, 53 writing references, and exact learner snapshot preservation.
+The full browser run had one setup timeout before the test body; that case passed a focused rerun under the unchanged budget, with both traces retained.
+See `docs/HANDOVER.md` for exact commands, evidence, limitations, and the final review disposition.
 
 **Goal:** Deliver a local, resumable browser learning experience whose handwriting, progress, and recovery decisions remain server-authoritative.
 
