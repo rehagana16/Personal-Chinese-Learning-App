@@ -30,6 +30,7 @@ class SeedCommandTests(unittest.TestCase):
                 'diagnostics': (), 'atoms': (),
             })()
             audio_manifest = type('Audio', (), {'basenames': {'a': 'clip'}})()
+            references = (object(),)
             def render(_manifest, _voice, output):
                 events.append('audio')
                 output.mkdir()
@@ -41,16 +42,18 @@ class SeedCommandTests(unittest.TestCase):
             })()
             with patch('seeder.__main__.load_sources', record('sources', object())), \
                  patch('seeder.__main__.build_manifest', record('build', manifest)), \
+                 patch('seeder.__main__.build_writing_references', record('references', references)), \
                  patch('seeder.__main__.ensure_voice', record('voice', voice)), \
                  patch('seeder.__main__.render_audio', render), \
                  patch('seeder.__main__.psycopg.connect') as connect, \
                  patch.dict('os.environ', {'DATABASE_URL': 'postgresql://fixture'}), \
-                 patch('seeder.__main__.load_manifest', record('load', load_result)):
+                 patch('seeder.__main__.load_manifest', side_effect=record('load', load_result)) as loader:
                 output = io.StringIO()
                 with redirect_stdout(output):
                     main(['seed', '--voice-dir', str(root), '--audio-dir', str(audio)])
-            self.assertEqual(events, ['sources', 'build', 'voice', 'audio', 'load'])
+            self.assertEqual(events, ['sources', 'build', 'references', 'voice', 'audio', 'load'])
             connect.assert_called_once()
+            self.assertEqual(loader.call_args.kwargs, {'writing_references': references})
             self.assertEqual(json.loads(output.getvalue())['missingAudio'], 0)
 
     def test_missing_database_url_stops_before_voice_or_audio(self):
@@ -76,6 +79,7 @@ class SeedCommandTests(unittest.TestCase):
                                          'audio_count': 0, 'changed': True})()
             with patch('seeder.__main__.load_sources', return_value=object()), \
                  patch('seeder.__main__.build_manifest', return_value=manifest) as build, \
+                 patch('seeder.__main__.build_writing_references', return_value=()), \
                  patch('seeder.__main__.load_mnemonics', return_value={'atom:a': 'hint'}) as load, \
                  patch('seeder.__main__.ensure_voice', return_value=root / 'voice'), \
                  patch('seeder.__main__.render_audio', return_value=audio), \

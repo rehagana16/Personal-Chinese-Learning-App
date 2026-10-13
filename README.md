@@ -15,7 +15,7 @@ Plans: `docs/superpowers/plans/`
 
 ## Requirements
 
-Docker with a running daemon, Node 22 or newer, and pnpm 10 or newer (this repo was built
+Docker with a running daemon, Node 22.12 or newer, and pnpm 10 or newer (this repo was built
 with Node 24 and pnpm 12 via corepack: `corepack enable pnpm`).
 
 ## Ports
@@ -27,6 +27,7 @@ The container still listens on 5432 internally, so the api service reaches it at
 Change the host port in `docker/compose.yml` and `.env` together if 5434 is inconvenient.
 
 The API publishes on host port 3000.
+The browser app publishes on `http://127.0.0.1:5173`, with same-origin API and media proxies.
 `APP_TIMEZONE` defines the study day for daily goals, streaks, and new-rep budgets.
 The API defaults to UTC; set `APP_TIMEZONE` in your shell or pass `--env-file .env` to `docker compose` to forward the value from the root `.env` into the API container.
 Compose does not automatically load the root `.env` when using `docker/compose.yml`.
@@ -60,6 +61,9 @@ The whole stack in Docker:
     docker compose -f docker/compose.yml up -d --build
 
 Either way the API answers on http://localhost:3000.
+For local web development, run `pnpm --filter @app/web dev` in another terminal after starting the API.
+For the packaged browser app, use the Docker stack and open `http://127.0.0.1:5173`.
+The nginx server supports direct navigation to `/session` and `/atom/:id`.
 
     curl -s localhost:3000/health
     curl -s "localhost:3000/atoms?status=unlocked"
@@ -68,12 +72,16 @@ Either way the API answers on http://localhost:3000.
 On the demo fixture, `status=unlocked` returns only the seven root atoms (three strokes, an initial, a final, two tones) and `character:ming` reports `unlocked: false` with its two parts listed.
 Full-curriculum character IDs use Unicode-based names such as `character:u660e`.
 
-For the full curriculum, start the stack, then run the one-shot seeder:
+For the full curriculum, build all three application images, start the stack, then run the one-shot seeder:
 
-    docker compose -f docker/compose.yml up -d --build
+    docker compose -f docker/compose.yml build api web seeder
+    docker compose -f docker/compose.yml up -d api web
     docker compose -f docker/compose.yml --profile seed run --rm seeder
 
-The seed command validates pinned sources, builds the graph, downloads and verifies the Chaowen voice on first use, renders missing MP3s, and loads graph and audio mappings in one database transaction.
+The seed command validates pinned sources, builds the graph, downloads and verifies the Chaowen voice on first use, renders missing MP3s, and loads graph, audio mappings, and immutable writing references in one database transaction.
+When upgrading existing Plan 3 content, rebuild `api web seeder`, start `api web`, and run the one-shot seeder before practicing.
+The unchanged curriculum has 2,422 atoms, 6,853 edges, 1,954 audio mappings, and 53 writing references for synthetic component groups and representative stroke roots.
+Repeat seeding preserves existing learner progress and rejects changed references under the same content digest.
 Run it again after a restart to verify an unchanged seed; it reports atom, edge, clip and mapping counts, diagnostics, content digest, missing audio, and whether content changed.
 The `voice-cache` and `generated-audio` volumes persist downloads and clips; the API mounts the audio volume read-only.
 The initial voice download and full audio render can take several minutes.
@@ -96,8 +104,15 @@ Verify either setup with `ffmpeg -version` or by running the executable referenc
 
 PowerShell example:
 
-    $env:FFMPEG_PATH = 'C:\\tools\\ffmpeg\\bin\\ffmpeg.exe'
+    $env:FFMPEG_PATH = 'C:/tools/ffmpeg/bin/ffmpeg.exe'
     & $env:FFMPEG_PATH -version
+    Get-Content .env | ForEach-Object {
+      if ($_ -match '^(DATABASE_URL|TEST_DATABASE_URL)=(.*)$') {
+        [Environment]::SetEnvironmentVariable($matches[1], $matches[2].Trim('"'), 'Process')
+      }
+    }
+
+On Windows hosts with slow `localhost` database resolution, use `127.0.0.1` as the host in both exported URLs while retaining their distinct database names.
 
 POSIX shell example:
 
@@ -119,6 +134,34 @@ The API suite TRUNCATEs every table before each test.
 It refuses to run unless `TEST_DATABASE_URL` differs from `DATABASE_URL` and names a
 database ending in `_test`, so a mistyped `.env` cannot wipe development data.
 
+Browser verification uses Playwright 1.63.0 and a disposable Fastify/Vite harness on OS-assigned localhost ports.
+Install its browser once with `pnpm --filter @app/web exec playwright install chromium`.
+Export both database URLs and `FFMPEG_PATH`, ensure `uv` is available, and run the final gates sequentially:
+
+    pnpm --filter @app/contracts test
+    pnpm --filter @app/domain test
+    pnpm --filter @app/scheduler test
+    uv run --python 3.12 --with psycopg[binary]==3.2.10 python -m unittest discover -s seeder/test
+    pnpm --filter @app/api test
+    pnpm --filter @app/web test
+    pnpm typecheck
+    pnpm --filter @app/web build
+    pnpm --filter @app/web exec playwright test
+    docker compose -f docker/compose.yml config --quiet
+    docker compose -f docker/compose.yml build web api seeder
+
+The browser harness resets only the guarded test database, invokes the real pinned Python corpus loader, generates temporary playable audio, and closes its servers and database clients in teardown.
+Never run Python loader, API, or Playwright database suites concurrently.
+The browser suite uses one worker with desktop and 360-pixel mobile projects, including real touch gestures.
+Failure screenshots and traces are written under `artifacts/plan-4/playwright`; named verification screenshots are under `artifacts/plan-4`.
+The full-corpus API regression verifies all 53 references, genuine HTTP handwriting progression, repeat-seed progress preservation, and 16 distinct cold audio decodes under the existing 15-second transaction budget.
+Its browser fixture uses synthetic playable audio for deterministic tests; the packaged smoke check separately verifies real generated pronunciation audio.
+The current browser gate covers Chromium desktop and touch-enabled Chromium at 360 pixels; it does not certify physical iOS devices or other browser engines.
+For read-only checks against an existing learner, use `/api/stats`, `/api/sessions/current/summary`, `/api/atoms/:id`, `/media/:id`, Today, and atom detail.
+An empty learner's summary returns `404` with `no_open_session`.
+Do not replay disposable study tests against the main database or visit `/sessions/current` as a read-only probe; that endpoint can update pending reps.
+See [docs/HANDOVER.md](docs/HANDOVER.md) for dated verification evidence and local artifact paths.
+
 ## Layout
 
 | Path | Purpose |
@@ -127,7 +170,8 @@ database ending in `_test`, so a mistyped `.env` cannot wipe development data.
 | `packages/domain` | pure unlock and mastery logic, no I/O |
 | `packages/scheduler` | FSRS scheduling and persisted review state |
 | `apps/api` | Fastify + Prisma service |
-| `docker` | compose topology and API/seeder images |
+| `apps/web` | React study client and disposable browser verification |
+| `docker` | compose topology, API/seeder images, and nginx web image |
 | `seeder` | pinned source validation, graph build, audio render, transactional load |
 
 `packages/domain` holds the rule the whole product rests on: an atom is unlocked only when
@@ -137,6 +181,12 @@ It takes mastery as a plain lookup function, so it needs no database and no fixt
 test.
 
 ## Studying
+
+Open the browser app for Today, Start or Resume session, handwriting, recognition, hearing, assembly, and informational atom detail.
+Handwriting is graded from submitted strokes on the server; typing the displayed form does not earn writing credit.
+If an answer response is lost, the client checks the owned receipt before claiming success and retains the answer and effort for explicit retry when still pending.
+Ending a session preserves answered progress; unanswered new offers still count toward that day's allowance.
+The API examples below remain useful for integrations.
 
     curl -s -X POST localhost:3000/sessions    # start or resume a session
     curl -s localhost:3000/sessions/current    # resume after a reload
@@ -174,6 +224,5 @@ Pinyin uses server-graded `hear` when graph prerequisites and playable audio per
 
 ## What is not here yet
 
-Plan 4 will add the web client, rep runner, stroke canvas, assembly drill, and browser E2E checks.
 Plan 5 will add the progress map and content health view.
 Speech grading exists, but its results are `self_reported` and cannot unlock an atom because browser speech recognition does not reliably verify tones.

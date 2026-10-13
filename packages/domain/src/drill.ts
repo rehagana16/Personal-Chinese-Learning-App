@@ -2,7 +2,7 @@ import type { AtomKind, Drill, Skill } from '@app/contracts';
 
 const DRILL_BY_SKILL: Record<Skill, Drill> = {
   recognize: 'recognize-choice',
-  write: 'recall-text',
+  write: 'write-strokes',
   assemble: 'assemble',
   hear: 'recall-text',
   say: 'say-speech',

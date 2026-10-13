@@ -27,14 +27,21 @@ describe('loadFixture', () => {
 
   it('leaves row contents intact on a re-run, not just row counts', async () => {
     await loadFixture(testDb);
+    const snapshot = async () => ({
+      atoms: await testDb.atom.findMany({ orderBy: { id: 'asc' } }),
+      edges: await testDb.composition.findMany({ orderBy: { id: 'asc' } }),
+      users: await testDb.user.findMany({ orderBy: { id: 'asc' } }),
+    });
+    const before = await snapshot();
     await loadFixture(testDb);
+    expect(await snapshot()).toEqual(before);
 
     const component = await testDb.atom.findUnique({ where: { id: 'component:ri' } });
     expect(component).toMatchObject({
       form: '日', kind: 'component', track: 'hanzi',
       mnemonicReviewed: false,
-      strokePaths: null,
-      strokeMedians: null,
+      strokePaths: ['M 200 900 L 200 100', 'M 200 900 L 800 900 L 800 100', 'M 200 500 L 800 500', 'M 200 100 L 800 100'],
+      strokeMedians: [[[200, 900], [200, 100]], [[200, 900], [800, 900], [800, 100]], [[200, 500], [800, 500]], [[200, 100], [800, 100]]],
       audioBasename: null,
     });
 

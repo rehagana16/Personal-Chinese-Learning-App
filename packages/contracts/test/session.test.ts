@@ -86,7 +86,7 @@ describe('repViewSchema', () => {
       id: 'syllable:ming2', kind: 'syllable', track: 'pinyin', form: 'míng', label: 'ming2',
     },
     skill: 'hear', drill: 'say-speech', isNew: true,
-    choices: [], slots: [], candidates: [],
+    choices: [], slots: [], candidates: [], writing: null,
   };
 
   it('exposes nullable server-derived audio with canonical atom geometry', () => {

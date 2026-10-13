@@ -6,6 +6,7 @@ import {
   skillSchema,
   trackSchema,
   type SessionView,
+  type SessionCapabilities,
 } from '@app/contracts';
 import {
   DEFAULT_DAILY_GOAL,
@@ -25,11 +26,11 @@ import { promptEligibility } from '../graph/prompt-eligibility.js';
 import { hasUsableAudio } from '../media/routes.js';
 import { loadDueItems } from '../scheduler/review-state-repo.js';
 import { offeredNewPairsToday, remainingDailyBudget } from '../stats/stats-service.js';
+import { resolveWritingPrompt } from './writing-reference-repo.js';
 import { buildPrompt } from './prompt-builder.js';
 
 const SESSION_INCLUDE = {
   reps: {
-    where: { status: 'pending' },
     orderBy: { position: 'asc' },
     include: { atom: true },
   },
@@ -62,8 +63,15 @@ async function currentSessionLocked(
   });
 
   if (row !== null) {
+    await db.rep.updateMany({
+      where: { sessionId: row.id, status: 'pending', skill: 'write', drill: { not: 'write-strokes' } },
+      data: { drill: 'write-strokes' },
+    });
+    for (const rep of row.reps) {
+      if (rep.status === 'pending' && rep.skill === 'write') rep.drill = 'write-strokes';
+    }
     const skippedIds = (await Promise.all(row.reps.map(async (rep) =>
-      rep.skill === 'hear' && !await hasUsableAudio(rep.atom.audioBasename, audioDir)
+      rep.status === 'pending' && rep.skill === 'hear' && !await hasUsableAudio(rep.atom.audioBasename, audioDir)
         ? rep.id
         : null,
     ))).filter((id): id is string => id !== null);
@@ -72,7 +80,7 @@ async function currentSessionLocked(
         where: { id: { in: skippedIds }, status: 'pending' },
         data: { status: 'skipped' },
       });
-      row.reps = row.reps.filter((rep) => !skippedIds.includes(rep.id));
+      for (const rep of row.reps) if (skippedIds.includes(rep.id)) rep.status = 'skipped';
     }
   }
 
@@ -81,6 +89,7 @@ async function currentSessionLocked(
 
 export async function startSession(
   db: Db, userId: string, now: Date, audioDir?: string,
+  capabilities: SessionCapabilities = { writing: true },
 ): Promise<SessionView> {
   return db.$transaction(async (tx) => {
     await lockUserForSession(tx, userId);
@@ -110,13 +119,15 @@ export async function startSession(
       return playable;
     }
     const eligibleDue = await playableInOrder<DueItem>(due
-      .filter((item) => canPromptWithoutAudio(item.atomId, item.skill))
+      .filter((item) => (capabilities.writing || item.skill !== 'write')
+        && canPromptWithoutAudio(item.atomId, item.skill))
       .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime()
         || a.atomId.localeCompare(b.atomId)), DEFAULT_OVERDUE_CAP);
     const offeredPairs = await offeredNewPairsToday(tx, userId, now);
     const newBudget = await remainingDailyBudget(tx, userId, now, eligibleDue.length);
     const eligibleFrontier = await playableInOrder<FrontierItem>(frontier
-      .filter((item) => canPromptWithoutAudio(item.atomId, item.skill)
+      .filter((item) => (capabilities.writing || item.skill !== 'write')
+        && canPromptWithoutAudio(item.atomId, item.skill)
         && !offeredPairs.has(`${item.atomId}\u0000${item.skill}`))
       .sort((a, b) => a.depth - b.depth || a.atomId.localeCompare(b.atomId)), newBudget);
 
@@ -196,6 +207,7 @@ interface SessionRow {
     skill: string;
     drill: string;
     isNew: boolean;
+    status: string;
     atom: unknown;
   }[];
 }
@@ -213,7 +225,8 @@ async function toView(
     .map((atom) => atomSchema.parse(atom));
   const eligibleIds = new Set(pool.map((atom) => atom.id));
 
-  const reps = await Promise.all(row.reps.map(async (rep) => {
+  const pending = row.reps.filter(rep => rep.status === 'pending');
+  const reps = await Promise.all(pending.map(async (rep) => {
     const atom = atomSchema.parse(rep.atom);
     const drill = drillSchema.parse(rep.drill);
     if (!eligibleIds.has(atom.id)) return null;
@@ -229,6 +242,8 @@ async function toView(
       position: rep.position,
       atom,
       audioUrl,
+      writing: rep.skill === 'write' || (atom.kind === 'stroke' && rep.skill === 'recognize')
+        ? await resolveWritingPrompt(db, atom) : null,
       skill: skillSchema.parse(rep.skill),
       drill,
       isNew: rep.isNew,
@@ -241,6 +256,13 @@ async function toView(
   return {
     id: row.id,
     goalReps: row.goalReps,
+    counts: {
+      total: row.reps.length,
+      answered: row.reps.filter(rep => rep.status === 'answered').length,
+      skipped: row.reps.filter(rep => rep.status === 'skipped').length,
+      pending: pending.length,
+      unavailable: reps.filter(rep => rep === null).length,
+    },
     completedAt: row.completedAt === null ? null : row.completedAt.toISOString(),
     reps: reps.filter((rep): rep is NonNullable<typeof rep> => rep !== null),
   };

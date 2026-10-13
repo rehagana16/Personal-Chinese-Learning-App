@@ -39,8 +39,8 @@ function correctAnswerFor(rep: RepView, childrenByParent: Map<string, string[]>)
     };
   }
 
-  expect(rep.drill).toBe('recall-text');
-  return { kind: 'text', text: rep.atom.form };
+  expect(rep.drill).toBe('write-strokes');
+  return { kind: 'strokes', strokes: rep.writing!.medians };
 }
 
 async function strokeProgress() {
@@ -175,12 +175,12 @@ describe('the compositional journey over HTTP', () => {
       const session = successfulJson<SessionView>(
         await app.inject({ method: 'POST', url: '/sessions' }), 201,
       );
-      const rep = session.reps.find((candidate) => candidate.drill === 'recall-text');
+      const rep = session.reps.find((candidate) => candidate.drill === 'write-strokes');
       if (rep === undefined) throw new Error('expected a recall-text rep');
       const result = successfulJson<RepResult>(await app.inject({
         method: 'POST',
         url: `/sessions/${session.id}/reps/${rep.id}`,
-        payload: { answer: { kind: 'text', text: rep.atom.form } },
+        payload: { answer: { kind: 'strokes', strokes: rep.writing!.medians } },
       }), 200);
       expect(result).toMatchObject({ correct: true, rating: 'good', provenance: 'verified' });
       const stats = successfulJson<Stats>(await app.inject({ method: 'GET', url: '/stats' }), 200);

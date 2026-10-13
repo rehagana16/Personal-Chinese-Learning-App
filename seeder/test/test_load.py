@@ -14,6 +14,14 @@ from seeder.build import build_manifest, graph_digest
 from seeder.load import load_manifest
 from seeder.models import AudioManifest, ContentManifest, SeedAtom, SeedContentError, SeedEdge, SeedGraph
 from seeder.sources import load_sources
+from seeder.writing_references import build_writing_references, _fingerprint
+from seeder.models import WritingReference
+
+
+def references(seed):
+    ref = WritingReference('stroke:heng', 'character:one', (0,), (), seed.digest,
+                           dict(seed.source_hashes), 1, '')
+    return (replace(ref, reference_fingerprint=_fingerprint(ref)),)
 
 
 TEST_URL = os.environ.get('TEST_DATABASE_URL')
@@ -52,6 +60,78 @@ class LoadTests(unittest.TestCase):
 
     def scalar(self, sql, params=()):
         return self.connection.execute(sql, params).fetchone()[0]
+
+    def snapshot(self):
+        return {table: self.connection.execute(
+            f'SELECT row_to_json(t)::text FROM "{table}" t ORDER BY row_to_json(t)::text'
+        ).fetchall() for table in ('Atom', 'Composition', 'ContentVersion', 'WritingReference',
+                                  'ReviewState', 'Rep', 'Session')}
+
+    def test_first_reference_upgrade_and_repeat_preserve_history(self):
+        self.test_first_load_and_identical_rerun_preserve_rows()
+        seed = manifest()
+        before = self.snapshot()
+        load_manifest(self.connection, seed, writing_references=references(seed))
+        load_manifest(self.connection, seed, writing_references=references(seed))
+        after = self.snapshot()
+        self.assertEqual(self.scalar('SELECT count(*) FROM "WritingReference"'), 1)
+        for table in ('ReviewState', 'Rep', 'Session'):
+            self.assertEqual(before[table], after[table])
+        before = after
+        for refs in ((), (replace(references(seed)[0], derivation_version=2),),
+                     (replace(references(seed)[0], owner_atom_id='missing'),)):
+            with self.assertRaises(SeedContentError):
+                load_manifest(self.connection, seed, writing_references=refs)
+            self.assertEqual(before, self.snapshot())
+
+    def test_same_digest_changed_sources_refused_before_first_reference(self):
+        self.test_first_load_and_identical_rerun_preserve_rows()
+        seed = manifest()
+        changed = replace(seed, source_hashes={'test': 'different'})
+        before = self.snapshot()
+        for refs in ((), references(changed)):
+            with self.assertRaises(SeedContentError):
+                load_manifest(self.connection, changed, AudioManifest({'character:one': 'new-audio'}),
+                              writing_references=refs)
+            self.assertEqual(before, self.snapshot())
+
+    def test_authorized_content_replacement_removes_obsolete_references(self):
+        seed = manifest()
+        load_manifest(self.connection, seed, writing_references=references(seed))
+        load_manifest(self.connection, manifest(changed=True))
+        self.assertEqual(self.scalar('SELECT count(*) FROM "WritingReference"'), 0)
+
+    def test_valid_alternative_owner_cannot_replace_existing_reference(self):
+        seed = manifest()
+        owner = replace(seed.atoms[1], id='character:other')
+        graph = SeedGraph((*seed.atoms, owner), (*seed.edges,
+            SeedEdge(owner.id, 'stroke:heng', 0, 'stroke-seq', ('write',))))
+        seed = replace(seed, atoms=graph.atoms, edges=graph.edges, digest=graph_digest(graph))
+        refs = references(seed)
+        load_manifest(self.connection, seed, writing_references=refs)
+        alternative = replace(refs[0], owner_atom_id=owner.id)
+        alternative = replace(alternative, reference_fingerprint=_fingerprint(alternative))
+        before = self.snapshot()
+        with self.assertRaisesRegex(SeedContentError, 'immutable'):
+            load_manifest(self.connection, seed, AudioManifest({owner.id: 'new-audio'}),
+                          writing_references=(alternative,))
+        self.assertEqual(before, self.snapshot())
+
+    def test_failure_after_reference_insertion_rolls_back_everything(self):
+        seed = manifest()
+        load_manifest(self.connection, seed)
+        before = self.snapshot()
+        self.connection.execute('CREATE FUNCTION reject_seed_edge() RETURNS trigger LANGUAGE plpgsql '
+                                "AS $$ BEGIN RAISE EXCEPTION 'audio refused'; END $$")
+        self.connection.execute('CREATE TRIGGER reject_seed_audio BEFORE UPDATE OF "audioBasename" ON "Atom" '
+                                'FOR EACH ROW EXECUTE FUNCTION reject_seed_edge()')
+        try:
+            with self.assertRaisesRegex(psycopg.Error, 'audio refused'):
+                load_manifest(self.connection, seed, AudioManifest({'character:one': 'clip'}),
+                              writing_references=references(seed))
+            self.assertEqual(before, self.snapshot())
+        finally:
+            self.connection.execute('DROP TRIGGER reject_seed_audio ON "Atom"')
 
     def put_fixture(self):
         for atom_id in FIXTURE_IDS:
@@ -289,7 +369,10 @@ class LoadTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2] / 'seeder'
         source = load_sources(root / 'vendor', root / 'data' / 'hsk-1-3-characters.txt')
         full = build_manifest(source)
-        load_manifest(self.connection, full)
+        refs = build_writing_references(full, source)
+        load_manifest(self.connection, full, writing_references=refs)
+        load_manifest(self.connection, full, writing_references=refs)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "WritingReference"'), 53)
         self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 2422)
         self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 6853)
         self.assertEqual(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'),

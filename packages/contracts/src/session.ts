@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { atomSchema, layoutSchema, skillSchema } from './atom.js';
+import { sampledStrokesSchema, writingPromptSchema } from './writing.js';
 
-/** Which drill a rep presents. Stroke-level writing arrives in a later plan. */
-export const drillSchema = z.enum(['recognize-choice', 'recall-text', 'assemble', 'say-speech']);
+/** Which drill a rep presents. */
+export const drillSchema = z.enum(['recognize-choice', 'recall-text', 'assemble', 'say-speech', 'write-strokes']);
 export type Drill = z.infer<typeof drillSchema>;
 
 export const ratingSchema = z.enum(['again', 'hard', 'good', 'easy']);
@@ -24,6 +25,7 @@ export const answerSchema = z.discriminatedUnion('kind', [
       .min(1),
   }),
   z.object({ kind: z.literal('speech'), transcript: z.string().min(1).max(200) }),
+  z.object({ kind: z.literal('strokes'), strokes: sampledStrokesSchema }).strict(),
 ]);
 export type Answer = z.infer<typeof answerSchema>;
 
@@ -32,6 +34,20 @@ export const submitRepSchema = z.object({
   effort: effortSchema.optional(),
 });
 export type SubmitRep = z.infer<typeof submitRepSchema>;
+
+export const sessionCapabilitiesSchema = z.object({ writing: z.boolean().default(true) }).strict();
+export type SessionCapabilities = z.infer<typeof sessionCapabilitiesSchema>;
+
+export const startSessionSchema = z.object({
+  capabilities: sessionCapabilitiesSchema.default({}),
+}).strict();
+export type StartSession = z.infer<typeof startSessionSchema>;
+
+export const currentSessionSummarySchema = z.object({
+  id: z.string().min(1),
+  pendingReps: z.number().int().min(0),
+}).strict();
+export type CurrentSessionSummary = z.infer<typeof currentSessionSummarySchema>;
 
 /** One option presented by a recognize drill. */
 export const choiceSchema = z.object({ id: z.string().min(1), label: z.string().min(1) });
@@ -67,6 +83,7 @@ export const repViewSchema = z.object({
   slots: z.array(slotSchema),
   /** Each array position is a draggable tile; repeated atoms are separate occurrences. */
   candidates: z.array(atomSchema),
+  writing: writingPromptSchema.nullable(),
 }).superRefine((rep, context) => {
   if (rep.audioUrl !== null
     && rep.audioUrl !== `/media/${encodeURIComponent(rep.atom.id)}`) {
@@ -79,13 +96,62 @@ export const repViewSchema = z.object({
 });
 export type RepView = z.infer<typeof repViewSchema>;
 
+export const sessionCountsSchema = z.object({
+  total: z.number().int().min(0),
+  answered: z.number().int().min(0),
+  skipped: z.number().int().min(0),
+  pending: z.number().int().min(0),
+  unavailable: z.number().int().min(0),
+}).strict();
+export type SessionCounts = z.infer<typeof sessionCountsSchema>;
+
 export const sessionViewSchema = z.object({
   id: z.string().min(1),
   goalReps: z.number().int().min(1),
   completedAt: z.string().nullable(),
   reps: z.array(repViewSchema),
+  counts: sessionCountsSchema,
+}).superRefine((session, context) => {
+  const { counts } = session;
+  if (counts.total !== counts.answered + counts.skipped + counts.pending) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['counts', 'total'],
+      message: 'total must equal answered, skipped, and pending rows',
+    });
+  }
+  if (counts.pending !== session.reps.length + counts.unavailable) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['counts', 'pending'],
+      message: 'pending must equal visible and unavailable reps',
+    });
+  }
 });
 export type SessionView = z.infer<typeof sessionViewSchema>;
+
+export const repReceiptSchema = z.object({
+  sessionId: z.string().min(1),
+  repId: z.string().min(1),
+  status: z.enum(['pending', 'answered', 'skipped']),
+  correct: z.boolean().nullable(),
+  rating: ratingSchema.nullable(),
+  provenance: provenanceSchema.nullable(),
+  answeredAt: z.string().min(1).nullable(),
+  sessionCompletedAt: z.string().min(1).nullable(),
+}).strict().superRefine((receipt, context) => {
+  const answered = receipt.status === 'answered';
+  for (const field of ['correct', 'rating', 'provenance', 'answeredAt'] as const) {
+    if ((receipt[field] !== null) !== answered) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [field],
+        message: answered ? 'answered receipt requires stored value' : 'pending or skipped receipt requires null',
+      });
+    }
+  }
+});
+export type RepReceipt = z.infer<typeof repReceiptSchema>;
 
 export const repResultSchema = z.object({
   correct: z.boolean(),

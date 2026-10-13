@@ -28,7 +28,7 @@ class IDSNode:
     children: tuple['IDSNode', ...] = ()
 
 
-def _parse_ids(expression: str) -> IDSNode:
+def parse_ids(expression: str) -> IDSNode:
     if not expression:
         raise InvalidIDS('empty IDS')
 
@@ -62,7 +62,7 @@ def _codepoint_id(prefix: str, character: str) -> str:
     return f'{prefix}:u{ord(character):04x}'
 
 
-def _nested_id(expression: str) -> str:
+def nested_id(expression: str) -> str:
     digest = hashlib.sha256(expression.encode('utf-8')).hexdigest()[:20]
     return f'component:ids:{digest}'
 
@@ -114,7 +114,7 @@ def build_hanzi(source: SourceData) -> SeedGraph:
             if child.operator is None:
                 child_id = add_character(child.expression, 'component')
             else:
-                child_id = _nested_id(child.expression)
+                child_id = nested_id(child.expression)
                 atoms.setdefault(child_id, SeedAtom(
                     id=child_id, kind='component', track='hanzi',
                     form=child.expression, label=child.expression,
@@ -131,7 +131,7 @@ def build_hanzi(source: SourceData) -> SeedGraph:
         record = source.dictionary.get(character)
         if record and record.decomposition and record.decomposition != character:
             try:
-                tree = _parse_ids(record.decomposition)
+                tree = parse_ids(record.decomposition)
                 if tree.operator is None:
                     raise InvalidIDS('non-structural IDS')
                 leaves = leaf_characters(tree)

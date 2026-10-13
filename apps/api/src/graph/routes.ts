@@ -1,6 +1,9 @@
 import {
   atomListQuerySchema,
+  atomDetailSchema,
+  atomHistoryEntrySchema,
   atomSchema,
+  atomSummarySchema,
   type AtomDetail,
   type AtomListResponse,
 } from '@app/contracts';
@@ -8,6 +11,7 @@ import { isUnlocked } from '@app/domain';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { loadGraph, loadMasteryLookup } from './graph-repo.js';
+import { loadNextUnlocks } from './study-summary.js';
 
 export interface GraphRouteDeps {
   db: Db;
@@ -31,9 +35,24 @@ export function registerGraphRoutes(app: FastifyInstance, deps: GraphRouteDeps):
     ]);
 
     const edges = [...(graph.edgesByParent.get(id) ?? [])];
-    const childRows = await db.atom.findMany({
-      where: { id: { in: edges.map((edge) => edge.childId) } },
-    });
+    const dependentIds = [...new Set((graph.edgesByChild.get(id) ?? [])
+      .map((edge) => edge.parentId))];
+    const [childRows, dependentRows, historyRows] = await Promise.all([
+      db.atom.findMany({ where: { id: { in: edges.map((edge) => edge.childId) } } }),
+      db.atom.findMany({
+        where: { id: { in: dependentIds } },
+        select: { id: true, kind: true, track: true, form: true,
+          label: true, meaning: true, pinyin: true },
+        orderBy: { id: 'asc' },
+      }),
+      db.rep.findMany({
+        where: { atomId: id, status: 'answered', session: { userId } },
+        select: { id: true, skill: true, correct: true, rating: true,
+          provenance: true, answeredAt: true },
+        orderBy: [{ answeredAt: 'desc' }, { id: 'desc' }],
+        take: 20,
+      }),
+    ]);
     const childById = new Map(childRows.map((child) => [child.id, child]));
 
     const detail: AtomDetail = {
@@ -46,10 +65,22 @@ export function registerGraphRoutes(app: FastifyInstance, deps: GraphRouteDeps):
         requiredSkills: edge.requiredSkills,
         mastered: edge.requiredSkills.every((skill) => isMastered(edge.childId, skill)),
       })),
+      dependents: dependentRows.map((dependent) => atomSummarySchema.parse(dependent)),
+      history: historyRows.map((rep) => atomHistoryEntrySchema.parse({
+        repId: rep.id,
+        skill: rep.skill,
+        correct: rep.correct,
+        rating: rep.rating,
+        provenance: rep.provenance,
+        answeredAt: rep.answeredAt?.toISOString(),
+      })),
     };
 
-    return reply.send(detail);
+    return reply.send(atomDetailSchema.parse(detail));
   });
+
+  app.get('/study/next-unlocks', async (_request, reply) =>
+    reply.send(await loadNextUnlocks(db, userId)));
 
   app.get('/atoms', async (request, reply) => {
     const query = atomListQuerySchema.safeParse(request.query);
