@@ -67,6 +67,14 @@ export const progressPageSchema = z.object({
   if (page.filteredCounts.total > page.counts.total) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['filteredCounts', 'total'], message: 'filtered total exceeds global total' });
   }
+  for (const state of progressStateSchema.options) {
+    if (page.items.filter((item) => item.state === state).length > page.filteredCounts[state]) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ['items'], message: 'page state exceeds filtered count' });
+    }
+  }
+  if (page.items.filter((item) => item.frontier).length > page.filteredCounts.frontier) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['items'], message: 'page frontier exceeds filtered count' });
+  }
 });
 export type ProgressPage = z.infer<typeof progressPageSchema>;
 
@@ -104,6 +112,9 @@ export const progressNeighborhoodSchema = z.object({
   }
   if (nodeIds.filter((id) => id === neighborhood.focus.atom.id).length !== 1) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['nodes'], message: 'focus must appear exactly once' });
+  } else if (JSON.stringify(neighborhood.nodes.find((node) => node.atom.id === neighborhood.focus.atom.id))
+    !== JSON.stringify(neighborhood.focus)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['nodes'], message: 'focus node must match focus' });
   }
   const skills = neighborhood.skills.map((skill) => skill.skill);
   if (new Set(skills).size !== skills.length) {

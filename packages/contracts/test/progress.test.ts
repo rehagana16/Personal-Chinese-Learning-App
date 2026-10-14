@@ -39,6 +39,8 @@ describe('progress contracts', () => {
     expect(progressPageSchema.safeParse({ ...page, counts: catalogCounts, filteredCounts: catalogCounts, items: catalogItems.slice(0, 50) }).success).toBe(true);
     expect(progressPageSchema.safeParse({ ...page, counts: catalogCounts, filteredCounts: catalogCounts, items: catalogItems }).success).toBe(false);
     expect(progressPageSchema.safeParse({ ...page, counts: { ...counts, total: 2 } }).success).toBe(false);
+    const lockedCounts = { total: 1, locked: 1, unlocked: 0, mastered: 0, frontier: 0 };
+    expect(progressPageSchema.safeParse({ ...page, counts: lockedCounts, filteredCounts: lockedCounts }).success).toBe(false);
     expect(progressPageSchema.safeParse({ ...page, extra: true }).success).toBe(false);
     expect(progressNeighborhoodSchema.safeParse(neighborhood).success).toBe(true);
     expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, parts: { items: [], total: 0, nextCursor: null }, builds: { items: [], total: 0, nextCursor: null }, nodes: [focus] }).success).toBe(true);
@@ -49,6 +51,7 @@ describe('progress contracts', () => {
     expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, nodes: nodes.slice(0, 49) }).success).toBe(true);
     expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, nodes }).success).toBe(false);
     expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, nodes: [focus, focus] }).success).toBe(false);
+    expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, nodes: [{ ...focus, state: 'mastered', frontier: false }, neighborhood.nodes[1]] }).success).toBe(false);
     expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, nodes: [{ ...focus, atom: child }] }).success).toBe(false);
     expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, nodes: [focus] }).success).toBe(false);
     expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, skills: [{ skill: 'say', started: false, mastered: false }] }).success).toBe(false);
