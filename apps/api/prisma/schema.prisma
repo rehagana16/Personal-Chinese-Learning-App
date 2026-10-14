@@ -62,6 +62,7 @@ model ContentVersion {
   id                Int      @id @default(1)
   activeGraphDigest String?
   sourceHashes      Json     @default("{}")
+  diagnostics       Json?
   updatedAt         DateTime @updatedAt
 }
 

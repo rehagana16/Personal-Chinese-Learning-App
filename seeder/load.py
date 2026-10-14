@@ -6,6 +6,7 @@ import math
 from uuid import uuid4
 
 from seeder.build import graph_digest
+from seeder.diagnostics import diagnostics_snapshot
 from seeder.models import AudioManifest, ContentManifest, SeedContentError, SeedGraph, WritingReference
 from seeder.validate import validate_graph
 from seeder.writing_references import validate_writing_references
@@ -116,6 +117,7 @@ def load_manifest(connection, manifest: ContentManifest,
     _validate_manifest(manifest, audio)
     if writing_references:
         validate_writing_references(manifest, writing_references)
+    snapshot = diagnostics_snapshot(manifest)
     with connection.transaction():
         with connection.cursor() as cursor:
             cursor.execute('SELECT "activeGraphDigest", "sourceHashes" FROM "ContentVersion" WHERE id = 1 FOR UPDATE')
@@ -180,7 +182,9 @@ def load_manifest(connection, manifest: ContentManifest,
                 cursor.executemany('UPDATE "Atom" SET "audioBasename" = %s WHERE id = %s',
                                    [(basename, atom_id) for atom_id, basename in sorted(audio.basenames.items())])
             cursor.execute('UPDATE "ContentVersion" SET "activeGraphDigest" = %s, '
-                           '"sourceHashes" = %s::jsonb, "updatedAt" = CURRENT_TIMESTAMP WHERE id = 1',
-                           (manifest.digest, json.dumps(manifest.source_hashes, sort_keys=True)))
+                           '"sourceHashes" = %s::jsonb, "diagnostics" = %s::jsonb, '
+                           '"updatedAt" = CURRENT_TIMESTAMP WHERE id = 1',
+                           (manifest.digest, json.dumps(manifest.source_hashes, sort_keys=True),
+                            json.dumps(snapshot, ensure_ascii=False, sort_keys=True, allow_nan=False)))
     return LoadResult(manifest.digest, manifest.atom_count, manifest.edge_count,
                       changed, len(audio.basenames) if audio else 0)

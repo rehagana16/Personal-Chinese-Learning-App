@@ -40,7 +40,7 @@ export async function startBrowserHarness(): Promise<{ apiUrl: string; webUrl: s
   }
   try {
     await db.$executeRawUnsafe('TRUNCATE TABLE "ReviewState", "Composition", "Atom", "User" RESTART IDENTITY CASCADE');
-    await db.contentVersion.update({ where: { id: 1 }, data: { activeGraphDigest: null, sourceHashes: {} } });
+    await db.$executeRaw`UPDATE "ContentVersion" SET "activeGraphDigest" = NULL, "sourceHashes" = '{}'::jsonb, diagnostics = NULL, "updatedAt" = CURRENT_TIMESTAMP WHERE id = 1`;
     execFileSync('uv', ['run', '--python', '3.12', '--with', 'psycopg[binary]==3.2.10', 'python', '-m', 'seeder.test.export_browser_fixture', '--audio-dir', audioDir], { cwd: repoRoot, encoding: 'utf8' });
     await db.user.create({ data: { id: browserUserId } });
     const apiUrl = await app.listen({ host: '127.0.0.1', port: 0 });

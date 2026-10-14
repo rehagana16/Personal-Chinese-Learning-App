@@ -12,7 +12,7 @@ import psycopg
 
 from seeder.build import build_manifest, graph_digest
 from seeder.load import load_manifest
-from seeder.models import AudioManifest, ContentManifest, SeedAtom, SeedContentError, SeedEdge, SeedGraph
+from seeder.models import AudioManifest, ContentManifest, SeedAtom, SeedContentError, SeedDiagnostic, SeedEdge, SeedGraph
 from seeder.sources import load_sources
 from seeder.writing_references import build_writing_references, _fingerprint
 from seeder.models import WritingReference
@@ -51,7 +51,8 @@ class LoadTests(unittest.TestCase):
         self.connection = psycopg.connect(TEST_URL, autocommit=True)
         with self.connection.transaction():
             self.connection.execute('TRUNCATE TABLE "ReviewState", "Composition", "Atom", "User" CASCADE')
-            self.connection.execute('UPDATE "ContentVersion" SET "activeGraphDigest" = NULL, "sourceHashes" = %s', ('{}',))
+            self.connection.execute('UPDATE "ContentVersion" SET "activeGraphDigest" = NULL, '
+                                    '"sourceHashes" = %s, diagnostics = NULL', ('{}',))
 
     def tearDown(self):
         self.connection.execute('DROP TRIGGER IF EXISTS reject_seed_edge ON "Composition"')
@@ -64,8 +65,90 @@ class LoadTests(unittest.TestCase):
     def snapshot(self):
         return {table: self.connection.execute(
             f'SELECT row_to_json(t)::text FROM "{table}" t ORDER BY row_to_json(t)::text'
-        ).fetchall() for table in ('Atom', 'Composition', 'ContentVersion', 'WritingReference',
+        ).fetchall() for table in ('Atom', 'Composition', 'ContentVersion', 'WritingReference', 'User',
                                   'ReviewState', 'Rep', 'Session')}
+
+    def diagnostic_manifest(self, message):
+        return replace(manifest(), structured_diagnostics=(
+            SeedDiagnostic('ids-fallback', ('character:one',), 'character:one', message),
+        ))
+
+    def stored_diagnostics(self):
+        return self.scalar('SELECT diagnostics FROM "ContentVersion" WHERE id=1')
+
+    def test_diagnostics_capture_preserves_nonempty_history(self):
+        seed = manifest()
+        refs = references(seed)
+        load_manifest(self.connection, seed, writing_references=refs)
+        self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))
+        self.connection.execute('INSERT INTO "ReviewState" (id, "userId", "atomId", skill, reps, "updatedAt") '
+                                'VALUES (%s,%s,%s,%s,%s,now())',
+                                ('state', 'learner', 'stroke:heng', 'write', 3))
+        self.connection.execute('INSERT INTO "Session" (id, "userId", "goalReps") VALUES (%s,%s,%s)',
+                                ('session', 'learner', 5))
+        self.connection.execute('INSERT INTO "Rep" (id, "sessionId", position, "atomId", skill, drill, status) '
+                                'VALUES (%s,%s,%s,%s,%s,%s,%s)',
+                                ('rep', 'session', 0, 'stroke:heng', 'write', 'recall-text', 'answered'))
+        before = self.snapshot()
+        capture = self.diagnostic_manifest('IDS source absent')
+        load_manifest(self.connection, capture, writing_references=refs)
+        after = self.snapshot()
+        for table in ('User', 'ReviewState', 'Rep', 'Session', 'Atom', 'WritingReference'):
+            self.assertEqual(before[table], after[table], table)
+        stored = self.stored_diagnostics()
+        self.assertEqual(stored['digest'], seed.digest)
+        self.assertEqual(stored['sourceHashes'], {'test': 'source-hash'})
+        self.assertEqual(len(stored['records']), 1)
+        self.assertEqual(stored['records'][0]['code'], 'ids-fallback')
+        self.assertEqual(stored['records'][0]['atomIds'], ['character:one'])
+        before_rejection = self.snapshot()
+        changed_sources = replace(capture, source_hashes={'test': 'different'})
+        with self.assertRaisesRegex(SeedContentError, 'source hashes'):
+            load_manifest(self.connection, changed_sources,
+                          writing_references=references(changed_sources))
+        self.assertEqual(before_rejection, self.snapshot())
+        with self.assertRaisesRegex(SeedContentError, 'immutable'):
+            load_manifest(self.connection, capture)
+        self.assertEqual(before_rejection, self.snapshot())
+
+    def test_failed_capture_rolls_back(self):
+        seed = self.diagnostic_manifest('old warning')
+        load_manifest(self.connection, seed)
+        before = self.snapshot()
+        self.connection.execute('CREATE FUNCTION reject_seed_edge() RETURNS trigger LANGUAGE plpgsql '
+                                "AS $$ BEGIN RAISE EXCEPTION 'diagnostics refused'; END $$")
+        self.connection.execute('CREATE TRIGGER reject_seed_diagnostics BEFORE UPDATE OF diagnostics ON "ContentVersion" '
+                                'FOR EACH ROW EXECUTE FUNCTION reject_seed_edge()')
+        try:
+            with self.assertRaisesRegex(psycopg.Error, 'diagnostics refused'):
+                load_manifest(self.connection, self.diagnostic_manifest('new warning'))
+            self.assertEqual(before, self.snapshot())
+            self.assertEqual(self.stored_diagnostics()['records'][0]['message'], 'old warning')
+        finally:
+            self.connection.execute('DROP TRIGGER reject_seed_diagnostics ON "ContentVersion"')
+
+    def test_repeat_diagnostics_are_idempotent(self):
+        seed = self.diagnostic_manifest('same warning')
+        load_manifest(self.connection, seed)
+        before = self.snapshot()
+        stored = self.stored_diagnostics()
+        load_manifest(self.connection, seed)
+        after = self.snapshot()
+        for table in ('User', 'ReviewState', 'Rep', 'Session', 'Atom', 'WritingReference'):
+            self.assertEqual(before[table], after[table], table)
+        self.assertEqual(self.stored_diagnostics(), stored)
+        self.assertEqual(len(stored['records']), 1)
+
+    def test_invalid_diagnostic_reference_rejects_before_writes(self):
+        seed = self.diagnostic_manifest('old warning')
+        load_manifest(self.connection, seed)
+        before = self.snapshot()
+        invalid = replace(seed, structured_diagnostics=(
+            SeedDiagnostic('ids-fallback', ('character:missing',), 'character:one', 'bad warning'),
+        ))
+        with self.assertRaisesRegex(ValueError, 'un-emitted atom'):
+            load_manifest(self.connection, invalid)
+        self.assertEqual(before, self.snapshot())
 
     def test_first_reference_upgrade_and_repeat_preserve_history(self):
         self.test_first_load_and_identical_rerun_preserve_rows()
