@@ -20,8 +20,9 @@ class DiagnosticsTests(unittest.TestCase):
                             {character: graphic(character) for character in '明日月'}, {},
                             {'test': 'source-hash'})
         after = build_manifest(source)
-        before = graph_digest(SeedGraph(after.atoms, after.edges, after.diagnostics))
-        self.assertEqual(before, after.digest)
+        before = replace(after, digest=graph_digest(SeedGraph(
+            after.atoms, after.edges, after.diagnostics)), structured_diagnostics=())
+        self.assertEqual(before.digest, after.digest)
 
         snapshot = diagnostics_snapshot(after)
         self.assertEqual(snapshot['schemaVersion'], 1)
