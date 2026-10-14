@@ -2,7 +2,8 @@
 
 ## Status and intent
 
-This is a proposed design awaiting Haga's approval, based on the approved September 18 product design and the merged Plan 4 client.
+Haga directed continuation from the written design on October 14, 2026; the next stage is implementation planning.
+This design is based on the approved September 18 product design and the merged Plan 4 client.
 PR #3 was merged into master as `19521ea` on October 13, 2026.
 Implementation will use `codex/plan-5-progress-and-content-health`, branched from that merge.
 
@@ -82,6 +83,8 @@ Existing installations retain null until a successful compatible seed records di
 Produce structured diagnostics at their source alongside the existing CLI strings.
 Each record has a stable code, affected atom IDs where available, source subject, and a human-readable message.
 Record IDS fallback, multiple-reading selection, and unsupported pinyin readings as distinct codes.
+Also preserve ordered stroke fallback and unknown stroke classification warnings emitted by `attach_strokes`.
+These describe decomposition/classification review needs while retaining the valid graph and canonical geometry.
 Rejected readings need not reference a syllable atom that was never emitted; show their source subject without a broken atom link.
 Associate a Hanzi warning with every emitted character/component role affected by the same source glyph.
 Do not parse English CLI messages at API request time.
