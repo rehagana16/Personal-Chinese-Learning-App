@@ -45,7 +45,9 @@ Use one fresh implementer per task and an independent reviewer, spec compliance 
 Paste each task verbatim, these global constraints, its dependency Interfaces, and the environment facts into implementer prompts; do not tell an implementer to read the plan instead.
 Verify agent claims against actual diffs and command output, recording task commits, RED/PASS evidence, reviewer decisions, and controller verification in the SDD ledger.
 Every code review uses OCR with the task's base/head and requirements; use `ocr delegate preview` and `ocr delegate rule <paths>` if no endpoint is configured, and review excluded tests directly.
-Scope both delegate commands with `--from <task-base> --to <task-head> --background-file docs/superpowers/specs/2026-10-13-plan-5-progress-and-content-health-design.md`; use `ocr review --audience agent` with the same range/background in configured full mode.
+Scope both delegate commands with `--from <task-base> --to <task-head> --background-file <task-brief-or-review-context>`; use `ocr review --audience agent` with the same range/background in configured full mode.
+OCR 1.13.0 rejects background files over 8,000 characters; use the complete task brief when it fits, or a task-specific requirements excerpt below that limit, and give the reviewer the full spec as a separate input.
+For final review, create a compact background excerpt of the binding acceptance requirements and retain the full spec/plan as separate reviewer inputs.
 Do not begin the next dependent task with unresolved Important or Critical findings.
 
 Windows uses PowerShell, Node 24.15.0, pnpm 12.4.2, and `uv` with Python 3.12 and pinned `psycopg[binary]==3.2.10`.
@@ -101,6 +103,7 @@ Neighborhood nodes include the focus exactly once, with unique IDs; every return
 - [ ] **Step 3:** Implement strict schemas, inferred types, and query defaults; reuse AtomSummary/layout/skill schemas and narrow progress skills to the four schedulable skills.
   Limit cursors to 1,024 characters, diagnostic messages to 2,048, subjects to 512, atom IDs to 256, and each record's unique atom IDs to 64.
   Bound a stored snapshot to 20,000 records; use SHA-256 hex diagnostic IDs and reject duplicate IDs or mismatched counts where the schema can prove them.
+  Source-hash keys and values remain nonempty strings of at most 256 characters, preserving accepted fixture metadata such as `{'test': 'source-hash'}`; only diagnostic IDs require SHA-256 format here.
 - [ ] **Step 4:** Run both focused files and contracts typecheck; require PASS with no existing contract regression.
 - [ ] **Step 5:** Commit only contract-owned paths as `feat(contracts): define bounded progress and health payloads`.
 

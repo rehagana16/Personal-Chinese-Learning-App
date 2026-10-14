@@ -1,6 +1,6 @@
 # Handover
 
-## Plan 5 implementation plan ready (2026-10-14)
+## Plan 5 execution started (2026-10-14)
 
 Haga authorized merging PR #3 and starting Plan 5.
 PR #3 is merged into master as `19521ea223e0c9d60209e302e2bac5ec96930489`; the local master was fast-forwarded to that merge.
@@ -9,8 +9,11 @@ Its log is `artifacts/plan-4/logs/oct13-postmerge-workspace.log`.
 Current work is on `codex/plan-5-progress-and-content-health`, branched from merged master.
 Haga directed continuation from the written design on October 14, and planning proceeded from `docs/superpowers/specs/2026-10-13-plan-5-progress-and-content-health-design.md`.
 The implementation plan is `docs/superpowers/plans/2026-10-14-plan-5-progress-and-content-health.md`, with 11 tasks and explicit interfaces, review gates, and verification steps.
-No Plan 5 product implementation or dependency changes have started.
-Next, obtain Haga's review of the written implementation plan, then execute using the preserved subagent-driven workflow.
+Haga approved the implementation plan, and subagent-driven execution has started.
+The current recovery ledger is `.superpowers/sdd/2026-10-14-plan-5-progress-and-content-health/progress.md`; verify its accepted task lines against actual commits and outputs before resuming.
+Task 1 is accepted through `8173405` after independent OCR review, two confirmed fixes, scoped re-review, and a fresh controller run of all 47 contract tests.
+The next coherent review group is Tasks 2/3: structured seeder warnings and atomic diagnostic persistence, with a separate implementer for each task.
+No dependency changes are authorized by this update.
 Do not replay completed Plan 4 tasks or treat older pre-merge handover sections as current integration status.
 
 Plan 5 adds the progress map and read-only content health pages.
@@ -20,8 +23,8 @@ Source-only planning independently reproduced 2,422 atoms, 6,853 edges, the exis
 The plan carries all five categories, including ordered stroke fallback and unknown stroke classification.
 The existing learner, graph digest, writing references, grading, queues, and session recovery must remain preserved.
 The installed Plan 4 frontend uses `http://127.0.0.1:5173`; the stack has not been rebuilt for this documentation-only step.
-Docker was stopped during October 14 planning, so that address was not verified reachable in this continuation.
-Restart Docker Desktop with a hidden window during execution if needed, then verify ports, service health, and preserved learner state before runtime gates.
+Docker was stopped during October 14 planning but was running again at execution setup, with healthy project API/database containers and the existing web container on the expected loopback ports.
+The listeners were independently matched to Docker backend and this Compose project; no restart or main learner operation was needed for setup.
 The runtime and sequential-test constraints in the sections below still apply.
 
 ## Plan 4 complete (2026-10-13)
