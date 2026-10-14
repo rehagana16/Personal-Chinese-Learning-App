@@ -30,7 +30,7 @@ export type SeedDiagnostic = z.infer<typeof seedDiagnosticSchema>;
 export const diagnosticsSnapshotSchema = z.object({
   schemaVersion: z.literal(1),
   digest: z.string().min(1).max(256),
-  sourceHashes: z.record(z.string().min(1).max(256), hashSchema),
+  sourceHashes: z.record(z.string().min(1).max(256), z.string().min(1).max(256)),
   records: z.array(seedDiagnosticSchema).max(20_000),
 }).strict().superRefine((snapshot, context) => {
   if (snapshot.records.length > 20_000) return;
@@ -74,10 +74,21 @@ export const contentHealthSchema = z.object({
   category: healthCategorySchema,
   items: z.array(healthIssueSchema).max(50),
   nextCursor: nextCursorSchema,
-}).strict().refine((health) => {
+}).strict().superRefine((health, context) => {
   const total = health.counts[health.category].issues;
-  return total === null || health.items.length <= total;
-}, { path: ['items'], message: 'page exceeds category issue total' });
+  if (total !== null && health.items.length > total) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['items'], message: 'page exceeds category issue total' });
+  }
+  const diagnosticTotal = health.counts.decompositions.issues;
+  const diagnosticsCaptured = health.diagnosticsCoverage === 'captured';
+  const totalsKnown = diagnosticTotal !== null;
+  if (diagnosticsCaptured !== totalsKnown) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom, path: ['counts', 'decompositions'],
+      message: 'diagnostic totals must be known only when diagnostics are captured',
+    });
+  }
+});
 export type ContentHealth = z.infer<typeof contentHealthSchema>;
 
 export const audioInspectionStatusSchema = z.enum([

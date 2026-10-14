@@ -58,7 +58,11 @@ describe('content health contracts', () => {
 
   it('distinguishes unknown diagnostic totals', () => {
     expect(contentHealthSchema.parse(health).counts.decompositions).toEqual(unknown);
-    expect(contentHealthSchema.safeParse({ ...health, counts: { ...counts, decompositions: zero } }).success).toBe(true);
+    expect(contentHealthSchema.safeParse({ ...health, counts: { ...counts, decompositions: zero } }).success).toBe(false);
+    expect(contentHealthSchema.safeParse({ ...health, diagnosticsCoverage: 'unavailable', counts: { ...counts, decompositions: zero } }).success).toBe(false);
+    expect(contentHealthSchema.safeParse({ ...health, diagnosticsCoverage: 'unavailable' }).success).toBe(true);
+    expect(contentHealthSchema.safeParse({ ...health, diagnosticsCoverage: 'captured' }).success).toBe(false);
+    expect(contentHealthSchema.safeParse({ ...health, diagnosticsCoverage: 'captured', counts: { ...counts, decompositions: zero } }).success).toBe(true);
     expect(contentHealthSchema.safeParse({ ...health, counts: { ...counts, decompositions: { issues: -1, affectedAtoms: null } } }).success).toBe(false);
     expect(contentHealthSchema.safeParse({ ...health, counts: { ...counts, decompositions: { issues: 0, affectedAtoms: null } } }).success).toBe(false);
     expect(diagnosticsSnapshotSchema.safeParse(snapshot).success).toBe(true);
@@ -73,5 +77,11 @@ describe('content health contracts', () => {
     expect(diagnosticsSnapshotSchema.safeParse({ ...snapshot, records: [{ ...diagnostic, message: 'x'.repeat(2049) }] }).success).toBe(false);
     expect(diagnosticsSnapshotSchema.safeParse({ ...snapshot, records: [{ ...diagnostic, subject: 'x'.repeat(513) }] }).success).toBe(false);
     expect(diagnosticsSnapshotSchema.safeParse({ ...snapshot, records: [{ ...diagnostic, atomIds: ['x'.repeat(257)] }] }).success).toBe(false);
+  });
+
+  it('preserves seeded source hash values', () => {
+    expect(diagnosticsSnapshotSchema.parse({ ...snapshot, sourceHashes: { test: 'source-hash' } }).sourceHashes).toEqual({ test: 'source-hash' });
+    expect(diagnosticsSnapshotSchema.safeParse({ ...snapshot, sourceHashes: { test: '' } }).success).toBe(false);
+    expect(diagnosticsSnapshotSchema.safeParse({ ...snapshot, sourceHashes: { test: 'x'.repeat(257) } }).success).toBe(false);
   });
 });
