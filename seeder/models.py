@@ -61,10 +61,19 @@ class SeedEdge:
 
 
 @dataclass(frozen=True)
+class SeedDiagnostic:
+    code: str
+    atom_ids: tuple[str, ...]
+    subject: str
+    message: str
+
+
+@dataclass(frozen=True)
 class SeedGraph:
     atoms: tuple[SeedAtom, ...]
     edges: tuple[SeedEdge, ...]
     diagnostics: tuple[str, ...] = ()
+    structured_diagnostics: tuple[SeedDiagnostic, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -74,6 +83,7 @@ class ContentManifest:
     edges: tuple[SeedEdge, ...]
     diagnostics: tuple[str, ...]
     digest: str
+    structured_diagnostics: tuple[SeedDiagnostic, ...] = ()
 
     @property
     def atom_count(self) -> int:

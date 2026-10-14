@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 import hashlib
 
-from seeder.models import SeedAtom, SeedEdge, SeedGraph, SourceData
+from seeder.models import SeedAtom, SeedDiagnostic, SeedEdge, SeedGraph, SourceData
 from seeder.romanize import numbered_pinyin
 
 
@@ -74,6 +74,7 @@ def build_hanzi(source: SourceData) -> SeedGraph:
     atoms: dict[str, SeedAtom] = {}
     edges: dict[tuple[str, int], SeedEdge] = {}
     diagnostics: set[str] = set()
+    warning_sources: set[tuple[str, str, str]] = set()
     visited: set[str] = set()
     active: set[str] = set()
     decompositions: dict[str, IDSNode] = {}
@@ -85,7 +86,9 @@ def build_hanzi(source: SourceData) -> SeedGraph:
         record = source.dictionary.get(character)
         readings = record.pinyin if record else ()
         if len(readings) > 1:
-            diagnostics.add(f'{character}: multiple pinyin readings; selected first')
+            message = f'{character}: multiple pinyin readings; selected first'
+            diagnostics.add(message)
+            warning_sources.add(('multiple-readings', character, message))
         meaning = next(iter(source.definitions.get(character, ())), None)
         if meaning is None and record:
             meaning = record.definition
@@ -141,7 +144,9 @@ def build_hanzi(source: SourceData) -> SeedGraph:
                     visit(child, 'component')
                 decompositions[character] = tree
             except InvalidIDS as error:
-                diagnostics.add(f'{character}: {error}; stroke fallback required')
+                message = f'{character}: {error}; stroke fallback required'
+                diagnostics.add(message)
+                warning_sources.add(('ids-fallback', character, message))
         active.remove(character)
 
     for target in sorted(targets):
@@ -151,8 +156,17 @@ def build_hanzi(source: SourceData) -> SeedGraph:
             parent_id = _codepoint_id(kind, character)
             if parent_id in atoms:
                 emit(decompositions[character], parent_id)
+    # Resolve affected roles after traversal: a component may be emitted later.
+    role_ids: dict[str, list[str]] = {}
+    for atom in atoms.values():
+        if atom.kind in ('character', 'component') and len(atom.form) == 1:
+            role_ids.setdefault(atom.form, []).append(atom.id)
+    structured = tuple(SeedDiagnostic(code, tuple(sorted(role_ids.get(character, ()))),
+                                      character, message)
+                       for code, character, message in sorted(warning_sources))
     return SeedGraph(
         tuple(atoms[key] for key in sorted(atoms)),
         tuple(edges[key] for key in sorted(edges)),
         tuple(sorted(diagnostics)),
+        structured,
     )

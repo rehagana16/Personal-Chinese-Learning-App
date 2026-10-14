@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from math import hypot, isfinite
 
-from seeder.models import GraphicsRecord, SeedAtom, SeedContentError, SeedEdge, SeedGraph
+from seeder.models import GraphicsRecord, SeedAtom, SeedContentError, SeedDiagnostic, SeedEdge, SeedGraph
 
 
 def classify_stroke(median: Sequence[Sequence[int | float]]) -> str:
@@ -68,6 +68,7 @@ def attach_strokes(graph: SeedGraph, graphics: Mapping[str, GraphicsRecord]) -> 
     edges = list(graph.edges)
     parents = {edge.parent_id for edge in edges}
     diagnostics = set(graph.diagnostics)
+    structured = set(graph.structured_diagnostics)
     for atom in graph.atoms:
         if atom.track != 'hanzi' or atom.kind == 'stroke':
             continue
@@ -80,7 +81,9 @@ def attach_strokes(graph: SeedGraph, graphics: Mapping[str, GraphicsRecord]) -> 
             continue
         if record is None:
             raise SeedContentError(f'{atom.id}: neither usable IDS nor graphics')
-        diagnostics.add(f'{atom.id}: no usable IDS; ordered stroke fallback')
+        message = f'{atom.id}: no usable IDS; ordered stroke fallback'
+        diagnostics.add(message)
+        structured.add(SeedDiagnostic('stroke-fallback', (atom.id,), atom.form, message))
         for slot, median in enumerate(record.medians):
             name = classify_stroke(median)
             stroke_id = f'stroke:{name}'
@@ -88,7 +91,12 @@ def attach_strokes(graph: SeedGraph, graphics: Mapping[str, GraphicsRecord]) -> 
                                                'Unnamed stroke' if name == 'unknown' else name))
             edges.append(SeedEdge(atom.id, stroke_id, slot, 'stroke-seq', ('recognize', 'write')))
             if name == 'unknown':
-                diagnostics.add(f'{atom.id}: unknown stroke at slot {slot}; canonical geometry retained')
+                message = f'{atom.id}: unknown stroke at slot {slot}; canonical geometry retained'
+                diagnostics.add(message)
+                structured.add(SeedDiagnostic('unknown-stroke', (atom.id, stroke_id),
+                                              atom.form, message))
     return SeedGraph(tuple(atoms[key] for key in sorted(atoms)),
                      tuple(sorted(edges, key=lambda edge: (edge.parent_id, edge.slot_index))),
-                     tuple(sorted(diagnostics)))
+                     tuple(sorted(diagnostics)),
+                     tuple(sorted(structured, key=lambda item: (item.code, item.subject,
+                                                                item.atom_ids, item.message))))
