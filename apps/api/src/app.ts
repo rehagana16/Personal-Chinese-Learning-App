@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { Db } from './db.js';
 import { registerGraphRoutes } from './graph/routes.js';
 import { registerMediaRoutes } from './media/routes.js';
+import { registerProgressRoutes } from './progress/routes.js';
 import { registerSessionRoutes } from './session/routes.js';
 import { registerStatsRoutes } from './stats/routes.js';
 
@@ -21,6 +22,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   });
 
   registerGraphRoutes(app, deps);
+  registerProgressRoutes(app, deps);
   const audioDir = deps.audioDir ?? process.env.AUDIO_DIR;
   registerMediaRoutes(app, deps.db, audioDir);
   registerSessionRoutes(app, { ...deps, audioDir });
