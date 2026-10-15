@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import {
-  atomSummarySchema, audioBasenameSchema, contentHealthSchema, diagnosticsSnapshotSchema,
-  type AtomSummary, type ContentHealth, type ContentHealthQuery, type HealthCategory,
+  atomSummarySchema, audioBasenameSchema, audioHealthPageSchema, contentHealthSchema, diagnosticsSnapshotSchema,
+  type AtomSummary, type AudioHealthPage, type AudioHealthQuery, type ContentHealth, type ContentHealthQuery, type HealthCategory,
   type HealthIssue, type SeedDiagnostic,
 } from '@app/contracts';
 import type { Db } from '../db.js';
 import { CursorError, decodeCursor, encodeCursor } from '../pagination.js';
+import { inspectAudioPage } from './audio-inspection.js';
 
 export type { ContentHealthQuery } from '@app/contracts';
 
@@ -154,5 +155,39 @@ export async function loadContentHealth(
     category: query.category, items,
     nextCursor: remaining.length > query.limit
       ? encodeCursor(scope, digest, [items.at(-1)!.id]) : null,
+  });
+}
+
+export async function loadAudioHealthPage(
+  db: Db, query: AudioHealthQuery, now: Date, audioDir?: string,
+): Promise<AudioHealthPage> {
+  const snapshot = await db.$transaction(async (tx) => {
+    const [rows, version] = await Promise.all([
+      tx.atom.findMany({ select: summarySelect, where: { OR: [
+        { kind: { in: ['initial', 'final', 'tone', 'syllable'] } },
+        { kind: 'character', pinyin: { not: null } },
+      ] } }),
+      tx.contentVersion.findUnique({ where: { id: 1 }, select: { activeGraphDigest: true } }),
+    ]);
+    return { rows: rows as AtomRow[], digest: version?.activeGraphDigest ?? null };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+
+  const scope = JSON.stringify(['audio-health']);
+  const lastId = query.cursor === undefined ? null : cursorId(query.cursor, scope, snapshot.digest);
+  const required = snapshot.rows.filter(requiresAudio)
+    .sort((a, b) => compareStrings(a.id, b.id));
+  const lastIndex = lastId === null ? -1 : required.findIndex((row) => row.id === lastId);
+  if (lastId !== null && lastIndex === -1) throw new CursorError('invalid_cursor');
+  const remaining = required.slice(lastIndex + 1);
+  const page = remaining.slice(0, query.limit).map((row) => ({
+    atom: atomSummarySchema.parse({ id: row.id, kind: row.kind, track: row.track,
+      form: row.form, label: row.label, meaning: row.meaning, pinyin: row.pinyin }),
+    audioBasename: row.audioBasename,
+  }));
+  const inspected = await inspectAudioPage(page, audioDir);
+  return audioHealthPageSchema.parse({
+    digest: snapshot.digest, observedAt: now.toISOString(), ...inspected,
+    nextCursor: remaining.length > query.limit
+      ? encodeCursor(scope, snapshot.digest, [page.at(-1)!.atom.id]) : null,
   });
 }
