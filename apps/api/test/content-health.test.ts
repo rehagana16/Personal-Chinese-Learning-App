@@ -130,7 +130,13 @@ describe('content health', () => {
       userId: 'health-reader', atomId: 'component:00', skill: 'write',
       verifiedSuccesses: 2, intervalDays: 1,
     } });
-    const before = await testDb.reviewState.findMany();
+    const before = {
+      atoms: await testDb.atom.findMany(),
+      users: await testDb.user.findMany(),
+      reviews: await testDb.reviewState.findMany(),
+      sessions: await testDb.session.findMany(),
+      reps: await testDb.rep.findMany(),
+    };
     const first = contentHealthSchema.parse((await get('mnemonics')).json());
     expect(first.items).toHaveLength(50);
     expect(first.counts.mnemonics).toEqual({ issues: 60, affectedAtoms: 60 });
@@ -142,7 +148,13 @@ describe('content health', () => {
     expect((await get('mnemonics', 'invalid')).statusCode).toBe(400);
     await testDb.contentVersion.update({ where: { id: 1 }, data: { activeGraphDigest: 'next' } });
     expect((await get('mnemonics', first.nextCursor!)).statusCode).toBe(409);
-    expect(await testDb.reviewState.findMany()).toEqual(before);
+    expect({
+      atoms: await testDb.atom.findMany(),
+      users: await testDb.user.findMany(),
+      reviews: await testDb.reviewState.findMany(),
+      sessions: await testDb.session.findMany(),
+      reps: await testDb.rep.findMany(),
+    }).toEqual(before);
     expect((await app().inject({ method: 'GET', url: '/health' })).json()).toEqual({ status: 'ok' });
   });
 });
