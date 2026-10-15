@@ -69,6 +69,8 @@ def attach_strokes(graph: SeedGraph, graphics: Mapping[str, GraphicsRecord]) -> 
     parents = {edge.parent_id for edge in edges}
     diagnostics = set(graph.diagnostics)
     structured = set(graph.structured_diagnostics)
+    fallback_roles: dict[str, set[str]] = {}
+    unknown_roles: dict[tuple[str, int], set[str]] = {}
     for atom in graph.atoms:
         if atom.track != 'hanzi' or atom.kind == 'stroke':
             continue
@@ -83,7 +85,7 @@ def attach_strokes(graph: SeedGraph, graphics: Mapping[str, GraphicsRecord]) -> 
             raise SeedContentError(f'{atom.id}: neither usable IDS nor graphics')
         message = f'{atom.id}: no usable IDS; ordered stroke fallback'
         diagnostics.add(message)
-        structured.add(SeedDiagnostic('stroke-fallback', (atom.id,), atom.form, message))
+        fallback_roles.setdefault(atom.form, set()).add(atom.id)
         for slot, median in enumerate(record.medians):
             name = classify_stroke(median)
             stroke_id = f'stroke:{name}'
@@ -93,8 +95,13 @@ def attach_strokes(graph: SeedGraph, graphics: Mapping[str, GraphicsRecord]) -> 
             if name == 'unknown':
                 message = f'{atom.id}: unknown stroke at slot {slot}; canonical geometry retained'
                 diagnostics.add(message)
-                structured.add(SeedDiagnostic('unknown-stroke', (atom.id, stroke_id),
-                                              atom.form, message))
+                unknown_roles.setdefault((atom.form, slot), set()).add(atom.id)
+    for form, roles in fallback_roles.items():
+        structured.add(SeedDiagnostic('stroke-fallback', tuple(sorted(roles)), form,
+                                      f'{form}: no usable IDS; ordered stroke fallback'))
+    for (form, slot), roles in unknown_roles.items():
+        structured.add(SeedDiagnostic('unknown-stroke', (*sorted(roles), 'stroke:unknown'), form,
+                                      f'{form}: unknown stroke at slot {slot}; canonical geometry retained'))
     return SeedGraph(tuple(atoms[key] for key in sorted(atoms)),
                      tuple(sorted(edges, key=lambda edge: (edge.parent_id, edge.slot_index))),
                      tuple(sorted(diagnostics)),
