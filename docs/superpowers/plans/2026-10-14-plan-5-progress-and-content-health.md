@@ -273,6 +273,7 @@ Invoke the real loader with DATABASE_URL overridden to the guarded test URL only
 
 - [ ] **Step 1:** Add corpus tests asserting `seen.size === 2422`, every catalog page <=50, every relationship direction <=24, and the paged union equals real Composition occurrences for a high-degree root.
   Snapshot User/ReviewState/Rep/Session before/after every new read endpoint and assert equality with nonempty history.
+  Extend route pagination coverage with malformed base64/JSON, unsupported cursor versions, extra envelope fields, invalid endpoint key shapes, and overlong cursor values; preserve the existing 400/409 distinction.
   In the existing loader history-preservation case, explicitly set diagnostics to SQL NULL and assert it is null before the progressed before-snapshot, then capture and retain every full-row preservation assertion.
   Browser tests exercise direct URLs, back/forward focus, filters, repeated requirements, locked detail, category/file paging, request failure/retry, provenance unknown, and unchanged session navigation.
 - [ ] **Step 2:** Run the focused corpus and browser cases to demonstrate missing acceptance coverage or behavior; do not weaken already passing implementations merely to manufacture RED.
