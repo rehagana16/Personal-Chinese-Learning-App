@@ -12,7 +12,10 @@ The implementation plan is `docs/superpowers/plans/2026-10-14-plan-5-progress-an
 Haga approved the implementation plan, and subagent-driven execution has started.
 The current recovery ledger is `.superpowers/sdd/2026-10-14-plan-5-progress-and-content-health/progress.md`; verify its accepted task lines against actual commits and outputs before resuming.
 Task 1 is accepted through `8173405` after independent OCR review, two confirmed fixes, scoped re-review, and a fresh controller run of all 47 contract tests.
-The next coherent review group is Tasks 2/3: structured seeder warnings and atomic diagnostic persistence, with a separate implementer for each task.
+Tasks 2/3 are accepted through `977d3a8` after independent OCR review, a confirmed shared-glyph warning fix, scoped re-review, and 31 fresh controller tests.
+Task 4's pure progress classifier is implemented through `15e8b72`, with 85 domain tests passing; its independent review will be paired with Task 5.
+Task 5, owner-scoped progress catalog and neighborhood endpoints, is next.
+Only the guarded test database has the new diagnostics migration; the installed main stack still serves Plan 4.
 No dependency changes are authorized by this update.
 Do not replay completed Plan 4 tasks or treat older pre-merge handover sections as current integration status.
 

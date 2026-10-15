@@ -139,9 +139,11 @@ Guarded fixture resets explicitly clear diagnostics along with their graph metad
   Add an API fixture test proving a subsequent test cannot inherit the previous snapshot.
 - [ ] **Step 2:** Run focused tests against the distinct migrated `_test` database; require RED for the absent column/persistence.
 - [ ] **Step 3:** Author one additive `ALTER TABLE "ContentVersion" ADD COLUMN "diagnostics" JSONB;` migration, generate the client through `pnpm --filter @app/api generate`, and deploy migrations to the guarded test target with `pnpm --filter @app/api migrate`.
+  Override DATABASE_URL to TEST_DATABASE_URL only for the migration command and restore the original main URL before any test suite; otherwise the API's equal-URL safety guard correctly refuses to run.
   Validate snapshot before transaction writes and preserve existing lock order, progress guards, source hashes, reference immutability, and learning digest.
   Extend only guarded API/Python/browser reset paths; never manually edit generated clients or existing migration files.
-  Use `Prisma.DbNull` when clearing the nullable JSON column through Prisma, and SQL NULL in Python resets.
+  Use `Prisma.DbNull` when clearing the nullable JSON column through Prisma, and SQL NULL in Python or guarded browser resets.
+  The web workspace has no direct Prisma dependency; keep its guarded metadata reset as a fixed SQL statement instead of adding a dependency solely for a null sentinel.
 - [ ] **Step 4:** Run `uv run --python 3.12 --with psycopg[binary]==3.2.10 python -m unittest seeder.test.test_load`, then `pnpm --filter @app/api exec vitest run test/schema-content.test.ts`; require PASS sequentially.
 - [ ] **Step 5:** Commit task-owned files as `feat(content): persist diagnostic provenance atomically`.
 
@@ -262,7 +264,7 @@ Use URL `category`, `cursor`, `view=issues|files`, and `audioCursor`; changing c
 
 ### Task 10: Prove corpus paging, browser behavior, and read-only persistence
 
-**Files:** Create `apps/api/test/progress-health-corpus.test.ts` and `apps/web/e2e/progress-health.spec.ts`; extend `e2e/fixtures.ts`/`server.ts` only as needed; keep artifacts under `artifacts/plan-5/`.
+**Files:** Create `apps/api/test/progress-health-corpus.test.ts` and `apps/web/e2e/progress-health.spec.ts`; extend `e2e/fixtures.ts`/`server.ts` only as needed; strengthen `seeder/test/test_load.py` legacy diagnostic capture coverage; keep artifacts under `artifacts/plan-5/`.
 
 **Interfaces:** Reuse startBrowserHarness, guardedTestUrl, browserUserId, localRuntime, and the real Python corpus loader.
 Any fixture mutation for mnemonic/warning/error cases must restore content in finally so later cases cannot inherit it.
@@ -271,6 +273,7 @@ Invoke the real loader with DATABASE_URL overridden to the guarded test URL only
 
 - [ ] **Step 1:** Add corpus tests asserting `seen.size === 2422`, every catalog page <=50, every relationship direction <=24, and the paged union equals real Composition occurrences for a high-degree root.
   Snapshot User/ReviewState/Rep/Session before/after every new read endpoint and assert equality with nonempty history.
+  In the existing loader history-preservation case, explicitly set diagnostics to SQL NULL and assert it is null before the progressed before-snapshot, then capture and retain every full-row preservation assertion.
   Browser tests exercise direct URLs, back/forward focus, filters, repeated requirements, locked detail, category/file paging, request failure/retry, provenance unknown, and unchanged session navigation.
 - [ ] **Step 2:** Run the focused corpus and browser cases to demonstrate missing acceptance coverage or behavior; do not weaken already passing implementations merely to manufacture RED.
 - [ ] **Step 3:** Complete the disposable fixtures and named screenshots for desktop/mobile Map and Health.
