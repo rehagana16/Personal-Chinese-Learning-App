@@ -39,9 +39,14 @@ export function classifyProgress(
     skillsByAtom.set(atom.id, skillProgress);
 
     const unlocked = isUnlocked(atom.id, graph, isMastered);
-    const state = !unlocked ? 'locked'
-      : skillProgress.every(({ mastered }) => mastered) ? 'mastered'
-        : 'unlocked';
+    let state: ProgressAtom['state'];
+    if (!unlocked) {
+      state = 'locked';
+    } else if (skillProgress.every(({ mastered }) => mastered)) {
+      state = 'mastered';
+    } else {
+      state = 'unlocked';
+    }
     return {
       atom,
       state,
