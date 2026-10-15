@@ -72,7 +72,7 @@ These are baseline observations, not a demand that structured record counts equa
 - Seeder: `models.py`, `hanzi.py`, `pinyin.py`, `strokes.py`, `build.py`, new `diagnostics.py`, and `load.py`; structured provenance and atomic persistence.
 - Database: `apps/api/prisma/schema.prisma` and one new additive migration; nullable `ContentVersion.diagnostics`.
 - API: new `src/progress/{progress-repo,routes}.ts`, `src/content-health/{health-repo,audio-inspection,routes}.ts`, and `src/pagination.ts`; register routes in `src/app.ts`.
-- Client: new `src/pages/{map,content-health}.tsx` and `src/progress/neighborhood.tsx`; extend `src/app.ts` and `styles.css` without touching session navigation behavior.
+- Client: new `src/pages/{map,content-health}.tsx` and `src/progress/neighborhood.tsx`; extend `src/app.tsx` and `styles.css` without touching session navigation behavior.
 - Verification: focused Vitest/unittest files, new `apps/web/e2e/progress-health.spec.ts`, corpus API regression, and existing guarded fixtures.
 
 ### Task 1: Define bounded progress and health contracts
@@ -228,7 +228,7 @@ Consume requiresAudio, audioBasenameSchema, health cursors, and AppDeps.audioDir
 
 ### Task 8: Build the map and preserve safe study navigation
 
-**Files:** Create `apps/web/src/pages/map.tsx`, `src/progress/neighborhood.tsx`, and `test/map.test.tsx`; modify `src/app.ts`, `styles.css`, and `test/app-session.test.tsx`.
+**Files:** Create `apps/web/src/pages/map.tsx`, `src/progress/neighborhood.tsx`, and `test/map.test.tsx`; modify `src/app.tsx`, `styles.css`, and `test/app-session.test.tsx`.
 
 **Interfaces:** Export `MapPage(): React.JSX.Element` and `ProgressNeighborhoodView({ neighborhood, onFocus }: { neighborhood: ProgressNeighborhood; onFocus: (atomId: string) => void }): React.JSX.Element`.
 Consume apiGet and Task 1 contracts; URL parameters are `track`, `state`, `focus`, `cursor`, `partsCursor`, and `buildsCursor`.
@@ -247,7 +247,7 @@ Changing filters clears catalog cursor; changing focus clears both relationship 
 
 ### Task 9: Build content-health categories and file inspection
 
-**Files:** Create `apps/web/src/pages/content-health.tsx` and `test/content-health.test.tsx`; modify `src/app.ts` and `styles.css`.
+**Files:** Create `apps/web/src/pages/content-health.tsx` and `test/content-health.test.tsx`; modify `src/app.tsx` and `styles.css`.
 
 **Interfaces:** Export `ContentHealthPage(): React.JSX.Element`; consume Task 1 health contracts and apiGet.
 Use URL `category`, `cursor`, `view=issues|files`, and `audioCursor`; changing category/view resets its cursor and ignores obsolete responses.
