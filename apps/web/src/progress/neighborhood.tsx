@@ -4,6 +4,15 @@ import type { ProgressAtom, ProgressEdge, ProgressNeighborhood } from '@app/cont
 type Props = { neighborhood: ProgressNeighborhood; onFocus: (atomId: string) => void };
 
 function label(node: ProgressAtom): string { return `${node.atom.form} ${node.atom.label}`; }
+function skillStatus(started: boolean, mastered: boolean): string {
+  if (mastered) return 'mastered';
+  return started ? 'started, not mastered' : 'not started';
+}
+function focusStatus(state: ProgressAtom['state']): string {
+  if (state === 'locked') return 'Locked - prerequisites remain unmet.';
+  if (state === 'mastered') return 'Mastered - scheduled skills complete.';
+  return 'Unlocked - available for study when a session offers it.';
+}
 
 function NodeButton({ node, onFocus }: { node: ProgressAtom; onFocus: Props['onFocus'] }): React.JSX.Element {
   return <button className={`map-node map-node-${node.state}`} onClick={() => onFocus(node.atom.id)} aria-label={`Focus ${label(node)}`}>
@@ -36,10 +45,10 @@ export function ProgressNeighborhoodView({ neighborhood, onFocus }: Props): Reac
   return <section className="map-focus" aria-labelledby="map-focus-title">
     <p className="eyebrow">Focused atom</p>
     <h2 id="map-focus-title"><span lang="zh">{focus.atom.form}</span> {focus.atom.label}</h2>
-    <p>{focus.state === 'locked' ? 'Locked - prerequisites remain unmet.' : focus.state === 'mastered' ? 'Mastered - scheduled skills complete.' : 'Unlocked - available for study when a session offers it.'}</p>
+    <p>{focusStatus(focus.state)}</p>
     {focus.frontier && <><strong className="map-frontier">New skills available</strong><p className="study-note">Daily limits, backlog, and usable media still govern actual session offers.</p></>}
     <Link className="page-back-link" to={`/atom/${encodeURIComponent(focus.atom.id)}`}>Atom detail: {label(focus)}</Link>
-    <div className="map-skills"><h3>Scheduled skills</h3><ul>{neighborhood.skills.map(({ skill, started, mastered }) => <li key={skill}>{skill}: {mastered ? 'mastered' : started ? 'started, not mastered' : 'not started'}</li>)}</ul></div>
+    <div className="map-skills"><h3>Scheduled skills</h3><ul>{neighborhood.skills.map(({ skill, started, mastered }) => <li key={skill}>{skill}: {skillStatus(started, mastered)}</li>)}</ul></div>
     <div className="map-tiers" aria-label="Focused relationships">
       <div className="map-tier"><h3>Prerequisite atoms</h3><div className="map-tier-nodes">{partNodes.length ? partNodes.map((node) => <NodeButton key={node.atom.id} node={node} onFocus={onFocus} />) : <p>None on this page.</p>}</div></div>
       <svg className="map-arrow" viewBox="0 0 48 40" focusable="false" aria-hidden="true"><path d="M2 20h39m-12-12 12 12-12 12" /></svg>

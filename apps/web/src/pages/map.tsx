@@ -7,6 +7,8 @@ import { ProgressNeighborhoodView } from '../progress/neighborhood.js';
 type Load<T> = { key: string; kind: 'loading' | 'error' | 'stale' | 'missing' } | { key: string; kind: 'ready'; data: T };
 const tracks = ['all', 'hanzi', 'pinyin'] as const;
 const states = ['all', 'locked', 'unlocked', 'mastered'] as const;
+const trackLabels = { all: 'All tracks', hanzi: 'Hanzi', pinyin: 'Pinyin' };
+const stateLabels = { all: 'All states', locked: 'Locked', unlocked: 'Unlocked', mastered: 'Mastered' };
 
 export function MapPage(): React.JSX.Element {
   const [params, setParams] = useSearchParams();
@@ -84,8 +86,8 @@ export function MapPage(): React.JSX.Element {
     <p className="eyebrow">Your study desk</p><h1>Map</h1>
     <p>Browse your structural progress. Locked atoms are available for reading.</p>
     <div className="map-filters">
-      <label>Track<select value={track} onChange={(event) => update({ track: event.target.value, cursor: null })}>{tracks.map((value) => <option key={value} value={value}>{value === 'all' ? 'All tracks' : value === 'hanzi' ? 'Hanzi' : 'Pinyin'}</option>)}</select></label>
-      <label>State<select value={state} onChange={(event) => update({ state: event.target.value, cursor: null })}>{states.map((value) => <option key={value} value={value}>{value === 'all' ? 'All states' : value.charAt(0).toUpperCase() + value.slice(1)}</option>)}</select></label>
+      <label>Track<select value={track} onChange={(event) => update({ track: event.target.value, cursor: null })}>{tracks.map((value) => <option key={value} value={value}>{trackLabels[value]}</option>)}</select></label>
+      <label>State<select value={state} onChange={(event) => update({ state: event.target.value, cursor: null })}>{states.map((value) => <option key={value} value={value}>{stateLabels[value]}</option>)}</select></label>
     </div>
     {visibleCatalog.kind === 'loading' && <p role="status">Loading map...</p>}
     {visibleCatalog.kind === 'error' && <div role="alert"><p>Map could not load.</p><button className="study-button" onClick={() => setCatalogAttempt((value) => value + 1)}>Retry catalog</button></div>}
