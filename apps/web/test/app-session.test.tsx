@@ -21,6 +21,7 @@ it('keeps draft answer and effort when the real shell branding is clicked, with 
   expect(screen.getByRole('radio', { name: 'sun' })).toBeChecked();
   expect(screen.getByRole('combobox', { name: 'Effort' })).toHaveValue('easy');
   expect(within(screen.getByRole('banner')).queryByRole('link')).toBeNull();
+  expect(within(screen.getByRole('banner')).queryByRole('link', { name: 'Map' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'End session' }));
   expect(screen.getByText("Answered progress is saved. Unanswered new pairs still count toward today's allowance.")).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Keep practicing' }));
@@ -89,6 +90,7 @@ it('retains the exact payload after a lost POST and failed receipt until an expl
   fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
   expect(await screen.findByText(/Outcome unresolved/)).toBeVisible();
   expect(screen.queryByRole('link', { name: 'Back to Today' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Map' })).toBeNull();
   clickBrand();
   expect(window.location.pathname).toBe('/session');
   expect(screen.queryByRole('button', { name: 'Retry same answer' })).toBeNull();
