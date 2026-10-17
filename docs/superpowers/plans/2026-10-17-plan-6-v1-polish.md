@@ -30,11 +30,11 @@ Haga chose this polish pass on 2026-10-17 over starting a v2 feature.
 **Interfaces:** Export `atomName(atom: Pick<AtomSummary, 'form' | 'label'>): string`, returning `form` when `label === form` and `` `${form} ${label}` `` otherwise, for accessible names and plain strings.
 Export `AtomName({ atom }: { atom: Pick<AtomSummary, 'form' | 'label'> }): React.JSX.Element`, rendering `<span lang="zh">{form}</span>` followed by ` {label}` only when the label differs.
 
-- [ ] **Step 1:** Add `atom-name.test.tsx` covering equal and distinct labels for both exports, plus one page-level assertion (Map catalog or atom detail) that a corpus-style atom with `label === form` renders the form once.
-- [ ] **Step 2:** Run the new and page tests; require RED.
-- [ ] **Step 3:** Replace every `form label` render and aria-label in the five files with the helpers; keep existing classes, links, and markup structure.
-- [ ] **Step 4:** Run the full web suite, web typecheck and build, then the Plan 5 and study Playwright specs; require PASS.
-- [ ] **Step 5:** Commit as `fix(web): render each atom name once`.
+- [x] **Step 1:** Add `atom-name.test.tsx` covering equal and distinct labels for both exports, plus one page-level assertion (Map catalog or atom detail) that a corpus-style atom with `label === form` renders the form once.
+- [x] **Step 2:** Run the new and page tests; require RED.
+- [x] **Step 3:** Replace every `form label` render and aria-label in the five files with the helpers; keep existing classes, links, and markup structure.
+- [x] **Step 4:** Run the full web suite, web typecheck and build, then the Plan 5 and study Playwright specs; require PASS.
+- [x] **Step 5:** Commit as `fix(web): render each atom name once`.
 
 ### Task 2: Report overlong cursors as invalid cursors
 
@@ -42,15 +42,15 @@ Export `AtomName({ atom }: { atom: Pick<AtomSummary, 'form' | 'label'> }): React
 
 **Interfaces:** Export `queryErrorCode(error: ZodError): 'invalid_cursor' | 'invalid_query'` from `pagination.ts`, returning `invalid_cursor` only when every issue's first path segment is `cursor`, `partsCursor`, or `buildsCursor`.
 
-- [ ] **Step 1:** Change the existing overlong-cursor assertions to expect 400 `invalid_cursor`, and add a case where an overlong cursor plus an invalid limit still returns `invalid_query`.
-- [ ] **Step 2:** Run both route test files; require RED.
-- [ ] **Step 3:** Use `queryErrorCode` in all four report routes' query-parse failure branches; leave the 409 path and other routes unchanged.
-- [ ] **Step 4:** Run both route files, the corpus test, and API typecheck; require PASS.
-- [ ] **Step 5:** Commit as `fix(api): report overlong cursors as invalid cursors`.
+- [x] **Step 1:** Change the existing overlong-cursor assertions to expect 400 `invalid_cursor`, and add a case where an overlong cursor plus an invalid limit still returns `invalid_query`.
+- [x] **Step 2:** Run both route test files; require RED.
+- [x] **Step 3:** Use `queryErrorCode` in all four report routes' query-parse failure branches; leave the 409 path and other routes unchanged.
+- [x] **Step 4:** Run both route files, the corpus test, and API typecheck; require PASS.
+- [x] **Step 5:** Commit as `fix(api): report overlong cursors as invalid cursors`.
 
 ### Task 3: Verify, review, and integrate
 
-- [ ] **Step 1:** Run `pnpm test`, `pnpm typecheck`, the web build, and the full Playwright suite sequentially; require PASS.
-- [ ] **Step 2:** Review `5000744..HEAD` with OCR delegate mode, including excluded tests; fix confirmed findings with regression proof.
-- [ ] **Step 3:** Update README only if a behavior statement changed, and add a dated handover note.
+- [x] **Step 1:** Run `pnpm test`, `pnpm typecheck`, the web build, and the full Playwright suite sequentially; require PASS.
+- [x] **Step 2:** Review `5000744..HEAD` with OCR delegate mode, including excluded tests; fix confirmed findings with regression proof.
+- [x] **Step 3:** Update README only if a behavior statement changed, and add a dated handover note.
 - [ ] **Step 4:** Push and open a PR; merging needs Haga's authorization, and an installed-stack refresh (rebuild `api web`, no migration or reseed) needs separate confirmation.
