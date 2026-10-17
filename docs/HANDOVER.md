@@ -23,9 +23,15 @@ The whole-branch OCR review (`final-review/review.md`) found one Important clipp
 M2 is an accepted decision: an overlong cursor returns 400 `invalid_query` rather than `invalid_cursor`, and the client restarts on any cursor-bearing 400.
 M4 (whole-graph load per request) is a deferred performance follow-up, proportionate for one local learner at 2,422 atoms.
 Another deferred follow-up: pages render `form label` even when the label equals the form (for example `一 一`), a pre-Plan 5 pattern across Today, atom detail, Map, and Health.
-The images built in Step 1 predate `8c9878e`; rebuild `web api seeder` before the installed upgrade.
-Task 11 Steps 3-5 (snapshot, migrate, and reseed the installed main stack, then nginx smoke) still need Haga's confirmation immediately before they start.
-Only the guarded test database has the new diagnostics migration; the installed main stack still serves Plan 4.
+Haga confirmed the installed upgrade on October 17 and ran `artifacts/plan-5/installed/upgrade.ps1` personally, because the agent permission classifier blocks main-database access.
+The script snapshotted the main learner, rebuilt `web api seeder` at `8c9878e`, started `api web` (the API applied the diagnostics migration), and ran the one-shot seeder.
+The seed reported `changed: false`, the unchanged `f795af16...` digest, 2,422 atoms, 6,853 edges, 1,954 audio mappings, 1,235 clips, and zero missing audio; diagnostics went from SQL NULL to 1,386 captured records.
+The before and after main snapshots (learner rows plus Atom, Composition, and WritingReference row fingerprints, mappings, digest, and source hashes) are byte-identical; the main learner still has one user and no reviews, sessions, or reps.
+The GET-only nginx smoke (`artifacts/plan-5/installed/nginx-smoke.mjs` and `nginx-smoke.json`) passed `/map`, `/map` focus on `character:u660e`, `/health`, and the audio file view on desktop and 360-pixel mobile with no alerts, overflow, or short targets; it blocked no requests because none were non-GET or `/api/sessions/current`, and made no external requests.
+Through nginx, `/api/content/health` reports captured provenance with 1,386 decomposition issues over 336 atoms, the first audio page inspected 47 files (all present-unverified), and `/media/character:u660e` served real audio.
+A post-smoke main snapshot taken by Haga is identical to the pre-upgrade snapshot.
+The installed stack at `http://127.0.0.1:5173` now serves Plan 5.
+Integration is the next decision: the branch is unpushed, and merging requires Haga's separate authorization.
 No dependency changes are authorized by this update.
 `AGENTS.md` and the new `CLAUDE.md` are tracked since `4f6eca6`; older sections that call `AGENTS.md` untracked are historical.
 Do not replay completed Plan 4 tasks or treat older pre-merge handover sections as current integration status.

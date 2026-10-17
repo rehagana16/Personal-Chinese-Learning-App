@@ -298,22 +298,22 @@ Preserve local evidence with commands, exit codes, screenshots, snapshots, revie
   Then run `docker compose -f docker/compose.yml config --quiet` and `docker compose -f docker/compose.yml build web api seeder`.
 - [x] **Step 2:** Review the whole branch independently using OCR with base `19521ea` and actual current HEAD, spec first and quality second, including excluded tests and migrations.
   Verify findings against files/output, fix confirmed issues with regression proof, and repeat only affected gates before scoped re-review.
-- [ ] **Step 3:** Snapshot main learner rows, geometry/reference fingerprints, graph digest, and audio mappings before upgrading; verify port ownership and preserve existing volumes.
+- [x] **Step 3:** Snapshot main learner rows, geometry/reference fingerprints, graph digest, and audio mappings before upgrading; verify port ownership and preserve existing volumes.
   Run `docker compose -f docker/compose.yml up -d api web`, then `docker compose -f docker/compose.yml --profile seed run --rm seeder` using its existing `python -m seeder seed` CMD and existing content/voice/audio caches to capture matching diagnostics.
   Ask Haga rather than changing dependencies, ports, graph guards, or the journey budget if a stop condition occurs.
-- [ ] **Step 4:** Through nginx, verify `/map`, `/health`, focused atom navigation, paged API responses, provenance capture, and real media on desktop/mobile.
+- [x] **Step 4:** Through nginx, verify `/map`, `/health`, focused atom navigation, paged API responses, provenance capture, and real media on desktop/mobile.
   Block non-GET study traffic and `/api/sessions/current`; prove before/after learner snapshots and immutable reference/graph fingerprints exactly equal.
   Diagnostic metadata may change from null to captured; report that separately from learner preservation and do not claim a corpus-wide audio decode.
-- [ ] **Step 5:** Update README/handover with verified commands/results and any corrected plan assumptions, commit only task-owned documentation, and invoke superpowers:finishing-a-development-branch.
+- [x] **Step 5:** Update README/handover with verified commands/results and any corrected plan assumptions, commit only task-owned documentation, and invoke superpowers:finishing-a-development-branch.
   Present integration choices; authorization to merge PR #3 does not authorize merging a later Plan 5 PR.
 
 ## Completion checklist
 
-- [ ] All 11 tasks accepted with controller-verified evidence and independent OCR review gates.
-- [ ] Map distinguishes locked/unlocked/mastered, shows applicable partial skills and structural frontier, and pages every required occurrence without heavy geometry payloads.
-- [ ] Health preserves all five warning sources, distinguishes unknown provenance from zero, and keeps issue counts separate from affected-atom counts.
-- [ ] Audio inspection is bounded, deduplicated, path-safe, truthful about coverage/playability, and does not start FFmpeg.
-- [ ] Navigation, URL races, accessibility, desktop/mobile screenshots, overflow, reduced motion, and existing session recovery pass browser verification.
-- [ ] Compatible capture, failed capture rollback, repeat seed, and read-only report requests preserve actual learning history and immutable references.
-- [ ] Final workspace/Python/browser/build/image gates and installed nginx smoke pass with unchanged mastery, graph, and time budgets.
-- [ ] Final whole-branch review has no unresolved Critical or Important findings; handover accurately identifies the next integration decision.
+- [x] All 11 tasks accepted with controller-verified evidence and independent OCR review gates.
+- [x] Map distinguishes locked/unlocked/mastered, shows applicable partial skills and structural frontier, and pages every required occurrence without heavy geometry payloads.
+- [x] Health preserves all five warning sources, distinguishes unknown provenance from zero, and keeps issue counts separate from affected-atom counts.
+- [x] Audio inspection is bounded, deduplicated, path-safe, truthful about coverage/playability, and does not start FFmpeg.
+- [x] Navigation, URL races, accessibility, desktop/mobile screenshots, overflow, reduced motion, and existing session recovery pass browser verification.
+- [x] Compatible capture, failed capture rollback, repeat seed, and read-only report requests preserve actual learning history and immutable references.
+- [x] Final workspace/Python/browser/build/image gates and installed nginx smoke pass with unchanged mastery, graph, and time budgets.
+- [x] Final whole-branch review has no unresolved Critical or Important findings; handover accurately identifies the next integration decision.
