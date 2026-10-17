@@ -1,3 +1,5 @@
+import type { ZodError } from 'zod';
+
 export class CursorError extends Error {
   constructor(public readonly code: 'invalid_cursor' | 'stale_cursor') {
     super(code);
@@ -48,4 +50,11 @@ export function decodeCursor(
   if (cursor.scope !== scope) throw new CursorError('invalid_cursor');
   if (cursor.digest !== digest) throw new CursorError('stale_cursor');
   return cursor.key;
+}
+
+const cursorFields = new Set<PropertyKey>(['cursor', 'partsCursor', 'buildsCursor']);
+
+export function queryErrorCode(error: ZodError): 'invalid_cursor' | 'invalid_query' {
+  const onlyCursor = error.issues.length > 0 && error.issues.every((issue) => cursorFields.has(issue.path[0] as PropertyKey));
+  return onlyCursor ? 'invalid_cursor' : 'invalid_query';
 }
