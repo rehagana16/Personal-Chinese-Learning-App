@@ -173,4 +173,35 @@ describe('content health', () => {
     expect(second.items.some((item) => firstIds.has(item.id))).toBe(false);
     expect(second.nextCursor).toBeNull();
   });
+
+  it('rejects malformed, forged, and overlong cursors on both health routes as invalid', async () => {
+    await atom('component:00', 'component', { mnemonic: 'needs review' });
+    await testDb.contentVersion.update({ where: { id: 1 }, data: { activeGraphDigest: 'graph-one' } });
+    const forge = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const envelope = (scope: unknown[], key: unknown[], extra: Record<string, unknown> = {}) =>
+      forge({ version: 1, scope: JSON.stringify(scope), digest: 'graph-one', key, ...extra });
+    const routes = [
+      { url: (cursor: string) => `/content/health?category=mnemonics&cursor=${cursor}`, scope: ['health', 'mnemonics'] },
+      { url: (cursor: string) => `/content/health/audio?cursor=${cursor}`, scope: ['audio-health'] },
+    ];
+    for (const route of routes) {
+      const get = (cursor: string) => app().inject({ method: 'GET', url: route.url(cursor) });
+      expect((await get(envelope(route.scope, ['component:00']))).statusCode).toBe(200);
+      const malformed = [
+        '!!!', 'bm90LWpzb24', forge([1]), forge(null),
+        envelope(route.scope, ['a'], { version: 2 }),
+        envelope(route.scope, ['a'], { extra: true }),
+        `${envelope(route.scope, ['a'])}A`,
+        envelope(route.scope, []), envelope(route.scope, [1]), envelope(route.scope, ['']),
+        envelope(route.scope, ['a', 'b']),
+        envelope(['health', 'other'], ['a']),
+      ];
+      for (const cursor of malformed) {
+        const response = await get(cursor);
+        expect([response.statusCode, response.json()], cursor).toEqual([400, { error: 'invalid_cursor' }]);
+      }
+      const response = await get('A'.repeat(1025));
+      expect([response.statusCode, response.json()]).toEqual([400, { error: 'invalid_query' }]);
+    }
+  });
 });

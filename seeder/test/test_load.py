@@ -80,6 +80,10 @@ class LoadTests(unittest.TestCase):
         seed = manifest()
         refs = references(seed)
         load_manifest(self.connection, seed, writing_references=refs)
+        # Model a legacy graph whose diagnostics were never captured.
+        self.connection.execute('UPDATE "ContentVersion" SET diagnostics = NULL WHERE id = 1')
+        self.assertIsNone(self.stored_diagnostics())
+        self.assertEqual(self.scalar('SELECT diagnostics IS NULL FROM "ContentVersion" WHERE id = 1'), True)
         self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))
         self.connection.execute('INSERT INTO "ReviewState" (id, "userId", "atomId", skill, reps, "updatedAt") '
                                 'VALUES (%s,%s,%s,%s,%s,now())',
@@ -90,11 +94,16 @@ class LoadTests(unittest.TestCase):
                                 'VALUES (%s,%s,%s,%s,%s,%s,%s)',
                                 ('rep', 'session', 0, 'stroke:heng', 'write', 'recall-text', 'answered'))
         before = self.snapshot()
+        self.assertEqual(len(before['User']), 1)
+        self.assertEqual(len(before['ReviewState']), 1)
+        self.assertEqual(len(before['Session']), 1)
+        self.assertEqual(len(before['Rep']), 1)
         capture = self.diagnostic_manifest('IDS source absent')
         load_manifest(self.connection, capture, writing_references=refs)
         after = self.snapshot()
-        for table in ('User', 'ReviewState', 'Rep', 'Session', 'Atom', 'WritingReference'):
+        for table in ('User', 'ReviewState', 'Rep', 'Session', 'Atom', 'Composition', 'WritingReference'):
             self.assertEqual(before[table], after[table], table)
+        self.assertNotEqual(before['ContentVersion'], after['ContentVersion'])
         stored = self.stored_diagnostics()
         self.assertEqual(stored['digest'], seed.digest)
         self.assertEqual(stored['sourceHashes'], {'test': 'source-hash'})

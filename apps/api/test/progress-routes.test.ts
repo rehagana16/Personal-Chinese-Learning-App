@@ -136,4 +136,52 @@ describe('progress routes', () => {
     expect((await app().inject({ method: 'GET', url: '/progress?limit=51' })).statusCode).toBe(400);
     expect((await app().inject({ method: 'GET', url: '/progress/root?limit=25' })).statusCode).toBe(400);
   });
+
+  it('rejects malformed, forged, and overlong cursors as invalid, not stale', async () => {
+    await testDb.user.create({ data: { id: owner } });
+    await atom('root');
+    await atom('whole', 'component');
+    await testDb.composition.create({ data: {
+      parentId: 'whole', childId: 'root', slotIndex: 0, layout: 'stroke-seq', requiredSkills: ['write'],
+    } });
+    await testDb.contentVersion.update({ where: { id: 1 }, data: { activeGraphDigest: 'digest-one' } });
+    const forge = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const envelope = (scope: unknown[], key: unknown[], extra: Record<string, unknown> = {}) =>
+      forge({ version: 1, scope: JSON.stringify(scope), digest: 'digest-one', key, ...extra });
+    const catalogScope = ['progress', 'all', 'all'];
+    const partsScope = ['neighborhood', 'whole', 'parts'];
+    const before = await snapshot();
+    const get = async (url: string) => app().inject({ method: 'GET', url });
+
+    // Control: the helper produces cursors the routes accept.
+    expect((await get(`/progress?state=all&cursor=${envelope(catalogScope, ['a'])}`)).statusCode).toBe(200);
+    expect((await get(`/progress/whole?partsCursor=${envelope(partsScope, ['whole', 0, 'root'])}`)).statusCode).toBe(200);
+
+    const malformed = [
+      '!!!', 'bm90LWpzb24', forge([1]), forge('text'), forge(null),
+      envelope(catalogScope, ['a'], { version: 2 }),
+      envelope(catalogScope, ['a'], { extra: true }),
+      forge({ version: 1, scope: JSON.stringify(catalogScope), key: ['a'] }),
+      `${envelope(catalogScope, ['a'])}A`,
+    ];
+    for (const cursor of malformed) {
+      const response = await get(`/progress?state=all&cursor=${cursor}`);
+      expect([response.statusCode, response.json()], cursor).toEqual([400, { error: 'invalid_cursor' }]);
+    }
+    for (const key of [[], [1], [''], ['a', 'b']]) {
+      const response = await get(`/progress?state=all&cursor=${envelope(catalogScope, key)}`);
+      expect([response.statusCode, response.json()], JSON.stringify(key)).toEqual([400, { error: 'invalid_cursor' }]);
+    }
+    for (const key of [['whole'], ['whole', '0', 'root'], ['whole', -1, 'root'], ['whole', 1.5, 'root'],
+      ['', 0, 'root'], ['whole', 0, ''], ['whole', 0, 'root', 'extra']]) {
+      const response = await get(`/progress/whole?partsCursor=${envelope(partsScope, key)}`);
+      expect([response.statusCode, response.json()], JSON.stringify(key)).toEqual([400, { error: 'invalid_cursor' }]);
+    }
+    const overlong = 'A'.repeat(1025);
+    for (const url of [`/progress?cursor=${overlong}`, `/progress/whole?buildsCursor=${overlong}`]) {
+      const response = await get(url);
+      expect([response.statusCode, response.json()], url).toEqual([400, { error: 'invalid_query' }]);
+    }
+    expect(await snapshot()).toEqual(before);
+  });
 });
