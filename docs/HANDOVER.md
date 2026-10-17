@@ -31,7 +31,8 @@ The GET-only nginx smoke (`artifacts/plan-5/installed/nginx-smoke.mjs` and `ngin
 Through nginx, `/api/content/health` reports captured provenance with 1,386 decomposition issues over 336 atoms, the first audio page inspected 47 files (all present-unverified), and `/media/character:u660e` served real audio.
 A post-smoke main snapshot taken by Haga is identical to the pre-upgrade snapshot.
 The installed stack at `http://127.0.0.1:5173` now serves Plan 5.
-Integration is the next decision: the branch is unpushed, and merging requires Haga's separate authorization.
+The branch was pushed as PR #4; on October 17 Haga authorized an OCR review of the PR and a merge if it was clean.
+The PR review covered the same 29 reviewable source files as the independent whole-branch review and scoped re-review; the only later changes were checkbox-only plan ticks, README, and this handover.
 No dependency changes are authorized by this update.
 `AGENTS.md` and the new `CLAUDE.md` are tracked since `4f6eca6`; older sections that call `AGENTS.md` untracked are historical.
 Do not replay completed Plan 4 tasks or treat older pre-merge handover sections as current integration status.
