@@ -11,7 +11,10 @@ Controller OCR delegate review approved the range; evidence and logs are under `
 Gates: `pnpm test` 408 PASS (API 174, web 93, domain 85, contracts 47, scheduler 9), typecheck, and web build passed.
 The first full Playwright run had 82 passed and two desktop 5-second assertion timeouts in untouched Plan 4 specs (`recovery.spec.ts`, `study.spec.ts` session start) during a run three times slower than usual; both passed in isolation (52 PASS), and a clean full rerun passed 84/84.
 That load sensitivity of the default 5-second expect timeout is pre-existing and recorded, not changed here.
-The installed stack still runs Plan 5 images; refreshing it needs only `docker compose -f docker/compose.yml build api web` and `up -d api web` (no migration or reseed), which needs Haga's confirmation.
+Plan 6 merged into master as PR #5 (`c1f2118`) after Haga authorized the merge.
+With Haga's confirmation, the installed stack was refreshed on October 17 by rebuilding `api web` at `c1f2118` and running `up -d api web`; no migration, reseed, or database container restart was involved.
+The GET-only nginx smoke passed again on desktop and mobile (36 requests, none blocked or external), Map shows single names such as `a` and `ai`, and an overlong cursor returns `invalid_cursor` through nginx.
+No learner snapshot was taken for this refresh because the agent classifier blocks main-database reads; the change touched no schema or data path.
 
 ## Plan 5 execution started (2026-10-14)
 
