@@ -2,6 +2,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
+from seeder.build import graph_digest
 from seeder.hanzi import build_hanzi
 from seeder.models import GraphicsRecord, SeedContentError
 from seeder.sources import load_sources
@@ -15,6 +16,37 @@ def graphic(character):
 
 
 class StrokeTests(unittest.TestCase):
+    def test_shared_glyph_stroke_warnings_cover_both_roles_and_each_slot(self):
+        graph = build_hanzi(source_for(('明', '日'), {'明': '⿰日月'}))
+        unknown = GraphicsRecord('日', ('curve', 'curve'), (((0, 0),),) * 2)
+        graphics = {'明': graphic('明'), '日': unknown, '月': graphic('月')}
+        result = attach_strokes(graph, graphics)
+        roles = {'character:u65e5', 'component:u65e5'}
+        warnings = [item for item in result.structured_diagnostics if item.subject == '日']
+        fallback = [item for item in warnings if item.code == 'stroke-fallback']
+        unknown_slots = [item for item in warnings if item.code == 'unknown-stroke']
+
+        self.assertEqual(len(fallback), 1)
+        self.assertEqual(set(fallback[0].atom_ids), roles)
+        self.assertEqual(len(unknown_slots), 2)
+        self.assertEqual([item.atom_ids for item in unknown_slots],
+                         [('character:u65e5', 'component:u65e5', 'stroke:unknown')] * 2)
+        self.assertEqual([f'at slot {slot}' in item.message for slot, item in enumerate(unknown_slots)],
+                         [True, True])
+        self.assertEqual(sorted(item for item in result.diagnostics if 'u65e5:' in item), [
+            f'{role}: {suffix}' for role in ('character:u65e5', 'component:u65e5')
+            for suffix in ('no usable IDS; ordered stroke fallback',
+                           'unknown stroke at slot 0; canonical geometry retained',
+                           'unknown stroke at slot 1; canonical geometry retained')
+        ])
+        self.assertEqual(result, attach_strokes(graph, graphics))
+        self.assertEqual(graph_digest(result), graph_digest(replace(result, structured_diagnostics=())))
+        for role in roles:
+            self.assertEqual([edge.slot_index for edge in result.edges if edge.parent_id == role],
+                             [0, 1])
+            self.assertEqual(next(atom for atom in result.atoms if atom.id == role).stroke_medians,
+                             unknown.medians)
+
     def test_basic_geometry(self):
         for median, expected in [
             ([(0, 0), (400, 0)], 'horizontal'),

@@ -14,4 +14,22 @@ describe('content metadata migration', () => {
       data: { id: 2, sourceHashes: {} },
     })).rejects.toThrow();
   });
+
+  it('can store a diagnostic snapshot for this fixture', async () => {
+    await testDb.$executeRawUnsafe(
+      'UPDATE "ContentVersion" SET diagnostics = $1::jsonb WHERE id = 1',
+      JSON.stringify({ schemaVersion: 1, records: [{ id: 'fixture' }] }),
+    );
+    const rows = await testDb.$queryRawUnsafe<Array<{ diagnostics: unknown }>>(
+      'SELECT diagnostics FROM "ContentVersion" WHERE id = 1',
+    );
+    expect(rows[0]?.diagnostics).toEqual({ schemaVersion: 1, records: [{ id: 'fixture' }] });
+  });
+
+  it('starts the next fixture without the prior diagnostic snapshot', async () => {
+    const rows = await testDb.$queryRawUnsafe<Array<{ isNull: boolean }>>(
+      'SELECT diagnostics IS NULL AS "isNull" FROM "ContentVersion" WHERE id = 1',
+    );
+    expect(rows[0]?.isNull).toBe(true);
+  });
 });

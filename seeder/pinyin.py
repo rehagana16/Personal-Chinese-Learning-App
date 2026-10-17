@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import re
 import unicodedata
 
-from seeder.models import SeedAtom, SeedEdge, SeedGraph, SourceData
+from seeder.models import SeedAtom, SeedDiagnostic, SeedEdge, SeedGraph, SourceData
 from seeder.romanize import numbered_pinyin
 
 
@@ -110,6 +110,7 @@ def build_pinyin(source: SourceData) -> SeedGraph:
     atoms.extend(SeedAtom(f'tone:{t}', 'tone', 'pinyin', str(t), 'Neutral tone' if t == 5 else f'Tone {t}') for t in range(1, 6))
     readings: dict[str, PinyinParts] = {}
     diagnostics: list[str] = []
+    structured: list[SeedDiagnostic] = []
     for character, record in sorted(source.dictionary.items()):
         for reading in sorted(set(record.pinyin)):
             try:
@@ -120,7 +121,9 @@ def build_pinyin(source: SourceData) -> SeedGraph:
                     raise ValueError(f'Nonstandard tone marks in {reading!r}; expected {render_tone(numbered)!r}')
                 readings[numbered] = parts
             except ValueError as error:
-                diagnostics.append(f'Pinyin for {character!r}, reading {reading!r}: {error}')
+                message = f'Pinyin for {character!r}, reading {reading!r}: {error}'
+                diagnostics.append(message)
+                structured.append(SeedDiagnostic('unsupported-pinyin', (), character, message))
     edges: list[SeedEdge] = []
     for numbered, parts in sorted(readings.items()):
         atom_id = f'syllable:{numbered}'
@@ -128,4 +131,4 @@ def build_pinyin(source: SourceData) -> SeedGraph:
         atoms.append(SeedAtom(atom_id, 'syllable', 'pinyin', form, form, pinyin=numbered))
         for slot, (kind, value) in enumerate((('initial', parts.initial), ('final', parts.final), ('tone', parts.tone))):
             edges.append(SeedEdge(atom_id, f'{kind}:{value}', slot, kind, ('hear',)))
-    return SeedGraph(tuple(atoms), tuple(edges), tuple(diagnostics))
+    return SeedGraph(tuple(atoms), tuple(edges), tuple(diagnostics), tuple(structured))

@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from math import hypot, isfinite
 
-from seeder.models import GraphicsRecord, SeedAtom, SeedContentError, SeedEdge, SeedGraph
+from seeder.models import GraphicsRecord, SeedAtom, SeedContentError, SeedDiagnostic, SeedEdge, SeedGraph
 
 
 def classify_stroke(median: Sequence[Sequence[int | float]]) -> str:
@@ -68,6 +68,9 @@ def attach_strokes(graph: SeedGraph, graphics: Mapping[str, GraphicsRecord]) -> 
     edges = list(graph.edges)
     parents = {edge.parent_id for edge in edges}
     diagnostics = set(graph.diagnostics)
+    structured = set(graph.structured_diagnostics)
+    fallback_roles: dict[str, set[str]] = {}
+    unknown_roles: dict[tuple[str, int], set[str]] = {}
     for atom in graph.atoms:
         if atom.track != 'hanzi' or atom.kind == 'stroke':
             continue
@@ -80,7 +83,9 @@ def attach_strokes(graph: SeedGraph, graphics: Mapping[str, GraphicsRecord]) -> 
             continue
         if record is None:
             raise SeedContentError(f'{atom.id}: neither usable IDS nor graphics')
-        diagnostics.add(f'{atom.id}: no usable IDS; ordered stroke fallback')
+        message = f'{atom.id}: no usable IDS; ordered stroke fallback'
+        diagnostics.add(message)
+        fallback_roles.setdefault(atom.form, set()).add(atom.id)
         for slot, median in enumerate(record.medians):
             name = classify_stroke(median)
             stroke_id = f'stroke:{name}'
@@ -88,7 +93,17 @@ def attach_strokes(graph: SeedGraph, graphics: Mapping[str, GraphicsRecord]) -> 
                                                'Unnamed stroke' if name == 'unknown' else name))
             edges.append(SeedEdge(atom.id, stroke_id, slot, 'stroke-seq', ('recognize', 'write')))
             if name == 'unknown':
-                diagnostics.add(f'{atom.id}: unknown stroke at slot {slot}; canonical geometry retained')
+                message = f'{atom.id}: unknown stroke at slot {slot}; canonical geometry retained'
+                diagnostics.add(message)
+                unknown_roles.setdefault((atom.form, slot), set()).add(atom.id)
+    for form, roles in fallback_roles.items():
+        structured.add(SeedDiagnostic('stroke-fallback', tuple(sorted(roles)), form,
+                                      f'{form}: no usable IDS; ordered stroke fallback'))
+    for (form, slot), roles in unknown_roles.items():
+        structured.add(SeedDiagnostic('unknown-stroke', (*sorted(roles), 'stroke:unknown'), form,
+                                      f'{form}: unknown stroke at slot {slot}; canonical geometry retained'))
     return SeedGraph(tuple(atoms[key] for key in sorted(atoms)),
                      tuple(sorted(edges, key=lambda edge: (edge.parent_id, edge.slot_index))),
-                     tuple(sorted(diagnostics)))
+                     tuple(sorted(diagnostics)),
+                     tuple(sorted(structured, key=lambda item: (item.code, item.subject,
+                                                                item.atom_ids, item.message))))

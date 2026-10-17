@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { afterAll, beforeEach } from 'vitest';
 import { createPrismaClient } from '../src/db.js';
 
@@ -30,6 +31,10 @@ beforeEach(async () => {
   await testDb.$executeRawUnsafe(
     'TRUNCATE TABLE "ReviewState", "Composition", "Atom", "User" RESTART IDENTITY CASCADE',
   );
+  await testDb.contentVersion.update({
+    where: { id: 1 },
+    data: { activeGraphDigest: null, sourceHashes: {}, diagnostics: Prisma.DbNull },
+  });
 });
 
 afterAll(async () => {

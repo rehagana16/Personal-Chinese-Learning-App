@@ -222,7 +222,18 @@ Hanzi uses `recognize`, `write`, and `assemble` when graph prerequisites permit.
 Pinyin uses server-graded `hear` when graph prerequisites and playable audio permit.
 `say` remains unscheduled because browser speech recognition cannot verify tones.
 
+## Progress map and content health
+
+`/map` shows structural progress: locked, unlocked, and mastered atoms, partial skill status, and which unlocked atoms still have unstarted skills ("New skills available").
+Focusing an atom lists every prerequisite and dependent occurrence by slot, 24 per direction per page, with links to atom detail.
+`/health` is a read-only review of missing or unsafe audio mappings, orphan atoms, unreviewed mnemonics, and seeder source diagnostics.
+Source diagnostics appear only after a compatible seed has captured them; before that the page reports their totals as unknown rather than zero.
+The audio file check inspects only the files on the current page and reports presence, not playback.
+Both pages use GET requests only and never change learner progress; paged links that go stale after a content change offer an explicit restart.
+The matching API endpoints are `GET /progress`, `GET /progress/:id`, `GET /content/health`, and `GET /content/health/audio`, paged with opaque cursors (at most 50 catalog, issue, or file items, and 24 relationship occurrences per direction).
+
+When upgrading an installed Plan 4 stack, rebuild `api web seeder`, start `api web` (the API applies the additive diagnostics migration on startup), then run the one-shot seeder once to capture diagnostics.
+
 ## What is not here yet
 
-Plan 5 will add the progress map and content health view.
 Speech grading exists, but its results are `self_reported` and cannot unlock an atom because browser speech recognition does not reliably verify tones.

@@ -20,7 +20,7 @@ export function guardedTestUrl(): string {
   return url;
 }
 
-export async function startBrowserHarness(): Promise<{ apiUrl: string; webUrl: string; close(): Promise<void> }> {
+export async function startBrowserHarness(): Promise<{ apiUrl: string; webUrl: string; audioDir: string; close(): Promise<void> }> {
   const db = createPrismaClient(guardedTestUrl());
   const audioDir = await mkdtemp(join(tmpdir(), 'browser-audio-'));
   const app = buildApp({ db, userId: browserUserId, now: () => browserNow, audioDir });
@@ -40,7 +40,7 @@ export async function startBrowserHarness(): Promise<{ apiUrl: string; webUrl: s
   }
   try {
     await db.$executeRawUnsafe('TRUNCATE TABLE "ReviewState", "Composition", "Atom", "User" RESTART IDENTITY CASCADE');
-    await db.contentVersion.update({ where: { id: 1 }, data: { activeGraphDigest: null, sourceHashes: {} } });
+    await db.$executeRaw`UPDATE "ContentVersion" SET "activeGraphDigest" = NULL, "sourceHashes" = '{}'::jsonb, diagnostics = NULL, "updatedAt" = CURRENT_TIMESTAMP WHERE id = 1`;
     execFileSync('uv', ['run', '--python', '3.12', '--with', 'psycopg[binary]==3.2.10', 'python', '-m', 'seeder.test.export_browser_fixture', '--audio-dir', audioDir], { cwd: repoRoot, encoding: 'utf8' });
     await db.user.create({ data: { id: browserUserId } });
     const apiUrl = await app.listen({ host: '127.0.0.1', port: 0 });
@@ -52,6 +52,6 @@ export async function startBrowserHarness(): Promise<{ apiUrl: string; webUrl: s
     await new Promise<void>((done, reject) => { server!.once('error', reject); server!.listen(0, '127.0.0.1', done); });
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Missing disposable web address');
-    return { apiUrl, webUrl: `http://127.0.0.1:${address.port}`, close };
+    return { apiUrl, webUrl: `http://127.0.0.1:${address.port}`, audioDir, close };
   } catch (error) { await close(); throw error; }
 }

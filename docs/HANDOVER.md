@@ -1,5 +1,53 @@
 # Handover
 
+## Plan 5 execution started (2026-10-14)
+
+Haga authorized merging PR #3 and starting Plan 5.
+PR #3 is merged into master as `19521ea223e0c9d60209e302e2bac5ec96930489`; the local master was fast-forwarded to that merge.
+The post-merge `pnpm test` passed all 364 workspace tests, including the unchanged 30-day journey, with exit code 0.
+Its log is `artifacts/plan-4/logs/oct13-postmerge-workspace.log`.
+Current work is on `codex/plan-5-progress-and-content-health`, branched from merged master.
+Haga directed continuation from the written design on October 14, and planning proceeded from `docs/superpowers/specs/2026-10-13-plan-5-progress-and-content-health-design.md`.
+The implementation plan is `docs/superpowers/plans/2026-10-14-plan-5-progress-and-content-health.md`, with 11 tasks and explicit interfaces, review gates, and verification steps.
+Haga approved the implementation plan, and subagent-driven execution has started.
+The current recovery ledger is `.superpowers/sdd/2026-10-14-plan-5-progress-and-content-health/progress.md`; verify its accepted task lines against actual commits and outputs before resuming.
+Task 1 is accepted through `8173405` after independent OCR review, two confirmed fixes, scoped re-review, and a fresh controller run of all 47 contract tests.
+Tasks 2/3 are accepted through `977d3a8` after independent OCR review, a confirmed shared-glyph warning fix, scoped re-review, and 31 fresh controller tests.
+Tasks 4/5 are accepted through `0487f21` after independent OCR review, 85 fresh domain tests, three fresh progress-route tests, and workspace typecheck.
+Tasks 6/7 are accepted through `373525f` after independent OCR review, eight fresh controller health/audio tests, and a fresh API typecheck with exit code 0.
+Tasks 8/9 are accepted through `a3b423b` after the October 17 controller OCR delegate review (`tasks-8-9-review.md` in the ledger).
+That review found two Medium defects and minors, closed by the addendum `docs/superpowers/plans/2026-10-17-plan-5-review-fixes-and-improvements.md` (A1 `6ba06a4` keyset health cursors, A2 `0a8c514` restart for rejected cursors, A3 `4beabb4` accessibility and contract minors).
+Task 10 is accepted through `eb6645a` (real-corpus paging, cursor rejection matrix, legacy-null loader history, 30 browser cases) plus `02ac676`, which fixed the 21-pixel relationship links its browser run exposed.
+Task 11 Steps 1-2 ran on October 17: `pnpm test` 402 PASS (API 174, web 87, domain 85, contracts 47, scheduler 9), Python 90 PASS, typecheck, web build, full Playwright 82 PASS, Compose config, and all three image builds, logged in `task-11-logs/summary.txt`.
+The whole-branch OCR review (`final-review/review.md`) found one Important clipped-focus-ring defect and minors; `8c9878e` fixed I1, M1, and M3 with RED/GREEN proof (progress-health spec 32 PASS, web 88 PASS, corpus PASS).
+M2 is an accepted decision: an overlong cursor returns 400 `invalid_query` rather than `invalid_cursor`, and the client restarts on any cursor-bearing 400.
+M4 (whole-graph load per request) is a deferred performance follow-up, proportionate for one local learner at 2,422 atoms.
+Another deferred follow-up: pages render `form label` even when the label equals the form (for example `一 一`), a pre-Plan 5 pattern across Today, atom detail, Map, and Health.
+Haga confirmed the installed upgrade on October 17 and ran `artifacts/plan-5/installed/upgrade.ps1` personally, because the agent permission classifier blocks main-database access.
+The script snapshotted the main learner, rebuilt `web api seeder` at `8c9878e`, started `api web` (the API applied the diagnostics migration), and ran the one-shot seeder.
+The seed reported `changed: false`, the unchanged `f795af16...` digest, 2,422 atoms, 6,853 edges, 1,954 audio mappings, 1,235 clips, and zero missing audio; diagnostics went from SQL NULL to 1,386 captured records.
+The before and after main snapshots (learner rows plus Atom, Composition, and WritingReference row fingerprints, mappings, digest, and source hashes) are byte-identical; the main learner still has one user and no reviews, sessions, or reps.
+The GET-only nginx smoke (`artifacts/plan-5/installed/nginx-smoke.mjs` and `nginx-smoke.json`) passed `/map`, `/map` focus on `character:u660e`, `/health`, and the audio file view on desktop and 360-pixel mobile with no alerts, overflow, or short targets; it blocked no requests because none were non-GET or `/api/sessions/current`, and made no external requests.
+Through nginx, `/api/content/health` reports captured provenance with 1,386 decomposition issues over 336 atoms, the first audio page inspected 47 files (all present-unverified), and `/media/character:u660e` served real audio.
+A post-smoke main snapshot taken by Haga is identical to the pre-upgrade snapshot.
+The installed stack at `http://127.0.0.1:5173` now serves Plan 5.
+The branch was pushed as PR #4; on October 17 Haga authorized an OCR review of the PR and a merge if it was clean.
+The PR review covered the same 29 reviewable source files as the independent whole-branch review and scoped re-review; the only later changes were checkbox-only plan ticks, README, and this handover.
+No dependency changes are authorized by this update.
+`AGENTS.md` and the new `CLAUDE.md` are tracked since `4f6eca6`; older sections that call `AGENTS.md` untracked are historical.
+Do not replay completed Plan 4 tasks or treat older pre-merge handover sections as current integration status.
+
+Plan 5 adds the progress map and read-only content health pages.
+The design addresses a verified data gap: seeder diagnostic strings are currently printed but not persisted.
+It proposes additive diagnostic metadata, lightweight bounded map responses, and page-local audio file inspection without bulk decoding.
+Source-only planning independently reproduced 2,422 atoms, 6,853 edges, the existing graph digest, and 1,641 legacy warnings across five producer categories.
+The plan carries all five categories, including ordered stroke fallback and unknown stroke classification.
+The existing learner, graph digest, writing references, grading, queues, and session recovery must remain preserved.
+The installed Plan 4 frontend uses `http://127.0.0.1:5173`; the stack has not been rebuilt for this documentation-only step.
+Docker was stopped during October 14 planning but was running again at execution setup, with healthy project API/database containers and the existing web container on the expected loopback ports.
+The listeners were independently matched to Docker backend and this Compose project; no restart or main learner operation was needed for setup.
+The runtime and sequential-test constraints in the sections below still apply.
+
 ## Plan 4 complete (2026-10-13)
 
 All 12 Plan 4 tasks and the final consolidated fix wave are accepted on `codex/plan-4-web-client`, based on merged Plan 3 at `56aad16`.
@@ -20,8 +68,8 @@ Historical existing-volume ownership warnings are retained; the persistent cache
 
 Controller reports, reviews, rulings, and the final ledger are archived locally under `artifacts/plan-4/sdd-review/`; the completed plan's scratch directory is removed after archival.
 Do not resume the older scratch-ledger pointers in the historical sections below or replay completed tasks.
-No push or merge has occurred; integration awaits Haga's choice.
-Plan 5 remains: progress map and content health pages; `say` remains unscheduled.
+PR #3 was subsequently pushed and merged with Haga's authorization; see the current Plan 5 section above.
+Plan 5 is in design: progress map and content health pages; `say` remains unscheduled.
 Browser coverage remains Chromium desktop/emulated touch, with no certification for physical iOS, other engines, or assistive technology operation.
 Unrelated untracked `AGENTS.md` and the historical pause handoff remain preserved.
 

@@ -4,6 +4,7 @@ from dataclasses import asdict
 import hashlib
 import json
 
+from seeder.diagnostics import diagnostics_snapshot
 from seeder.hanzi import build_hanzi
 from seeder.mnemonics import apply_mnemonics
 from seeder.models import ContentManifest, SeedGraph, SourceData
@@ -38,7 +39,11 @@ def build_manifest(source: SourceData, mnemonics: dict[str, str] | None = None) 
         apply_mnemonics(atoms, mnemonics or {}),
         tuple(sorted((*hanzi.edges, *pinyin.edges), key=lambda item: (item.parent_id, item.slot_index))),
         tuple(sorted((*hanzi.diagnostics, *pinyin.diagnostics))),
+        (*hanzi.structured_diagnostics, *pinyin.structured_diagnostics),
     )
     validate_graph(graph)
-    return ContentManifest(dict(sorted(source.source_hashes.items())), graph.atoms,
-                           graph.edges, graph.diagnostics, graph_digest(graph))
+    manifest = ContentManifest(dict(sorted(source.source_hashes.items())), graph.atoms,
+                               graph.edges, graph.diagnostics, graph_digest(graph),
+                               graph.structured_diagnostics)
+    diagnostics_snapshot(manifest)
+    return manifest

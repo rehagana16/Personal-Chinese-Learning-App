@@ -52,6 +52,11 @@ async function request<T>(
   return parsed.data;
 }
 
+/** A 409, or a 400 on a request that carried a cursor, means the cursor should be restarted. */
+export function isCursorRejected(error: unknown, hadCursor: boolean): boolean {
+  return error instanceof ApiError && (error.status === 409 || (error.status === 400 && hadCursor));
+}
+
 export function apiGet<T>(
   path: string,
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
