@@ -5,6 +5,7 @@ import {
   type CurrentSessionSummary, type NextUnlocks, type Stats,
 } from '@app/contracts';
 import { apiGet, apiPost, ApiError } from '../api.js';
+import { AtomName } from '../atom-name.js';
 
 type TodayData = { stats: Stats; summary: CurrentSessionSummary | null; unlocks: NextUnlocks };
 type LoadState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: TodayData };
@@ -103,7 +104,7 @@ export function TodayPage(): React.JSX.Element {
             <h2 id="next-unlocks-heading">Approaching unlocks</h2>
             {load.data.unlocks.items.length === 0 ? <p>No approaching unlocks to show.</p> : (
               <ul>{load.data.unlocks.items.map(({ atom, unmet }) => <li key={atom.id}>
-                <Link to={`/atom/${encodeURIComponent(atom.id)}`}>{atom.form} <span>{atom.label}</span></Link>
+                <Link to={`/atom/${encodeURIComponent(atom.id)}`}><AtomName atom={atom} /></Link>
                 <p>Still needed: {unmet.map(({ atom: child, skills }) => `${child.form} (${skills.join(', ')})`).join('; ')}</p>
               </li>)}</ul>
             )}

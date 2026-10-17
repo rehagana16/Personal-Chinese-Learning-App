@@ -201,7 +201,9 @@ describe('content health', () => {
         expect([response.statusCode, response.json()], cursor).toEqual([400, { error: 'invalid_cursor' }]);
       }
       const response = await get('A'.repeat(1025));
-      expect([response.statusCode, response.json()]).toEqual([400, { error: 'invalid_query' }]);
+      expect([response.statusCode, response.json()]).toEqual([400, { error: 'invalid_cursor' }]);
+      const invalidLimit = await app().inject({ method: 'GET', url: `${route.url('A'.repeat(1025))}&limit=0` });
+      expect([invalidLimit.statusCode, invalidLimit.json()]).toEqual([400, { error: 'invalid_query' }]);
     }
   });
 });

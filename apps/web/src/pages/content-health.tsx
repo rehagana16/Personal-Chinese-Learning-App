@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { audioHealthPageSchema, contentHealthSchema, type AudioHealthPage, type ContentHealth, type HealthCategory } from '@app/contracts';
 import { apiGet, isCursorRejected } from '../api.js';
+import { AtomName } from '../atom-name.js';
 
 type Load<T> = { key: string; kind: 'loading' | 'error' | 'stale' } | { key: string; kind: 'ready'; data: T };
 const categories: { id: HealthCategory; label: string; explanation: string }[] = [
@@ -124,7 +125,7 @@ export function ContentHealthPage(): React.JSX.Element {
       {report && <>
         {report.items.length === 0 ? <p>{emptyIssueMessage(report.counts[category].issues)}</p> : <ul className="health-list">{report.items.map((item) => <li key={item.id}>
           <strong>{item.subject}</strong><span className="health-code">{item.code}</span><p>{item.message}</p>
-          {item.atoms.length > 0 && <div className="health-atom-links">{item.atoms.map((atom) => <Link key={atom.id} to={`/atom/${encodeURIComponent(atom.id)}`}>{atom.form} {atom.label}</Link>)}</div>}
+          {item.atoms.length > 0 && <div className="health-atom-links">{item.atoms.map((atom) => <Link key={atom.id} to={`/atom/${encodeURIComponent(atom.id)}`}><AtomName atom={atom} /></Link>)}</div>}
         </li>)}</ul>}
         {report.nextCursor && <button className="study-button" onClick={() => update({ cursor: report.nextCursor })}>Next issues</button>}
       </>}
@@ -136,7 +137,7 @@ export function ContentHealthPage(): React.JSX.Element {
       {visibleFiles.kind === 'ready' && <>
         <p className="health-inspection">{visibleFiles.data.inspection.inspectedFiles} inspected; {visibleFiles.data.inspection.unavailableFiles} unavailable; {visibleFiles.data.inspection.distinctFiles} distinct files on this page.</p>
         {visibleFiles.data.items.length === 0 ? <p>No audio-required atoms on this page.</p> : <ul className="health-list">{visibleFiles.data.items.map(({ atom, status }) => <li key={atom.id}>
-          <Link to={`/atom/${encodeURIComponent(atom.id)}`}>{atom.form} {atom.label}</Link><span className="health-file-status">{audioStatus[status]}</span>
+          <Link to={`/atom/${encodeURIComponent(atom.id)}`}><AtomName atom={atom} /></Link><span className="health-file-status">{audioStatus[status]}</span>
         </li>)}</ul>}
         {visibleFiles.data.nextCursor && <button className="study-button" onClick={() => update({ audioCursor: visibleFiles.data.nextCursor })}>Next files</button>}
       </>}

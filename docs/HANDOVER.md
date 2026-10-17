@@ -1,5 +1,18 @@
 # Handover
 
+## Plan 6 v1 polish (2026-10-17)
+
+Plan 5 merged into master as PR #4 (`5000744`) after Haga authorized an OCR review and merge; the v1 design's five routes are now implemented.
+Haga then chose a small polish pass over starting a v2 feature; the plan is `docs/superpowers/plans/2026-10-17-plan-6-v1-polish.md` on `codex/plan-6-v1-polish`.
+Task 1 (`6924409`) renders each atom name once: corpus characters store `label` equal to `form`, so pages no longer show names such as `一 一`.
+Task 2 (`08a4ecb`) returns 400 `invalid_cursor` for an overlong cursor, closing the Plan 5 M2 inconsistency; mixed query failures still return `invalid_query`.
+The per-digest graph cache was dropped with evidence: warm installed GETs for Map and Health took about 100-150 ms, the same order as `/api/stats`, and a cache would add staleness risk for null-digest demo and test graphs.
+Controller OCR delegate review approved the range; evidence and logs are under `.superpowers/sdd/2026-10-17-plan-6-v1-polish/`.
+Gates: `pnpm test` 408 PASS (API 174, web 93, domain 85, contracts 47, scheduler 9), typecheck, and web build passed.
+The first full Playwright run had 82 passed and two desktop 5-second assertion timeouts in untouched Plan 4 specs (`recovery.spec.ts`, `study.spec.ts` session start) during a run three times slower than usual; both passed in isolation (52 PASS), and a clean full rerun passed 84/84.
+That load sensitivity of the default 5-second expect timeout is pre-existing and recorded, not changed here.
+The installed stack still runs Plan 5 images; refreshing it needs only `docker compose -f docker/compose.yml build api web` and `up -d api web` (no migration or reseed), which needs Haga's confirmation.
+
 ## Plan 5 execution started (2026-10-14)
 
 Haga authorized merging PR #3 and starting Plan 5.

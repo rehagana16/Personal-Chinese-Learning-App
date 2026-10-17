@@ -180,6 +180,10 @@ describe('progress routes', () => {
     const overlong = 'A'.repeat(1025);
     for (const url of [`/progress?cursor=${overlong}`, `/progress/whole?buildsCursor=${overlong}`]) {
       const response = await get(url);
+      expect([response.statusCode, response.json()], url).toEqual([400, { error: 'invalid_cursor' }]);
+    }
+    for (const url of [`/progress?cursor=${overlong}&limit=0`, `/progress/whole?buildsCursor=${overlong}&limit=0`]) {
+      const response = await get(url);
       expect([response.statusCode, response.json()], url).toEqual([400, { error: 'invalid_query' }]);
     }
     expect(await snapshot()).toEqual(before);

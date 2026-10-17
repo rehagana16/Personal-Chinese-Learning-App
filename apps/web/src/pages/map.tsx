@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { progressNeighborhoodSchema, progressPageSchema, type ProgressNeighborhood, type ProgressPage } from '@app/contracts';
 import { apiGet, ApiError, isCursorRejected } from '../api.js';
 import { ProgressNeighborhoodView } from '../progress/neighborhood.js';
+import { AtomName, atomName } from '../atom-name.js';
 
 type Load<T> = { key: string; kind: 'loading' | 'error' | 'stale' | 'missing' } | { key: string; kind: 'ready'; data: T };
 const tracks = ['all', 'hanzi', 'pinyin'] as const;
@@ -102,7 +103,7 @@ export function MapPage(): React.JSX.Element {
       </dl></section>
       <p className="map-legend"><strong>Legend:</strong> Locked - prerequisites unmet; Unlocked - structural access; Mastered - all scheduled skills complete; New skills available - unlocked with an unstarted skill.</p>
       <section className="map-catalog" aria-label="Atom catalog"><h2>Atoms</h2><p>{visibleCatalog.data.filteredCounts.total} atoms match these filters; {visibleCatalog.data.items.length} on this page.</p>
-        {visibleCatalog.data.items.length === 0 ? <p>No atoms match these filters.</p> : <ul>{visibleCatalog.data.items.map((item) => <li key={item.atom.id}><button className="map-catalog-choice" onClick={() => update({ focus: item.atom.id, partsCursor: null, buildsCursor: null })} aria-label={`Focus ${item.atom.form} ${item.atom.label}`}><span lang="zh">{item.atom.form}</span> {item.atom.label} <small>{item.state}{item.frontier ? ' - New skills available' : ''}</small></button></li>)}</ul>}
+        {visibleCatalog.data.items.length === 0 ? <p>No atoms match these filters.</p> : <ul>{visibleCatalog.data.items.map((item) => <li key={item.atom.id}><button className="map-catalog-choice" onClick={() => update({ focus: item.atom.id, partsCursor: null, buildsCursor: null })} aria-label={`Focus ${atomName(item.atom)}`}><AtomName atom={item.atom} /> <small>{item.state}{item.frontier ? ' - New skills available' : ''}</small></button></li>)}</ul>}
         {visibleCatalog.data.nextCursor && <button className="study-button" onClick={() => update({ cursor: visibleCatalog.data.nextCursor })}>Next atoms</button>}
       </section>
     </>}
