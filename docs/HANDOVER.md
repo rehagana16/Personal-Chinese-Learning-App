@@ -14,10 +14,20 @@ The current recovery ledger is `.superpowers/sdd/2026-10-14-plan-5-progress-and-
 Task 1 is accepted through `8173405` after independent OCR review, two confirmed fixes, scoped re-review, and a fresh controller run of all 47 contract tests.
 Tasks 2/3 are accepted through `977d3a8` after independent OCR review, a confirmed shared-glyph warning fix, scoped re-review, and 31 fresh controller tests.
 Tasks 4/5 are accepted through `0487f21` after independent OCR review, 85 fresh domain tests, three fresh progress-route tests, and workspace typecheck.
-Tasks 6/7 implement health provenance and bounded audio inspection through `373525f`; their independent paired review is pending, and eight fresh health/audio tests pass.
-Task 8, the focused progress-map client, is next while that read-only review runs.
+Tasks 6/7 are accepted through `373525f` after independent OCR review, eight fresh controller health/audio tests, and a fresh API typecheck with exit code 0.
+Tasks 8/9 are accepted through `a3b423b` after the October 17 controller OCR delegate review (`tasks-8-9-review.md` in the ledger).
+That review found two Medium defects and minors, closed by the addendum `docs/superpowers/plans/2026-10-17-plan-5-review-fixes-and-improvements.md` (A1 `6ba06a4` keyset health cursors, A2 `0a8c514` restart for rejected cursors, A3 `4beabb4` accessibility and contract minors).
+Task 10 is accepted through `eb6645a` (real-corpus paging, cursor rejection matrix, legacy-null loader history, 30 browser cases) plus `02ac676`, which fixed the 21-pixel relationship links its browser run exposed.
+Task 11 Steps 1-2 ran on October 17: `pnpm test` 402 PASS (API 174, web 87, domain 85, contracts 47, scheduler 9), Python 90 PASS, typecheck, web build, full Playwright 82 PASS, Compose config, and all three image builds, logged in `task-11-logs/summary.txt`.
+The whole-branch OCR review (`final-review/review.md`) found one Important clipped-focus-ring defect and minors; `8c9878e` fixed I1, M1, and M3 with RED/GREEN proof (progress-health spec 32 PASS, web 88 PASS, corpus PASS).
+M2 is an accepted decision: an overlong cursor returns 400 `invalid_query` rather than `invalid_cursor`, and the client restarts on any cursor-bearing 400.
+M4 (whole-graph load per request) is a deferred performance follow-up, proportionate for one local learner at 2,422 atoms.
+Another deferred follow-up: pages render `form label` even when the label equals the form (for example `一 一`), a pre-Plan 5 pattern across Today, atom detail, Map, and Health.
+The images built in Step 1 predate `8c9878e`; rebuild `web api seeder` before the installed upgrade.
+Task 11 Steps 3-5 (snapshot, migrate, and reseed the installed main stack, then nginx smoke) still need Haga's confirmation immediately before they start.
 Only the guarded test database has the new diagnostics migration; the installed main stack still serves Plan 4.
 No dependency changes are authorized by this update.
+`AGENTS.md` and the new `CLAUDE.md` are tracked since `4f6eca6`; older sections that call `AGENTS.md` untracked are historical.
 Do not replay completed Plan 4 tasks or treat older pre-merge handover sections as current integration status.
 
 Plan 5 adds the progress map and read-only content health pages.
