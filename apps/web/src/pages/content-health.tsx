@@ -98,7 +98,7 @@ export function ContentHealthPage(): React.JSX.Element {
   return <div className="study-page health-page">
     <p className="eyebrow">Your study desk</p><h1>Content health</h1>
     <p>Read-only review of content findings. Counts describe warnings and affected atoms, not learning progress.</p>
-    <div className="health-cards" aria-label="Health categories">
+    <div className="health-cards" role="group" aria-label="Health categories">
       {categories.map(({ id, label, explanation }) => {
         const count = report?.counts[id];
         return <section className="health-card" key={id} aria-label={label}>
@@ -111,7 +111,7 @@ export function ContentHealthPage(): React.JSX.Element {
     {report && <p className="health-provenance">Diagnostic provenance {provenanceLabel(report.diagnosticsCoverage)}.
       {report.diagnosticsCoverage !== 'captured' && ' Source diagnostic totals are unknown until a compatible seed refreshes provenance. Other categories remain inspectable.'}
     </p>}
-    {category === 'audio' && <div className="health-views" aria-label="Audio views">
+    {category === 'audio' && <div className="health-views" role="group" aria-label="Audio views">
       <button className="study-button" aria-current={view === 'issues' ? 'true' : undefined} onClick={() => update({ view: null, cursor: null, audioCursor: null })}>Mapping issues</button>
       <button className="study-button" aria-current={view === 'files' ? 'true' : undefined} onClick={() => update({ view: 'files', cursor: null, audioCursor: null })}>File checks</button>
     </div>}

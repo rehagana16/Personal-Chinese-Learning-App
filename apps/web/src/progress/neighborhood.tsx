@@ -49,7 +49,7 @@ export function ProgressNeighborhoodView({ neighborhood, onFocus }: Props): Reac
     {focus.frontier && <><strong className="map-frontier">New skills available</strong><p className="study-note">Daily limits, backlog, and usable media still govern actual session offers.</p></>}
     <Link className="page-back-link" to={`/atom/${encodeURIComponent(focus.atom.id)}`}>Atom detail: {label(focus)}</Link>
     <div className="map-skills"><h3>Scheduled skills</h3><ul>{neighborhood.skills.map(({ skill, started, mastered }) => <li key={skill}>{skill}: {skillStatus(started, mastered)}</li>)}</ul></div>
-    <div className="map-tiers" aria-label="Focused relationships">
+    <div className="map-tiers" role="group" aria-label="Focused relationships">
       <div className="map-tier"><h3>Prerequisite atoms</h3><div className="map-tier-nodes">{partNodes.length ? partNodes.map((node) => <NodeButton key={node.atom.id} node={node} onFocus={onFocus} />) : <p>None on this page.</p>}</div></div>
       <svg className="map-arrow" viewBox="0 0 48 40" focusable="false" aria-hidden="true"><path d="M2 20h39m-12-12 12 12-12 12" /></svg>
       <div className="map-tier"><h3>Focus</h3><div className="map-tier-nodes"><NodeButton node={focus} onFocus={onFocus} /></div></div>

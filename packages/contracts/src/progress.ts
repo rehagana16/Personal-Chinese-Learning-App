@@ -83,7 +83,7 @@ export const progressEdgeSchema = z.object({
   childId: atomIdSchema,
   slotIndex: countSchema,
   layout: layoutSchema,
-  requiredSkills: z.array(scheduledSkillSchema).min(1),
+  requiredSkills: z.array(scheduledSkillSchema).min(1).max(4),
   satisfied: z.boolean(),
 }).strict();
 export type ProgressEdge = z.infer<typeof progressEdgeSchema>;

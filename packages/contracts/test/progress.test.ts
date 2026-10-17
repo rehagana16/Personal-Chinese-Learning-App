@@ -56,6 +56,7 @@ describe('progress contracts', () => {
     expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, nodes: [focus] }).success).toBe(false);
     expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, skills: [{ skill: 'say', started: false, mastered: false }] }).success).toBe(false);
     expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, builds: { items: [{ ...edge, requiredSkills: ['say'] }], total: 1, nextCursor: null } }).success).toBe(false);
+    expect(progressNeighborhoodSchema.safeParse({ ...neighborhood, builds: { items: [{ ...edge, requiredSkills: Array(5).fill('recognize') }], total: 1, nextCursor: null } }).success).toBe(false);
   });
 
   it('rejects unsafe queries', () => {
