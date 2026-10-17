@@ -1,9 +1,10 @@
 import { Link } from 'react-router';
 import type { ProgressAtom, ProgressEdge, ProgressNeighborhood } from '@app/contracts';
+import { AtomName, atomName } from '../atom-name.js';
 
 type Props = { neighborhood: ProgressNeighborhood; onFocus: (atomId: string) => void };
 
-function label(node: ProgressAtom): string { return `${node.atom.form} ${node.atom.label}`; }
+function label(node: ProgressAtom): string { return atomName(node.atom); }
 function skillStatus(started: boolean, mastered: boolean): string {
   if (mastered) return 'mastered';
   return started ? 'started, not mastered' : 'not started';
@@ -16,7 +17,7 @@ function focusStatus(state: ProgressAtom['state']): string {
 
 function NodeButton({ node, onFocus }: { node: ProgressAtom; onFocus: Props['onFocus'] }): React.JSX.Element {
   return <button className={`map-node map-node-${node.state}`} onClick={() => onFocus(node.atom.id)} aria-label={`Focus ${label(node)}`}>
-    <span lang="zh">{node.atom.form}</span><span>{node.atom.label}</span><small>{node.state}{node.frontier ? ' - New skills available' : ''}</small>
+    <span lang="zh">{node.atom.form}</span>{node.atom.label === node.atom.form ? null : <span>{node.atom.label}</span>}<small>{node.state}{node.frontier ? ' - New skills available' : ''}</small>
   </button>;
 }
 
@@ -44,7 +45,7 @@ export function ProgressNeighborhoodView({ neighborhood, onFocus }: Props): Reac
   const buildNodes = [...new Set(builds.items.map((edge) => edge.parentId))].map((id) => byId.get(id)).filter((node): node is ProgressAtom => node !== undefined);
   return <section className="map-focus" aria-labelledby="map-focus-title">
     <p className="eyebrow">Focused atom</p>
-    <h2 id="map-focus-title"><span lang="zh">{focus.atom.form}</span> {focus.atom.label}</h2>
+    <h2 id="map-focus-title"><AtomName atom={focus.atom} /></h2>
     <p>{focusStatus(focus.state)}</p>
     {focus.frontier && <><strong className="map-frontier">New skills available</strong><p className="study-note">Daily limits, backlog, and usable media still govern actual session offers.</p></>}
     <Link className="page-back-link" to={`/atom/${encodeURIComponent(focus.atom.id)}`}>Atom detail: {label(focus)}</Link>
