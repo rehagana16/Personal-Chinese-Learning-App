@@ -44,7 +44,8 @@ export function ContentHealthPage(): React.JSX.Element {
   const [params, setParams] = useSearchParams();
   const category = categories.find((item) => item.id === params.get('category'))?.id ?? 'audio';
   const view = params.get('view') === 'files' && category === 'audio' ? 'files' : 'issues';
-  const cursor = params.get('cursor') ?? '';
+  // The issues list is hidden in the file view, so its cursor would fail without a visible restart.
+  const cursor = view === 'issues' ? params.get('cursor') ?? '' : '';
   const audioCursor = params.get('audioCursor') ?? '';
   const [issueAttempt, setIssueAttempt] = useState(0);
   const [audioAttempt, setAudioAttempt] = useState(0);

@@ -172,3 +172,19 @@ it('restarts a rejected issue cursor', async () => {
   expect(await screen.findByRole('button', { name: 'Retry issues' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Restart issues' })).toBeNull();
 });
+
+it('ignores a hidden issue cursor while the file view is open', async () => {
+  const fetchMock = vi.fn(async (path: string) => {
+    const url = new URL(path, 'http://localhost');
+    if (url.pathname === '/api/content/health/audio') return json(audioPage());
+    if (url.searchParams.has('cursor')) return json({ error: 'invalid_cursor' }, 400);
+    return json(report('audio'));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  mount('/health?category=audio&view=files&cursor=bad');
+  expect(await screen.findByText('1 issue; 1 affected atom')).toBeVisible();
+  expect(await screen.findByText('Present; playback not verified')).toBeVisible();
+  expect(screen.queryByText('Counts unavailable')).toBeNull();
+  expect(fetchMock.mock.calls.map(([path]) => path).filter((path) => path.startsWith('/api/content/health?'))
+    .every((path) => !path.includes('cursor='))).toBe(true);
+});

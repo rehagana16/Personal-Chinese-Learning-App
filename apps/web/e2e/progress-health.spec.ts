@@ -221,6 +221,18 @@ test.describe('map', () => {
     expect(heights.filter((height) => height < 44)).toEqual([]);
   });
 
+  test('scrolling relationship tiers leave room for the focus ring', async ({ page, db }) => {
+    await page.goto(`/map?state=all&focus=${encodeURIComponent(await firstStroke(db))}`);
+    await expect(page.locator('.map-tier-nodes .map-node').first()).toBeVisible();
+    // The global ring is a 3px outline at a 3px offset; a scrolling tier clips anything outside its padding box.
+    const clipped = await page.locator('.map-tier-nodes .map-node').evaluateAll((nodes) => nodes.filter((node) => {
+      const tier = node.parentElement!.getBoundingClientRect();
+      const box = node.getBoundingClientRect();
+      return box.left - 6 < tier.left || box.right + 6 > tier.right;
+    }).length);
+    expect(clipped).toBe(0);
+  });
+
   test('request failures recover through Retry for catalog and focus', async ({ page, db }) => {
     const stroke = await firstStroke(db);
     const catalog = await failOnce(page, '/api/progress');

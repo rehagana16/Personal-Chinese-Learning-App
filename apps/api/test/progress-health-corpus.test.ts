@@ -3,8 +3,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import {
-  audioHealthPageSchema, contentHealthSchema, progressNeighborhoodSchema, progressPageSchema,
-  type HealthCategory,
+  audioHealthPageSchema, contentHealthSchema, diagnosticsSnapshotSchema, progressNeighborhoodSchema,
+  progressPageSchema, type HealthCategory,
 } from '@app/contracts';
 import { expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
@@ -100,6 +100,7 @@ it('pages the real corpus within bounds, matches real occurrences, and never wri
 
     // Content health: every category is bounded and complete.
     let coverage = '';
+    let decompositionCount = 0;
     for (const category of ['audio', 'orphans', 'mnemonics', 'decompositions'] as const satisfies readonly HealthCategory[]) {
       const ids = new Set<string>();
       let count = 0;
@@ -117,8 +118,12 @@ it('pages the real corpus within bounds, matches real occurrences, and never wri
       expect(ids.size, category).toBe(count);
       if (reported !== null) expect(count, category).toBe(reported);
       else expect(count, category).toBe(0);
+      if (category === 'decompositions') decompositionCount = count;
     }
-    expect(['captured', 'not-captured', 'unavailable']).toContain(coverage);
+    // The real loader persists its snapshot, so the API must accept it as captured provenance.
+    expect(coverage).toBe('captured');
+    const version = await testDb.contentVersion.findUniqueOrThrow({ where: { id: 1 }, select: { diagnostics: true } });
+    expect(decompositionCount).toBe(diagnosticsSnapshotSchema.parse(version.diagnostics).records.length);
     expect(await learnerSnapshot()).toEqual(baseline);
 
     // Audio file checks: at most 50 distinct files per page, covering every audio-required atom once.
