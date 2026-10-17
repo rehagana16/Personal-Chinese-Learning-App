@@ -35,6 +35,11 @@ function provenanceLabel(coverage: ContentHealth['diagnosticsCoverage']): string
   return 'unavailable';
 }
 
+function emptyIssueMessage(issues: number | null): string {
+  if (issues === null) return 'No findings on this page; source coverage is unknown.';
+  return 'No findings on this page.';
+}
+
 export function ContentHealthPage(): React.JSX.Element {
   const [params, setParams] = useSearchParams();
   const category = categories.find((item) => item.id === params.get('category'))?.id ?? 'audio';
@@ -116,7 +121,7 @@ export function ContentHealthPage(): React.JSX.Element {
       {visibleIssues.kind === 'error' && <div role="alert"><p>Issues unavailable. Try again.</p><button className="study-button" onClick={() => setIssueAttempt((value) => value + 1)}>Retry issues</button></div>}
       {visibleIssues.kind === 'stale' && <div role="alert"><p>Issue page changed while paging.</p><button className="study-button" onClick={() => update({ cursor: null })}>Restart issues</button></div>}
       {report && <>
-        {report.items.length === 0 ? <p>{report.counts[category].issues === null ? 'No findings on this page; source coverage is unknown.' : 'No findings on this page.'}</p> : <ul className="health-list">{report.items.map((item) => <li key={item.id}>
+        {report.items.length === 0 ? <p>{emptyIssueMessage(report.counts[category].issues)}</p> : <ul className="health-list">{report.items.map((item) => <li key={item.id}>
           <strong>{item.subject}</strong><span className="health-code">{item.code}</span><p>{item.message}</p>
           {item.atoms.length > 0 && <div className="health-atom-links">{item.atoms.map((atom) => <Link key={atom.id} to={`/atom/${encodeURIComponent(atom.id)}`}>{atom.form} {atom.label}</Link>)}</div>}
         </li>)}</ul>}
