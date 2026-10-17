@@ -120,6 +120,22 @@ p { color: var(--muted); line-height: 1.6; }
 .map-occurrences li { margin-bottom: .7rem; }
 .map-paging { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: var(--space-2); }
 
+.health-page { overflow-wrap: anywhere; }
+.health-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-3) 0; }
+.health-card { min-width: 0; padding: var(--space-2); border: 1px solid var(--line); border-radius: 5px; }
+.health-card p { margin-bottom: var(--space-1); }
+.health-count { color: var(--ink); font-weight: 650; }
+.health-views { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-3); }
+.health-views [aria-current='true'], .health-card [aria-current='true'] { background: var(--jade); color: var(--paper); }
+.health-provenance { padding: var(--space-2); border: 1px solid var(--line); border-radius: 5px; }
+.health-results { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.health-list { padding-left: 1.25rem; }
+.health-list li { margin-bottom: var(--space-2); }
+.health-code, .health-file-status { display: block; color: var(--muted); }
+.health-atom-links { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.health-atom-links a, .health-list li > a { display: inline-flex; align-items: center; min-height: 44px; }
+.health-inspection { color: var(--ink); font-weight: 650; }
+
 @media (max-width: 600px) {
   .site-header { min-height: 68px; flex-wrap: wrap; gap: .3rem 1rem; }
   .page-content { padding-top: var(--space-4); }
@@ -134,6 +150,8 @@ p { color: var(--muted); line-height: 1.6; }
   .map-catalog ul { grid-template-columns: 1fr; }
   .map-tiers { grid-template-columns: 1fr; }
   .map-arrow { width: 2rem; height: 2rem; justify-self: center; transform: rotate(90deg); }
+  .site-nav { width: 100%; margin-left: 0; gap: .25rem var(--space-2); }
+  .health-cards { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
