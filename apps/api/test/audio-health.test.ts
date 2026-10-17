@@ -135,4 +135,24 @@ describe('audio health inspection', () => {
       url: `/content/health/audio?cursor=${first.nextCursor}` })).statusCode).toBe(409);
     expect(vi.mocked(spawn)).not.toHaveBeenCalled();
   });
+
+  it('continues file paging after the anchor atom leaves the audio set', async () => {
+    const dir = await audioDir();
+    const ids = Array.from({ length: 51 }, (_, index) => `character:${String(index).padStart(2, '0')}`);
+    for (const id of ids) {
+      await testDb.atom.create({ data: { id, kind: 'character', track: 'hanzi',
+        form: id, label: id, pinyin: 'a' } });
+    }
+    const app = buildApp({ db: testDb, userId: 'audio-reader', now: () => clock, audioDir: dir });
+    const first = audioHealthPageSchema.parse((await app.inject({ method: 'GET',
+      url: '/content/health/audio' })).json());
+    expect(first.items).toHaveLength(50);
+    await testDb.atom.update({ where: { id: first.items.at(-1)!.atom.id }, data: { pinyin: null } });
+    const response = await app.inject({ method: 'GET',
+      url: `/content/health/audio?cursor=${first.nextCursor}` });
+    expect(response.statusCode, response.body).toBe(200);
+    const second = audioHealthPageSchema.parse(response.json());
+    expect(second.items.map((item) => item.atom.id)).toEqual([ids[50]]);
+    expect(second.nextCursor).toBeNull();
+  });
 });

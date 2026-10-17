@@ -70,6 +70,10 @@ function compareStrings(left: string, right: string): number {
   return 0;
 }
 
+function healthSortKey(category: HealthCategory, item: HealthIssue): string {
+  return category === 'decompositions' ? item.id : item.atoms[0]!.id;
+}
+
 function cursorId(value: string, scope: string, digest: string | null): string {
   const key = decodeCursor(value, scope, digest);
   if (key.length !== 1 || typeof key[0] !== 'string' || key[0].length === 0) {
@@ -138,11 +142,10 @@ export async function loadContentHealth(
   issues.decompositions.sort((a, b) => compareStrings(a.id, b.id));
 
   const scope = JSON.stringify(['health', query.category]);
-  const lastId = query.cursor === undefined ? null : cursorId(query.cursor, scope, digest);
+  const lastKey = query.cursor === undefined ? null : cursorId(query.cursor, scope, digest);
   const categoryIssues = issues[query.category];
-  const lastIndex = lastId === null ? -1 : categoryIssues.findIndex((item) => item.id === lastId);
-  if (lastId !== null && lastIndex === -1) throw new CursorError('invalid_cursor');
-  const remaining = categoryIssues.slice(lastIndex + 1);
+  const remaining = lastKey === null ? categoryIssues
+    : categoryIssues.filter((item) => compareStrings(healthSortKey(query.category, item), lastKey) > 0);
   const items = remaining.slice(0, query.limit);
   return contentHealthSchema.parse({
     digest, observedAt: now.toISOString(), diagnosticsCoverage: provenance.coverage,
@@ -154,7 +157,7 @@ export async function loadContentHealth(
     },
     category: query.category, items,
     nextCursor: remaining.length > query.limit
-      ? encodeCursor(scope, digest, [items.at(-1)!.id]) : null,
+      ? encodeCursor(scope, digest, [healthSortKey(query.category, items.at(-1)!)]) : null,
   });
 }
 
@@ -173,12 +176,11 @@ export async function loadAudioHealthPage(
   }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
 
   const scope = JSON.stringify(['audio-health']);
-  const lastId = query.cursor === undefined ? null : cursorId(query.cursor, scope, snapshot.digest);
+  const lastKey = query.cursor === undefined ? null : cursorId(query.cursor, scope, snapshot.digest);
   const required = snapshot.rows.filter(requiresAudio)
     .sort((a, b) => compareStrings(a.id, b.id));
-  const lastIndex = lastId === null ? -1 : required.findIndex((row) => row.id === lastId);
-  if (lastId !== null && lastIndex === -1) throw new CursorError('invalid_cursor');
-  const remaining = required.slice(lastIndex + 1);
+  const remaining = lastKey === null ? required
+    : required.filter((row) => compareStrings(row.id, lastKey) > 0);
   const page = remaining.slice(0, query.limit).map((row) => ({
     atom: atomSummarySchema.parse({ id: row.id, kind: row.kind, track: row.track,
       form: row.form, label: row.label, meaning: row.meaning, pinyin: row.pinyin }),

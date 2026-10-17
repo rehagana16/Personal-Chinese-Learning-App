@@ -157,4 +157,20 @@ describe('content health', () => {
     }).toEqual(before);
     expect((await app().inject({ method: 'GET', url: '/health' })).json()).toEqual({ status: 'ok' });
   });
+
+  it('continues issue paging after the anchor issue resolves', async () => {
+    const ids = Array.from({ length: 60 }, (_, index) => `component:${String(index).padStart(2, '0')}`);
+    for (const id of ids) await atom(id, 'component', { mnemonic: 'needs review' });
+    const first = contentHealthSchema.parse((await get('mnemonics')).json());
+    expect(first.items).toHaveLength(50);
+    await testDb.atom.update({ where: { id: first.items.at(-1)!.atoms[0]!.id },
+      data: { mnemonicReviewed: true } });
+    const response = await get('mnemonics', first.nextCursor!);
+    expect(response.statusCode, response.body).toBe(200);
+    const second = contentHealthSchema.parse(response.json());
+    expect(second.items.map((item) => item.atoms[0]?.id)).toEqual(ids.slice(50));
+    const firstIds = new Set(first.items.map((item) => item.id));
+    expect(second.items.some((item) => firstIds.has(item.id))).toBe(false);
+    expect(second.nextCursor).toBeNull();
+  });
 });
