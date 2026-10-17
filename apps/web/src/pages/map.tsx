@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { progressNeighborhoodSchema, progressPageSchema, type ProgressNeighborhood, type ProgressPage } from '@app/contracts';
-import { apiGet, ApiError } from '../api.js';
+import { apiGet, ApiError, isCursorRejected } from '../api.js';
 import { ProgressNeighborhoodView } from '../progress/neighborhood.js';
 
 type Load<T> = { key: string; kind: 'loading' | 'error' | 'stale' | 'missing' } | { key: string; kind: 'ready'; data: T };
@@ -44,7 +44,7 @@ export function MapPage(): React.JSX.Element {
     void apiGet(`/progress?${query}`, progressPageSchema, controller.signal).then((data) => {
       if (active) setCatalog({ key: catalogKey, kind: 'ready', data });
     }).catch((error: unknown) => {
-      if (active) setCatalog({ key: catalogKey, kind: error instanceof ApiError && error.status === 409 ? 'stale' : 'error' });
+      if (active) setCatalog({ key: catalogKey, kind: isCursorRejected(error, Boolean(cursor)) ? 'stale' : 'error' });
     });
     return () => { active = false; controller.abort(); };
   }, [catalogKey, track, state, cursor]);
@@ -63,13 +63,13 @@ export function MapPage(): React.JSX.Element {
       if (active) setDetail({ key: focusKey, kind: 'ready', data });
     }).catch(async (error: unknown) => {
       if (!active) return;
-      if (error instanceof ApiError && error.status === 409) {
+      if (isCursorRejected(error, Boolean(partsCursor || buildsCursor))) {
         if (partsCursor && buildsCursor) {
           const check = async (name: 'partsCursor' | 'buildsCursor', value: string): Promise<boolean> => {
             try {
               await apiGet(`/progress/${encodeURIComponent(focus)}?${new URLSearchParams({ limit: '24', [name]: value })}`, progressNeighborhoodSchema, controller.signal);
               return false;
-            } catch (probeError) { return probeError instanceof ApiError && probeError.status === 409; }
+            } catch (probeError) { return isCursorRejected(probeError, true); }
           };
           const [parts, builds] = await Promise.all([check('partsCursor', partsCursor), check('buildsCursor', buildsCursor)]);
           if (active) setStaleDirections({ parts, builds });

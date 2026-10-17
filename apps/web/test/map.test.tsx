@@ -93,3 +93,20 @@ it('restarts stale pagination explicitly and clears only affected cursors', asyn
   await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('partsCursor='));
   expect(screen.getByTestId('location')).toHaveTextContent('buildsCursor=keep');
 });
+
+it('restarts a rejected catalog cursor', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+    if (path.startsWith('/api/progress?') && path.includes('cursor=')) return json({ error: 'invalid_cursor' }, 400);
+    return json(path.includes('/progress/') ? neighborhood : page);
+  }));
+  mount('/map?track=hanzi&cursor=bad');
+  fireEvent.click(await screen.findByRole('button', { name: 'Restart catalog' }));
+  expect(screen.queryByRole('button', { name: 'Retry catalog' })).toBeNull();
+  await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('cursor='));
+  expect(screen.getByTestId('location')).toHaveTextContent('track=hanzi');
+  cleanup();
+  vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'invalid_query' }, 400)));
+  mount('/map?track=hanzi');
+  expect(await screen.findByRole('button', { name: 'Retry catalog' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Restart catalog' })).toBeNull();
+});

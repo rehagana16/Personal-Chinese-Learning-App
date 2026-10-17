@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { audioHealthPageSchema, contentHealthSchema, type AudioHealthPage, type ContentHealth, type HealthCategory } from '@app/contracts';
-import { apiGet, ApiError } from '../api.js';
+import { apiGet, isCursorRejected } from '../api.js';
 
 type Load<T> = { key: string; kind: 'loading' | 'error' | 'stale' } | { key: string; kind: 'ready'; data: T };
 const categories: { id: HealthCategory; label: string; explanation: string }[] = [
@@ -71,7 +71,7 @@ export function ContentHealthPage(): React.JSX.Element {
     void apiGet(`/content/health?${query}`, contentHealthSchema, controller.signal).then((data) => {
       if (active) setIssues({ key: issueKey, kind: 'ready', data });
     }).catch((error: unknown) => {
-      if (active) setIssues({ key: issueKey, kind: error instanceof ApiError && error.status === 409 ? 'stale' : 'error' });
+      if (active) setIssues({ key: issueKey, kind: isCursorRejected(error, Boolean(cursor)) ? 'stale' : 'error' });
     });
     return () => { active = false; controller.abort(); };
   }, [issueKey, category, cursor]);
@@ -86,7 +86,7 @@ export function ContentHealthPage(): React.JSX.Element {
     void apiGet(`/content/health/audio?${query}`, audioHealthPageSchema, controller.signal).then((data) => {
       if (active) setFiles({ key: audioKey, kind: 'ready', data });
     }).catch((error: unknown) => {
-      if (active) setFiles({ key: audioKey, kind: error instanceof ApiError && error.status === 409 ? 'stale' : 'error' });
+      if (active) setFiles({ key: audioKey, kind: isCursorRejected(error, Boolean(audioCursor)) ? 'stale' : 'error' });
     });
     return () => { active = false; controller.abort(); };
   }, [audioKey, view, audioCursor]);

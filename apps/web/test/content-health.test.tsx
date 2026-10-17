@@ -154,3 +154,21 @@ it('links content health from the shell outside a session', async () => {
   expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Content health' })).toHaveAttribute('href', '/health');
   window.history.replaceState(null, '', '/');
 });
+
+it('restarts a rejected issue cursor', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+    const url = new URL(path, 'http://localhost');
+    if (url.searchParams.has('cursor')) return json({ error: 'invalid_cursor' }, 400);
+    return json(report('orphans'));
+  }));
+  mount('/health?category=orphans&cursor=bad');
+  fireEvent.click(await screen.findByRole('button', { name: 'Restart issues' }));
+  expect(screen.queryByRole('button', { name: 'Retry issues' })).toBeNull();
+  await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('cursor='));
+  expect(screen.getByTestId('location')).toHaveTextContent('category=orphans');
+  cleanup();
+  vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'invalid_query' }, 400)));
+  mount('/health?category=orphans');
+  expect(await screen.findByRole('button', { name: 'Retry issues' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Restart issues' })).toBeNull();
+});
