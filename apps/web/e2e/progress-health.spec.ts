@@ -29,7 +29,7 @@ async function failOnce(page: Page, pathname: string): Promise<{ failures: () =>
 async function layoutProblems(page: Page): Promise<{ overflow: boolean; small: string[] }> {
   return page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth > window.innerWidth,
-    small: [...document.querySelectorAll<HTMLElement>('button, select, a:not(.map-occurrences a)')]
+    small: [...document.querySelectorAll<HTMLElement>('button, select, a')]
       .filter((element) => { const box = element.getBoundingClientRect(); return box.width > 0 && box.height > 0 && box.height < 44; })
       .map((element) => `${element.tagName} ${(element.textContent ?? '').trim().slice(0, 40)} h=${element.getBoundingClientRect().height}`),
   }));
@@ -214,10 +214,7 @@ test.describe('map', () => {
     expect(params(page).get('focus')).toBe(focus);
   });
 
-  // Known product defect (reported, not fixed here): relationship links in .map-occurrences are
-  // 21px tall inline links. test.fail keeps the suite honest and turns red once the product is fixed.
   test('relationship links meet the 44-pixel target rule', async ({ page, db }) => {
-    test.fail(true, 'Map relationship links are 21px tall; product fix pending');
     await page.goto(`/map?state=all&focus=${encodeURIComponent(await firstStroke(db))}`);
     await expect(page.locator('.map-occurrences a').first()).toBeVisible();
     const heights = await page.locator('.map-occurrences a').evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height));

@@ -118,6 +118,7 @@ p { color: var(--muted); line-height: 1.6; }
 .map-arrow { width: 100%; fill: none; stroke: var(--jade); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .map-occurrences { margin-top: var(--space-3); border-top: 1px solid var(--line); padding-top: var(--space-2); }
 .map-occurrences li { margin-bottom: .7rem; }
+.map-occurrences li a { display: inline-flex; align-items: center; min-height: 44px; }
 .map-paging { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: var(--space-2); }
 
 .health-page { overflow-wrap: anywhere; }
