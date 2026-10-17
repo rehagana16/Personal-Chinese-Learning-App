@@ -269,7 +269,8 @@ Use URL `category`, `cursor`, `view=issues|files`, and `audioCursor`; changing c
 **Interfaces:** Reuse startBrowserHarness, guardedTestUrl, browserUserId, localRuntime, and the real Python corpus loader.
 Any fixture mutation for mnemonic/warning/error cases must restore content in finally so later cases cannot inherit it.
 Reuse existing awaited cancellation/drain on long corpus work; no launcher timeout may abandon database work before reset.
-Invoke the real loader with DATABASE_URL overridden to the guarded test URL only in its child environment, preserving the parent process's main DATABASE_URL.
+When using `seeder.test.export_browser_fixture`, preserve distinct DATABASE_URL and TEST_DATABASE_URL in the child environment; the exporter validates that guard and passes its explicit test connection to the real loader.
+Only a direct seeder CLI invocation that reads DATABASE_URL should override that variable to the already-validated test URL in its child environment; never change the parent process's main DATABASE_URL.
 
 - [ ] **Step 1:** Add corpus tests asserting `seen.size === 2422`, every catalog page <=50, every relationship direction <=24, and the paged union equals real Composition occurrences for a high-degree root.
   Snapshot User/ReviewState/Rep/Session before/after every new read endpoint and assert equality with nonempty history.
