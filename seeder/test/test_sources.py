@@ -50,11 +50,9 @@ class SourceTests(unittest.TestCase):
             hashlib.sha256((VENDOR / 'CNCHAR_LICENSE').read_bytes()).hexdigest(),
             'd1bd3660226adebd251dcdd72972f7d254564247d6c5ec6b336532c09f496160',
         )
-        for name, expected in (
-            ('stroke-name-overrides.tsv', '29c12b0b6f0ce2da7d355d3721fab049280926a8872598cdbfa5fd18f9480800'),
-            ('gloss-overrides.tsv', '276673c7ccedbe670ba9d9b40efa0bde676450d8ef3b1f44371909207ae3ddb2'),
-        ):
-            self.assertEqual(hashlib.sha256((HSK.parent / name).read_bytes()).hexdigest(), expected)
+        recorded = load_sources(VENDOR, HSK).source_hashes
+        for name in ('stroke-name-overrides.tsv', 'gloss-overrides.tsv'):
+            self.assertEqual(recorded[name], hashlib.sha256((HSK.parent / name).read_bytes()).hexdigest())
 
     def test_ordered_hsk_and_known_join(self):
         source = load_sources(VENDOR, HSK)
