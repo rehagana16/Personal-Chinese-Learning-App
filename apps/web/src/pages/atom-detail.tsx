@@ -36,6 +36,10 @@ export function AtomDetailPage(): React.JSX.Element {
         {visible.detail.atom.kind === 'character' && visible.detail.atom.pinyin && <section className="atom-section"><h2>Sound</h2>
           <p><Link className="atom-sound-link" to={`/atom/${encodeURIComponent(`syllable:${visible.detail.atom.pinyin}`)}`}>Syllable {visible.detail.atom.pinyin}</Link></p>
           {visible.detail.atom.audioBasename && <SoundButton src={`/media/${encodeURIComponent(visible.detail.atom.id)}`} />}
+          {visible.detail.otherReadings.length > 0 && <>
+            <h3>Other readings</h3>
+            <ul className="atom-list">{visible.detail.otherReadings.map((reading) => <li key={reading.pinyin}>{reading.form} - {reading.meaning}</li>)}</ul>
+          </>}
         </section>}
         <section className="atom-section"><h2>Memory note</h2><p>{visible.detail.atom.mnemonic ?? 'No mnemonic available.'}</p><p className="study-note">{visible.detail.atom.mnemonicReviewed ? 'Mnemonic reviewed' : 'Mnemonic not reviewed'}</p></section>
         <section className="atom-section"><h2>Parts and mastery</h2>

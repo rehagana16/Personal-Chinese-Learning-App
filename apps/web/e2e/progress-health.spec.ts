@@ -230,6 +230,16 @@ test.describe('map', () => {
     expect(await layoutProblems(page)).toEqual({ overflow: false, small: [] });
   });
 
+  test('other readings list inside the sound section and wrap without overflow', async ({ page }) => {
+    await page.goto(`/atom/${encodeURIComponent('character:u957f')}`);
+    const sound = page.locator('section.atom-section').filter({ has: page.getByRole('heading', { name: 'Sound' }) });
+    await expect(sound.getByRole('heading', { name: 'Other readings' })).toBeVisible();
+    await expect(sound.getByRole('listitem')).toHaveText(['zhǎng - chief']);
+    await page.goto(`/atom/${encodeURIComponent('character:u597d')}`);
+    await expect(sound.getByRole('listitem').first()).toHaveText(/^hào - to be fond of/);
+    expect(await layoutProblems(page)).toEqual({ overflow: false, small: [] });
+  });
+
   test('scrolling relationship tiers leave room for the focus ring', async ({ page, db }) => {
     await page.goto(`/map?state=all&focus=${encodeURIComponent(await firstStroke(db))}`);
     await expect(page.locator('.map-tier-nodes .map-node').first()).toBeVisible();
