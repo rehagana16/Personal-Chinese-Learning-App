@@ -94,14 +94,39 @@ class LoadTests(unittest.TestCase):
         self.assertEqual(self.scalar('SELECT "introducedById" FROM "Atom" WHERE id=%s', ('syllable:yi1',)),
                          'character:one')
 
+    def add_session(self):
+        self.connection.execute('INSERT INTO "Session" (id, "userId", "goalReps") VALUES (%s,%s,%s)',
+                                ('session', 'learner', 5))
+        self.connection.execute('INSERT INTO "Rep" (id, "sessionId", position, "atomId", skill, drill, status) '
+                                'VALUES (%s,%s,%s,%s,%s,%s,%s)',
+                                ('rep', 'session', 0, 'stroke:heng', 'write', 'recall-text', 'answered'))
+
+    def progress_counts(self):
+        return {table: self.scalar(f'SELECT count(*) FROM "{table}"')
+                for table in ('User', 'ReviewState', 'Session', 'Rep')}
+
     def test_reset_progress_allows_replacing_studied_curriculum(self):
         load_manifest(self.connection, manifest())
         self.add_progress()
+        self.add_session()
         result = load_manifest(self.connection, manifest(changed=True), reset_progress=True)
         self.assertTrue(result.progress_reset)
-        self.assertEqual(self.scalar('SELECT count(*) FROM "ReviewState"'), 0)
-        self.assertEqual(self.scalar('SELECT count(*) FROM "User"'), 1)
+        self.assertEqual(self.progress_counts(), {'User': 1, 'ReviewState': 0, 'Session': 0, 'Rep': 0})
         self.assertEqual(self.scalar('SELECT form FROM "Atom" WHERE id=%s', ('character:one',)), '壹')
+
+    def test_reset_progress_rolls_back_with_a_failed_load(self):
+        load_manifest(self.connection, manifest())
+        self.add_progress()
+        self.add_session()
+        before = self.snapshot()
+        self.connection.execute('CREATE FUNCTION reject_seed_edge() RETURNS trigger LANGUAGE plpgsql '
+                                "AS $$ BEGIN RAISE EXCEPTION 'edge refused'; END $$")
+        self.connection.execute('CREATE TRIGGER reject_seed_edge BEFORE INSERT ON "Composition" '
+                                'FOR EACH ROW EXECUTE FUNCTION reject_seed_edge()')
+        with self.assertRaisesRegex(psycopg.Error, 'edge refused'):
+            load_manifest(self.connection, manifest(changed=True), reset_progress=True)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.progress_counts(), {'User': 1, 'ReviewState': 1, 'Session': 1, 'Rep': 1})
 
     def test_reset_flag_keeps_progress_when_graph_is_unchanged(self):
         load_manifest(self.connection, manifest())

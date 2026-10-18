@@ -244,7 +244,11 @@ They are not recorded in `source_hashes`; their effect is in the graph digest, s
 A changed graph cannot replace one that has learner progress.
 To upgrade an installed stack across such a change, pass `--reset-progress` to the seeder.
 It deletes the learner's review states, sessions, and reps inside the seed transaction and keeps the user row.
-Snapshot the learner rows first, then rebuild `api web seeder`, start `api web`, run the seeder with `--reset-progress`, and verify the counts above.
+Snapshot the learner rows first, then rebuild `api web seeder`, start `api web`, and run the seeder with `--reset-progress`:
+
+    docker compose -f docker/compose.yml --profile seed run --rm seeder python -m seeder seed --reset-progress
+
+The image's default command is `python -m seeder seed`, so the flag needs the full command; verify the counts above afterward.
 
 ## Progress map and content health
 
