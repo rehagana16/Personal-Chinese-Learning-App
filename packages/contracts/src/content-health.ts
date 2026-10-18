@@ -13,6 +13,7 @@ const queryLimitSchema = z.union([
 
 export const diagnosticCodeSchema = z.enum([
   'ids-fallback', 'stroke-fallback', 'unknown-stroke', 'multiple-readings', 'unsupported-pinyin',
+  'stroke-name-mismatch', 'weak-gloss',
 ]);
 export type DiagnosticCode = z.infer<typeof diagnosticCodeSchema>;
 

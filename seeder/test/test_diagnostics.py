@@ -38,6 +38,14 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertFalse(any(atom.id.startswith('syllable:invalid') for atom in after.atoms))
         self.assertTrue(any(record['code'] == 'unknown-stroke' for record in snapshot['records']))
 
+    def test_curriculum_quality_codes_are_accepted(self):
+        atoms = (SeedAtom('character:one', 'character', 'hanzi', '一', '一'),)
+        digest = graph_digest(SeedGraph(atoms, ()))
+        for code in ('weak-gloss', 'stroke-name-mismatch'):
+            manifest = ContentManifest({}, atoms, (), (), digest,
+                                       (SeedDiagnostic(code, ('character:one',), '一', f'{code} example'),))
+            self.assertEqual(diagnostics_snapshot(manifest)['records'][0]['code'], code)
+
     def test_snapshot_sorts_ids_and_deduplicates_identical_warnings(self):
         atoms = (SeedAtom('character:u65e5', 'character', 'hanzi', '日', '日'),
                  SeedAtom('component:u65e5', 'component', 'hanzi', '日', '日'))
