@@ -19,7 +19,9 @@ def main() -> None:
     if args.report == 'glosses':
         print('character\tlevel\treading\tsource\tmeaning')
         for atom in sorted(characters, key=lambda item: source.hsk_characters.index(item.form)):
-            origin = 'override' if atom.form in source.gloss_overrides else 'rule'
+            override = source.gloss_overrides.get(atom.form)
+            origin = ('override' if override and override.gloss
+                      else 'reading override' if override else 'rule')
             print(f'{atom.form}\t{source.hsk_levels[atom.form]}\t{atom.pinyin}\t{origin}\t{atom.meaning}')
         return
     print('rank\tcharacter\treading\tmeaning')
