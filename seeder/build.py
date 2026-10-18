@@ -33,7 +33,8 @@ def build_manifest(source: SourceData, mnemonics: dict[str, str] | None = None) 
     """Build all tracks and reject bad content before any external write."""
 
     hanzi = attach_strokes(build_hanzi(source), source)
-    pinyin = build_pinyin(source)
+    readings = frozenset(atom.pinyin for atom in hanzi.atoms if atom.kind == 'character' and atom.pinyin)
+    pinyin = build_pinyin(source, readings)
     atoms = tuple(sorted((*hanzi.atoms, *pinyin.atoms), key=lambda item: item.id))
     graph = SeedGraph(
         apply_mnemonics(atoms, mnemonics or {}),

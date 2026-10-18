@@ -91,7 +91,7 @@ class ValidateTests(unittest.TestCase):
         manifest = build_manifest(source)
         repeated = build_manifest(source)
         self.assertEqual(manifest, repeated)
-        self.assertEqual((manifest.atom_count, manifest.edge_count), (2254, 6366))
+        self.assertEqual((manifest.atom_count, manifest.edge_count), (1483, 4059))
         self.assertEqual(manifest.source_hashes, {**SOURCE_HASHES, 'hsk-1-3-characters.txt': HSK_HASH})
         self.assertEqual(len(manifest.digest), 64)
         self.assertEqual(manifest.atoms, tuple(sorted(manifest.atoms, key=lambda atom: atom.id)))

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import re
 import unicodedata
 
-from seeder.models import SeedAtom, SeedDiagnostic, SeedEdge, SeedGraph, SourceData
+from seeder.models import SeedAtom, SeedContentError, SeedDiagnostic, SeedEdge, SeedGraph, SourceData
 from seeder.romanize import numbered_pinyin
 
 
@@ -99,7 +99,7 @@ def render_tone(numbered: str) -> str:
     return unicodedata.normalize('NFC', base[:index + 1] + mark + base[index + 1:])
 
 
-def build_pinyin(source: SourceData) -> SeedGraph:
+def build_pinyin(source: SourceData, used: frozenset[str] | None = None) -> SeedGraph:
     """Emit only attested tone variants, with stable IDs and source diagnostics."""
     finals = set(ZERO_FINALS.values())
     for initial, spellings in SPELLINGS.items():
@@ -124,6 +124,16 @@ def build_pinyin(source: SourceData) -> SeedGraph:
                 message = f'Pinyin for {character!r}, reading {reading!r}: {error}'
                 diagnostics.append(message)
                 structured.append(SeedDiagnostic('unsupported-pinyin', (), character, message))
+    if used is not None:
+        for numbered in sorted(used - set(readings)):
+            try:
+                readings[numbered] = split_pinyin(numbered)
+            except ValueError as error:
+                raise SeedContentError(f'Unsupported character reading {numbered}: {error}') from error
+        readings = {numbered: parts for numbered, parts in readings.items() if numbered in used}
+        roots = {f'{kind}:{value}' for parts in readings.values()
+                 for kind, value in (('initial', parts.initial), ('final', parts.final), ('tone', parts.tone))}
+        atoms = [atom for atom in atoms if atom.id in roots]
     edges: list[SeedEdge] = []
     for numbered, parts in sorted(readings.items()):
         atom_id = f'syllable:{numbered}'

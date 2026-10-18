@@ -1,7 +1,8 @@
 import unittest
 from pathlib import Path
 
-from seeder.models import DictionaryRecord, SourceData
+from seeder.build import build_manifest
+from seeder.models import DictionaryRecord, SeedContentError, SourceData
 from seeder.pinyin import build_pinyin, split_pinyin, render_tone
 from seeder.sources import load_sources
 
@@ -52,6 +53,28 @@ class PinyinTests(unittest.TestCase):
         self.assertTrue(all(e.required_skills == ('hear',) for e in graph.edges))
         self.assertEqual(len(graph.diagnostics), 3)
         self.assertTrue(any('m2' in d and '甲' in d for d in graph.diagnostics))
+
+    def test_used_readings_limit_syllables_and_parts(self):
+        root = Path(__file__).resolve().parents[1]
+        source = load_sources(root / 'vendor', root / 'data' / 'hsk-1-3-characters.txt')
+        graph = build_pinyin(source, frozenset({'yi1', 'shi2'}))
+        self.assertEqual(sorted(atom.id for atom in graph.atoms), [
+            'final:i', 'initial:sh', 'initial:zero', 'syllable:shi2', 'syllable:yi1', 'tone:1', 'tone:2',
+        ])
+        with self.assertRaisesRegex(SeedContentError, 'Unsupported character reading'):
+            build_pinyin(source, frozenset({'xx5'}))
+
+    def test_full_manifest_keeps_only_character_syllables(self):
+        root = Path(__file__).resolve().parents[1]
+        manifest = build_manifest(load_sources(root / 'vendor', root / 'data' / 'hsk-1-3-characters.txt'))
+        readings = {atom.pinyin for atom in manifest.atoms if atom.kind == 'character'}
+        syllables = {atom.pinyin for atom in manifest.atoms if atom.kind == 'syllable'}
+        self.assertEqual(syllables, readings)
+        self.assertIn('syllable:ba5', {atom.id for atom in manifest.atoms})
+        children = {edge.child_id for edge in manifest.edges}
+        for atom in manifest.atoms:
+            if atom.kind in ('initial', 'final', 'tone'):
+                self.assertIn(atom.id, children, atom.id)
 
     def test_pinned_corpus(self):
         root = Path(__file__).resolve().parents[1]
