@@ -28,10 +28,10 @@ class WritingReferenceTests(unittest.TestCase):
         source = load_sources(root / 'seeder/vendor', root / 'seeder/data/hsk-1-3-characters.txt')
         manifest = build_manifest(source)
         references = build_writing_references(manifest, source)
-        self.assertEqual(manifest.digest, 'f795af16ef2d81e6861f01941cb51d4f412690194652d5ea9c7b3be8c860c255')
-        self.assertEqual(len(references), 53)
+        self.assertEqual(manifest.digest, '6894ea24c4f16bb630df4ed45a08b9377168a87b89777121a094add8d23932dc')
+        self.assertEqual(len(references), 71)
         self.assertEqual(sum(ref.atom_id.startswith('component:ids:') for ref in references), 47)
-        self.assertEqual(sum(ref.atom_id.startswith('stroke:') for ref in references), 6)
+        self.assertEqual(sum(ref.atom_id.startswith('stroke:') for ref in references), 24)
         reversed_source = replace(source, dictionary=dict(reversed(list(source.dictionary.items()))),
                                   graphics=dict(reversed(list(source.graphics.items()))))
         self.assertEqual(references, build_writing_references(manifest, reversed_source))

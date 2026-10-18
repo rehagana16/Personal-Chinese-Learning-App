@@ -32,7 +32,7 @@ def graph_digest(graph: SeedGraph) -> str:
 def build_manifest(source: SourceData, mnemonics: dict[str, str] | None = None) -> ContentManifest:
     """Build all tracks and reject bad content before any external write."""
 
-    hanzi = attach_strokes(build_hanzi(source), source.graphics)
+    hanzi = attach_strokes(build_hanzi(source), source)
     pinyin = build_pinyin(source)
     atoms = tuple(sorted((*hanzi.atoms, *pinyin.atoms), key=lambda item: item.id))
     graph = SeedGraph(
