@@ -159,6 +159,7 @@ Observed defects:
 - 个 is glossed by its classifier sense, not "individual".
 - The stored column is `introducedById` (Prisma naming); API atom shapes are unchanged through `publicAtomFields` in `apps/api/src/atom-row.ts`.
 - The character sound appears on the atom page (a Sound section with a syllable link and Play) and after answering a character recognition drill.
-- Result: digest `6bb0401b30220aab42b4213c65e4b71597de93efee56b445fa5e1bba98ef5770`, 1,483 atoms, 4,059 edges, 24 writing references, 1,183 audio mappings (previously 2,422 atoms and 6,853 edges).
+- Result: digest `5c2a2777aaa0eeec2b06ccee2bec6a27306300d86ff6fab0dc5b1c2fb5382716`, 1,483 atoms, 4,059 edges, 24 writing references, 1,183 audio mappings (previously 2,422 atoms and 6,853 edges).
   The first syllable is yi1 (rank 5), introduced by 一, and build time grew by about 0.5 s.
+  Each syllable is introduced by the first-ranked character that reads it, including a character first ranked as a part of another character.
 

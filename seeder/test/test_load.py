@@ -502,7 +502,7 @@ class LoadTests(unittest.TestCase):
         self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 1483)
         self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 4059)
         self.assertEqual(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'),
-                         '6bb0401b30220aab42b4213c65e4b71597de93efee56b445fa5e1bba98ef5770')
+                         '5c2a2777aaa0eeec2b06ccee2bec6a27306300d86ff6fab0dc5b1c2fb5382716')
         self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE "strokePaths" IS NOT NULL'), 931)
         self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE id = %s', ('stroke:unknown',)), 0)
         self.assertEqual(self.scalar("SELECT count(*) FROM \"Atom\" WHERE id LIKE 'component:ids:%%'"), 0)

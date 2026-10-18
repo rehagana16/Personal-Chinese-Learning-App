@@ -30,6 +30,15 @@ def assign_order(graph: SeedGraph, source: SourceData) -> SeedGraph:
         for child in children.get(atom_id, ()):
             place(child)
         rank[atom_id] = len(rank)
+        if atoms[atom_id].kind != 'character':
+            return
+        # A character introduces its sound the first time it is ranked, even as a part of another character.
+        syllable_id = f'syllable:{atoms[atom_id].pinyin}'
+        if syllable_id in atoms and syllable_id not in rank:
+            for sound_id in (*children.get(syllable_id, ()), syllable_id):
+                if sound_id not in rank:
+                    rank[sound_id] = len(rank)
+                    introduced_by[sound_id] = atom_id
 
     by_form = {atom.form: atom.id for atom in graph.atoms if atom.kind == 'character'}
     for level in sorted(set(source.hsk_levels.values())):
@@ -44,14 +53,7 @@ def assign_order(graph: SeedGraph, source: SourceData) -> SeedGraph:
         while pending:
             best = min(pending, key=cost)
             pending.remove(best)
-            character_id = by_form[best]
-            place(character_id)
-            syllable_id = f'syllable:{atoms[character_id].pinyin}'
-            if syllable_id in atoms and syllable_id not in rank:
-                for atom_id in (*children.get(syllable_id, ()), syllable_id):
-                    if atom_id not in rank:
-                        rank[atom_id] = len(rank)
-                        introduced_by[atom_id] = character_id
+            place(by_form[best])
     missing = sorted(set(atoms) - set(rank))
     if missing:
         raise SeedContentError(f'Atoms unreachable from HSK characters: {missing[:5]} ({len(missing)} total)')
