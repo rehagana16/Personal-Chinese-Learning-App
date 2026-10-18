@@ -33,9 +33,10 @@ export function AssemblyDrill({ rep, disabled, answer, onAnswer }: Props): React
   const [selected, setSelected] = useState<string | null>(null);
   const slots = [...rep.slots].sort((a, b) => a.slotIndex - b.slotIndex);
   const uniform = slots.every((slot) => slot.layout === slots[0]?.layout);
-  const mixedStructure = !uniform && slots.every((slot) => !pinyinLayouts.has(slot.layout));
+  const structural = slots.every((slot) => !pinyinLayouts.has(slot.layout) && slot.layout !== 'stroke-seq');
+  const positional = structural && (!uniform || slots.length > 3);
   const layout = uniform ? slots[0]?.layout : undefined;
-  const className = layout === 'left-right' ? 'assembly-row' : layout === 'top-bottom' ? 'assembly-column' : layout === 'stroke-seq' ? 'assembly-sequence' : 'assembly-parts';
+  const className = positional ? 'assembly-parts' : layout === 'left-right' ? 'assembly-row' : layout === 'top-bottom' ? 'assembly-column' : layout === 'stroke-seq' ? 'assembly-sequence' : 'assembly-parts';
 
   function update(next: Assignment): void {
     setAssignments(next);
@@ -59,7 +60,7 @@ export function AssemblyDrill({ rep, disabled, answer, onAnswer }: Props): React
   return <div className="assembly-drill">
     <p>Build {rep.atom.form}. Select a tile, then choose its slot. You can also drag a tile.</p>
     <div className={`assembly-slots ${className}`} style={className === 'assembly-row' || className === 'assembly-parts' ? { gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` } : undefined}>{slots.map((slot, index) => {
-      const label = mixedStructure ? `Part ${index + 1}` : slotLabel(slot.layout, index, slots.length);
+      const label = positional ? `Part ${index + 1}` : slotLabel(slot.layout, index, slots.length);
       const key = assignments[slot.slotIndex];
       const tile = key ? rep.candidates[Number(key.slice(`${rep.id}:`.length))] : null;
       return <div className="assembly-slot" key={slot.slotIndex}><span>{label}</span><button type="button" disabled={disabled} onDragOver={(event) => event.preventDefault()} onDrop={(event) => drop(event, slot.slotIndex)} aria-label={selected ? `Place in ${label}` : key ? `Remove from ${label}` : `Select tile for ${label}`} onClick={() => {
@@ -67,7 +68,7 @@ export function AssemblyDrill({ rep, disabled, answer, onAnswer }: Props): React
         else if (key) { const next = { ...assignments }; delete next[slot.slotIndex]; update(next); }
       }}>{tile?.form ?? 'Empty'}</button></div>;
     })}</div>
-    {layout === 'enclosure' && <p className="study-note">The opening direction is not available in this content.</p>}
+    {slots.some((slot) => slot.layout === 'enclosure') && <p className="study-note">The opening direction is not available in this content.</p>}
     <div className="assembly-tiles" aria-label="Available tiles">{rep.candidates.map((candidate, index) => {
       const key = `${rep.id}:${index}`;
       const used = Object.values(assignments).includes(key);

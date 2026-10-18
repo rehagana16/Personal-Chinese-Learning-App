@@ -216,3 +216,15 @@ it('labels flattened mixed-layout slots by position', () => {
   expect(screen.getByText('Part 3')).toBeVisible();
   expect(container.querySelector('.assembly-slots')).toHaveClass('assembly-parts');
 });
+
+it('labels four same-layout slots by position and notes any enclosure slot', () => {
+  const part = { id: 'component:kou', kind: 'component', track: 'hanzi', form: '口', label: '口', meaning: 'mouth', pinyin: null, mnemonic: null, mnemonicReviewed: false, strokePaths: null, strokeMedians: null, audioBasename: null };
+  const make = (layouts: string[]) => ({ id: 'r1', position: 0, atom: { ...part, id: 'character:x', kind: 'character', form: '亮' }, audioUrl: null, writing: null, skill: 'assemble', drill: 'assemble', isNew: true, choices: [],
+    slots: layouts.map((layout, slotIndex) => ({ slotIndex, layout })), candidates: layouts.map(() => part) }) as unknown as RepView;
+  const four = render(<AssemblyDrill rep={make(['top-bottom', 'top-bottom', 'top-bottom', 'top-bottom'])} disabled={false} answer={null} onAnswer={() => undefined} feedback={false} />);
+  for (const n of [1, 2, 3, 4]) expect(screen.getByText(`Part ${n}`)).toBeVisible();
+  expect(four.container.querySelector('.assembly-slots')).toHaveClass('assembly-parts');
+  four.unmount();
+  render(<AssemblyDrill rep={make(['left-right', 'enclosure'])} disabled={false} answer={null} onAnswer={() => undefined} feedback={false} />);
+  expect(screen.getByText('The opening direction is not available in this content.')).toBeVisible();
+});
