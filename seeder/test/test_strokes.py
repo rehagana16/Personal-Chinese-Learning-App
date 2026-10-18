@@ -10,7 +10,7 @@ from seeder.test.test_hanzi import source_for
 
 
 TABLE = {'j': ('一', '横'), 'f': ('丨', '竖'), 's': ('丿', '撇'), 'l': ('㇏', '捺'),
-         'k': ('丶', '点'), 'i': ('㇀', '提')}
+         'k': ('丶', '点'), 'i': ('㇀', '提'), 'd': ('㇀', '点2')}
 HORIZONTAL = ((0, 500), (1000, 500))
 VERTICAL = ((500, 900), (500, 100))
 LEFT_FALLING = ((500, 900), (100, 100))
@@ -124,6 +124,11 @@ class NamedStrokeTests(unittest.TestCase):
         self.assertEqual(len(mismatches), 1)
         self.assertEqual(mismatches[0].atom_ids, ('character:u5341', 'stroke:vertical'))
 
+    def test_letters_without_a_geometry_family_are_not_cross_checked(self):
+        source = stroke_source(('十',), {'十': '十'}, {'十': glyph('十', LEFT_FALLING, VERTICAL)}, {'十': 'df'})
+        graph = attach_strokes(build_hanzi(source), source)
+        self.assertEqual([d for d in graph.structured_diagnostics if d.code == 'stroke-name-mismatch'], [])
+
     def test_one_stroke_component_folds_into_its_stroke(self):
         source = stroke_source(('个',), {'个': '⿱人丨', '人': '人', '丨': '丨'},
                                {'个': glyph('个', LEFT_FALLING, RIGHT_FALLING, VERTICAL),
@@ -146,7 +151,7 @@ class PinnedStrokeTests(unittest.TestCase):
         derived = derived_stroke_letters(self.source)
         expected = {'一': 'j', '人': 'sl', '口': 'fcj', '女': 'msj', '马': 'czj', '小': 'gsk',
                     '水': 'gesl', '七': 'ju', '扌': 'jgi', '艹': 'jff', '宀': 'kde',
-                    '無': 'sjjffffjkkkk', '氺': 'gkisk'}
+                    '無': 'sjjffffjdkkk', '氺': 'gkisk'}
         for form, letters in expected.items():
             self.assertEqual(stroke_letters(self.source, form, derived), letters, form)
 
@@ -156,7 +161,7 @@ class PinnedStrokeTests(unittest.TestCase):
         self.assertTrue(stroke_ids <= {f'stroke:{suffix}' for suffix, _, _ in STROKE_ATOMS.values()})
         self.assertGreaterEqual(len(stroke_ids), 20)
         mismatches = [d for d in self.graph.structured_diagnostics if d.code == 'stroke-name-mismatch']
-        self.assertLessEqual(len(mismatches), 7)
+        self.assertLessEqual(len(mismatches), 5)
 
 
 if __name__ == '__main__':

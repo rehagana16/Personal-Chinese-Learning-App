@@ -186,7 +186,7 @@ def attach_strokes(graph: SeedGraph, source: SourceData) -> SeedGraph:
         for slot, (letter, stroke, median) in enumerate(zip(letters, strokes, record.medians)):
             edges.append(SeedEdge(atom.id, stroke.id, slot, 'stroke-seq', ('recognize', 'write')))
             geometry = classify_stroke(median)
-            if geometry != 'unknown' and GEOMETRY_FAMILY.get(letter) != geometry:
+            if geometry != 'unknown' and letter in GEOMETRY_FAMILY and GEOMETRY_FAMILY[letter] != geometry:
                 message = f'{atom.id}: stroke {slot} is {stroke.label} in cnchar but looks {geometry}'
                 diagnostics.add(message)
                 structured.add(SeedDiagnostic('stroke-name-mismatch', (atom.id, stroke.id), atom.form, message))
