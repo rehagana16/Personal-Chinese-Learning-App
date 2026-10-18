@@ -27,7 +27,9 @@ export interface DueItem {
 export interface FrontierItem {
   atomId: string;
   skill: Skill;
-  depth: number;
+  rank: number;
+  /** The character that introduces this sound; the pair waits until that character has started. */
+  introducedBy: string | null;
   track: Track;
   kind: AtomKind;
 }
@@ -38,6 +40,7 @@ export interface QueueInput {
   frontier: readonly FrontierItem[];
   newBudget: number;
   overdueCap: number;
+  introduced?: ReadonlySet<string>;
 }
 
 export interface QueueItem {
@@ -55,6 +58,17 @@ function schedulable(skill: Skill): boolean {
   return SCHEDULABLE_SKILLS.includes(skill);
 }
 
+/**
+ * New pairs in seeded teaching order. A sound waits until the character that
+ * introduces it has any review state, so characters come before their sounds.
+ */
+export function orderNewItems<T extends FrontierItem>(items: readonly T[], introduced: ReadonlySet<string>): T[] {
+  return items
+    .filter((item) => item.introducedBy === null || introduced.has(item.introducedBy))
+    .slice()
+    .sort((a, b) => a.rank - b.rank || a.atomId.localeCompare(b.atomId));
+}
+
 export function buildQueue(input: QueueInput): QueueItem[] {
   const overdue = input.due
     .filter((item) => schedulable(item.skill) && item.dueAt.getTime() <= input.now.getTime())
@@ -63,10 +77,7 @@ export function buildQueue(input: QueueInput): QueueItem[] {
     .slice(0, input.overdueCap)
     .map((item) => ({ atomId: item.atomId, skill: item.skill, isNew: false }));
 
-  const fresh = input.frontier
-    .filter((item) => schedulable(item.skill))
-    .slice()
-    .sort((a, b) => a.depth - b.depth || a.atomId.localeCompare(b.atomId))
+  const fresh = orderNewItems(input.frontier.filter((item) => schedulable(item.skill)), input.introduced ?? new Set())
     .slice(0, Math.max(0, input.newBudget))
     .map((item) => ({ atomId: item.atomId, skill: item.skill, isNew: true }));
 

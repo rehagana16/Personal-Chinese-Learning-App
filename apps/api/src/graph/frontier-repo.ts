@@ -1,23 +1,7 @@
 import { atomKindSchema, trackSchema } from '@app/contracts';
-import { isUnlocked, skillsForAtom, type FrontierItem, type Graph } from '@app/domain';
+import { isUnlocked, skillsForAtom, type FrontierItem } from '@app/domain';
 import type { Tx } from '../db.js';
 import { loadGraph, loadMasteryLookup } from './graph-repo.js';
-
-/** Longest path down to a root, so parts are introduced before wholes. */
-function depthOf(atomId: string, graph: Graph, memo: Map<string, number>): number {
-  const cached = memo.get(atomId);
-  if (cached !== undefined) return cached;
-
-  memo.set(atomId, 0);
-  const edges = graph.edgesByParent.get(atomId);
-  const depth =
-    edges === undefined || edges.length === 0
-      ? 0
-      : 1 + Math.max(...edges.map((edge) => depthOf(edge.childId, graph, memo)));
-
-  memo.set(atomId, depth);
-  return depth;
-}
 
 /**
  * Unlocked (atom, skill) pairs the learner has not started yet. A pair that
@@ -38,7 +22,6 @@ export async function loadFrontier(
   ]);
 
   const startedKeys = new Set(started.map((row) => `${row.atomId}:${row.skill}`));
-  const memo = new Map<string, number>();
   const out: FrontierItem[] = [];
 
   for (const atom of atoms) {
@@ -55,7 +38,8 @@ export async function loadFrontier(
       out.push({
         atomId: atom.id,
         skill,
-        depth: depthOf(atom.id, graph, memo),
+        rank: atom.rank,
+        introducedBy: atom.introducedById,
         track,
         kind,
       });

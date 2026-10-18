@@ -16,6 +16,7 @@ import {
   groupOf,
   interleave,
   isUnlocked,
+  orderNewItems,
   type DueItem,
   type FrontierItem,
 } from '@app/domain';
@@ -97,13 +98,15 @@ export async function startSession(
     const existing = await currentSessionLocked(tx, userId, audioDir);
     if (existing !== null) return existing;
 
-    const [due, frontier, atoms, graph, isMastered] = await Promise.all([
+    const [due, frontier, atoms, graph, isMastered, introducedRows] = await Promise.all([
       loadDueItems(tx, userId, now),
       loadFrontier(tx, userId, now),
       tx.atom.findMany({ orderBy: { id: 'asc' } }),
       loadGraph(tx),
       loadMasteryLookup(tx, userId),
+      tx.reviewState.findMany({ where: { userId }, select: { atomId: true }, distinct: ['atomId'] }),
     ]);
+    const introduced = new Set(introducedRows.map((row) => row.atomId));
     const atomById = new Map(atoms.map((atom) => [atom.id, atom]));
     const canPromptWithoutAudio = promptEligibility(atoms, graph, isMastered);
     async function playableInOrder<T extends { atomId: string; skill: string }>(
@@ -126,11 +129,10 @@ export async function startSession(
         || a.atomId.localeCompare(b.atomId)), DEFAULT_OVERDUE_CAP);
     const offeredPairs = await offeredNewPairsToday(tx, userId, now);
     const newBudget = await remainingDailyBudget(tx, userId, now, eligibleDue.length);
-    const eligibleFrontier = await playableInOrder<FrontierItem>(frontier
+    const eligibleFrontier = await playableInOrder<FrontierItem>(orderNewItems(frontier
       .filter((item) => (capabilities.writing || item.skill !== 'write')
         && canPromptWithoutAudio(item.atomId, item.skill)
-        && !offeredPairs.has(`${item.atomId}\u0000${item.skill}`))
-      .sort((a, b) => a.depth - b.depth || a.atomId.localeCompare(b.atomId)), newBudget);
+        && !offeredPairs.has(`${item.atomId}\u0000${item.skill}`)), introduced), newBudget);
 
     const selected = buildQueue({
       now,
@@ -138,6 +140,7 @@ export async function startSession(
       frontier: eligibleFrontier,
       newBudget,
       overdueCap: DEFAULT_OVERDUE_CAP,
+      introduced,
     });
     const ordered = interleave(selected.map((item, index) => {
       const atom = atomById.get(item.atomId);
