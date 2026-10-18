@@ -140,3 +140,25 @@ Observed defects:
 
 - Words, grammar, passages, new graders, and hosting (v2-1 to v2-6).
 - Frequency-based ordering from an external list.
+
+## Implementation notes (Plan 7, 2026-10-18)
+
+- cnchar qualified: MIT license, pinned commit `b8397db3e08e88ebbf8acf92b5cbab1a7e4c1550`.
+  Terminal forms missing from cnchar are named from host characters via Make Me a Hanzi `matches` (majority vote; ties need an override).
+  Two stroke-name overrides (無 `sjjffffjdkkk`, 氺 `gkisk`) give full coverage, so the 8-family fallback was not built.
+- The geometry cross-check runs only for letters with a geometry family.
+  Three `stroke-name-mismatch` diagnostics remain (冉, 罒, 辶).
+- Merged cnchar letters (横撇/横钩, 横折折/横折弯, 横折折折钩/横撇弯钩, 竖折撇/竖折折, 斜钩/卧钩) are single atoms labelled with both names.
+  cnchar's taxonomy is followed as-is (for example 九 uses 横斜钩).
+- One-stroke components (丨 丶 丿 乙 乚 乛 亅) fold into their stroke atom.
+- In flattened IDS, each leaf keeps its own operator's layout.
+  The assemble drill labels structural slot sets by position ("Part N") when they are mixed or have more than 3 slots.
+  Pinyin slots keep Initial/Final/Tone, and the enclosure note shows when any slot is an enclosure.
+- The override files are reviewed project data and are not recorded in `source_hashes`; their effect is in the graph digest.
+  The gloss overrides have 236 rows and 11 reading overrides, with 0 weak-gloss diagnostics.
+- 个 is glossed by its classifier sense, not "individual".
+- The stored column is `introducedById` (Prisma naming); API atom shapes are unchanged through `publicAtomFields` in `apps/api/src/atom-row.ts`.
+- The character sound appears on the atom page (a Sound section with a syllable link and Play) and after answering a character recognition drill.
+- Result: digest `6bb0401b30220aab42b4213c65e4b71597de93efee56b445fa5e1bba98ef5770`, 1,483 atoms, 4,059 edges, 24 writing references, 1,183 audio mappings (previously 2,422 atoms and 6,853 edges).
+  The first syllable is yi1 (rank 5), introduced by 一, and build time grew by about 0.5 s.
+

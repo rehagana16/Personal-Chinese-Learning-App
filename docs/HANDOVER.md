@@ -1,5 +1,18 @@
 # Handover
 
+## Plan 7 v2-0 curriculum quality (2026-10-18)
+
+Plan 7 (`docs/superpowers/plans/2026-10-18-plan-7-curriculum-quality.md`, spec `docs/superpowers/specs/2026-10-18-v2-0-curriculum-quality-design.md`) runs on `feat/v2-0-curriculum-quality`; Tasks 1-12 are complete through `7300cd3` and Task 13 records the documentation.
+The new corpus has digest `6bb0401b30220aab42b4213c65e4b71597de93efee56b445fa5e1bba98ef5770`, 1,483 atoms (655 characters, 276 components, 24 strokes, 466 syllables, 22 initials, 35 finals, 5 tones), 4,059 edges, 24 writing references, and 1,183 audio mappings; it was 2,422 atoms and 6,853 edges.
+The first characters are 一 二 三 七 儿 元 八 人 大 天, the first syllable is yi1 (rank 5, introduced by 一), and a fresh learner's first session is strokes only.
+Verification at `7300cd3`: seeder 117 tests OK (including test_load), API 176 OK, Playwright 86 OK (desktop and 360px), typecheck clean.
+cnchar (MIT, pinned `b8397db3e08e88ebbf8acf92b5cbab1a7e4c1550`) qualified, so the 8-family fallback was not built; three `stroke-name-mismatch` diagnostics remain (冉, 罒, 辶).
+The two override files are reviewed project data and are not recorded in `source_hashes`.
+Review artifacts for Haga are `artifacts/plan-7/glosses.tsv` and `artifacts/plan-7/order-first-100.tsv`.
+Readings to decide: 调 diao4 vs tiao2 (空调), 便 bian4 vs pian2 (便宜), and 干 gan4 vs gan1 (干净).
+The greedy order puts 口 at rank 158 and 日 at 163, which is late.
+Open steps: Task 14 (full gate, OCR review, pull request) and Task 15, the installed upgrade with `--reset-progress`, which needs a learner snapshot first and Haga's authorization; neither is done and no pull request is open yet.
+
 ## Plan 6 v1 polish (2026-10-17)
 
 Plan 5 merged into master as PR #4 (`5000744`) after Haga authorized an OCR review and merge; the v1 design's five routes are now implemented.
