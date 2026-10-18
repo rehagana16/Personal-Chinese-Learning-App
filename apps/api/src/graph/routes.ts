@@ -2,6 +2,7 @@ import {
   atomListQuerySchema,
   atomDetailSchema,
   atomHistoryEntrySchema,
+  atomOtherReadingSchema,
   atomSchema,
   atomSummarySchema,
   type AtomDetail,
@@ -75,6 +76,7 @@ export function registerGraphRoutes(app: FastifyInstance, deps: GraphRouteDeps):
         provenance: rep.provenance,
         answeredAt: rep.answeredAt?.toISOString(),
       })),
+      otherReadings: atomOtherReadingSchema.array().parse(row.otherReadings ?? []),
     };
 
     return reply.send(atomDetailSchema.parse(detail));
