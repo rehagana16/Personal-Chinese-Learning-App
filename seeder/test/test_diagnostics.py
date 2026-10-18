@@ -16,7 +16,7 @@ class DiagnosticsTests(unittest.TestCase):
             '甲': DictionaryRecord('甲', '⿰日?', ('invalid!',), None, None, ()),
         }
         graphic = lambda character: GraphicsRecord(character, ('curve', 'curve'), (((0, 0),),) * 2)
-        source = SourceData(('明', '日'), {}, dictionary,
+        source = SourceData(('明', '日'), {'明': 1, '日': 1}, dictionary,
                             {character: graphic(character) for character in '明日月'}, {},
                             {'test': 'source-hash'},
                             stroke_orders={character: 'jj' for character in '明日月'},

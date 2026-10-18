@@ -28,7 +28,7 @@ class WritingReferenceTests(unittest.TestCase):
         source = load_sources(root / 'seeder/vendor', root / 'seeder/data/hsk-1-3-characters.txt')
         manifest = build_manifest(source)
         references = build_writing_references(manifest, source)
-        self.assertEqual(manifest.digest, '4fdf962a7e2e79b07a5563dd910931bf4a74edf67fd4d4b1aa711f08bb2af0e1')
+        self.assertEqual(manifest.digest, '6bb0401b30220aab42b4213c65e4b71597de93efee56b445fa5e1bba98ef5770')
         self.assertEqual(len(references), 24)
         self.assertEqual(sum(ref.atom_id.startswith('component:ids:') for ref in references), 0)
         self.assertTrue(all(ref.atom_id.startswith('stroke:') for ref in references))

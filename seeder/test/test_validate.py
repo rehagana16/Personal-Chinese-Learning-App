@@ -121,6 +121,20 @@ class ValidateTests(unittest.TestCase):
         source = SourceData((), {}, {}, {}, {})
         self.assertEqual(source.source_hashes, {})
 
+    def test_ranks_must_be_dense_and_introducers_valid(self):
+        one = SeedAtom('character:one', 'character', 'hanzi', '一', '一', rank=0)
+        sound = SeedAtom('syllable:yi1', 'syllable', 'pinyin', 'yī', 'yī', pinyin='yi1', rank=1,
+                         introduced_by='character:one')
+        validate_graph(SeedGraph((one, sound), ()))
+        with self.assertRaisesRegex(SeedContentError, 'ranks'):
+            validate_graph(SeedGraph((one, replace(sound, rank=None)), ()))
+        with self.assertRaisesRegex(SeedContentError, 'ranks'):
+            validate_graph(SeedGraph((one, replace(sound, rank=5)), ()))
+        with self.assertRaisesRegex(SeedContentError, 'introducer'):
+            validate_graph(SeedGraph((one, replace(sound, introduced_by='syllable:yi1')), ()))
+        with self.assertRaisesRegex(SeedContentError, 'introducer'):
+            validate_graph(SeedGraph((replace(one, introduced_by='character:one'), sound), ()))
+
 
 if __name__ == '__main__':
     unittest.main()

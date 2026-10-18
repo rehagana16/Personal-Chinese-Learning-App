@@ -63,3 +63,13 @@ def validate_graph(graph: SeedGraph) -> None:
                 ready.append(child_id)
     if visited != len(atoms):
         raise SeedContentError('Cycle in prerequisite graph')
+    ranks = [atom.rank for atom in graph.atoms]
+    if any(rank is not None for rank in ranks):
+        if any(type(rank) is not int for rank in ranks) or sorted(ranks) != list(range(len(ranks))):
+            raise SeedContentError('Atom ranks must be unique, dense, and start at 0')
+    for atom in graph.atoms:
+        if atom.introduced_by is None:
+            continue
+        introducer = atoms.get(atom.introduced_by)
+        if atom.track != 'pinyin' or introducer is None or introducer.kind != 'character':
+            raise SeedContentError(f'Invalid introducer for {atom.id}: {atom.introduced_by}')

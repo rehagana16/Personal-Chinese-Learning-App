@@ -8,6 +8,7 @@ from seeder.diagnostics import diagnostics_snapshot
 from seeder.hanzi import build_hanzi
 from seeder.mnemonics import apply_mnemonics
 from seeder.models import ContentManifest, SeedGraph, SourceData
+from seeder.order import assign_order
 from seeder.pinyin import build_pinyin
 from seeder.strokes import attach_strokes
 from seeder.validate import validate_graph
@@ -36,12 +37,12 @@ def build_manifest(source: SourceData, mnemonics: dict[str, str] | None = None) 
     readings = frozenset(atom.pinyin for atom in hanzi.atoms if atom.kind == 'character' and atom.pinyin)
     pinyin = build_pinyin(source, readings)
     atoms = tuple(sorted((*hanzi.atoms, *pinyin.atoms), key=lambda item: item.id))
-    graph = SeedGraph(
+    graph = assign_order(SeedGraph(
         apply_mnemonics(atoms, mnemonics or {}),
         tuple(sorted((*hanzi.edges, *pinyin.edges), key=lambda item: (item.parent_id, item.slot_index))),
         tuple(sorted((*hanzi.diagnostics, *pinyin.diagnostics))),
         (*hanzi.structured_diagnostics, *pinyin.structured_diagnostics),
-    )
+    ), source)
     validate_graph(graph)
     manifest = ContentManifest(dict(sorted(source.source_hashes.items())), graph.atoms,
                                graph.edges, graph.diagnostics, graph_digest(graph),
