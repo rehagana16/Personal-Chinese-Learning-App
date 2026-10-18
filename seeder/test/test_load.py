@@ -498,12 +498,16 @@ class LoadTests(unittest.TestCase):
         refs = build_writing_references(full, source)
         load_manifest(self.connection, full, writing_references=refs)
         load_manifest(self.connection, full, writing_references=refs)
-        self.assertEqual(self.scalar('SELECT count(*) FROM "WritingReference"'), 53)
-        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 2422)
-        self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 6853)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "WritingReference"'), 24)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 1483)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 4059)
         self.assertEqual(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'),
-                         'f795af16ef2d81e6861f01941cb51d4f412690194652d5ea9c7b3be8c860c255')
-        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE "strokePaths" IS NOT NULL'), 1070)
+                         '6bb0401b30220aab42b4213c65e4b71597de93efee56b445fa5e1bba98ef5770')
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE "strokePaths" IS NOT NULL'), 931)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE id = %s', ('stroke:unknown',)), 0)
+        self.assertEqual(self.scalar("SELECT count(*) FROM \"Atom\" WHERE id LIKE 'component:ids:%%'"), 0)
+        self.assertEqual(self.scalar('SELECT count(DISTINCT rank) FROM "Atom"'),
+                         self.scalar('SELECT count(*) FROM "Atom"'))
 
 
 if __name__ == '__main__':

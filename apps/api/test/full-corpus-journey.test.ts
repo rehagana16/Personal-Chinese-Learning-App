@@ -24,25 +24,29 @@ it('loads pinned full corpus and authentic references through Python, then grade
     const loading = performance.now();
     const result = JSON.parse(execFileSync('uv', ['run', '--python', '3.12', '--with', 'psycopg[binary]==3.2.10', 'python', '-m', 'seeder.test.export_browser_fixture', '--audio-dir', audioDir], { cwd: resolve('../..'), encoding: 'utf8' }));
     console.log(`full-corpus initialLoadMs=${Math.round(performance.now() - loading)}`);
-    expect(result).toMatchObject({ digest: 'f795af16ef2d81e6861f01941cb51d4f412690194652d5ea9c7b3be8c860c255', atoms: 2422, references: 53, audioMappings: 1954 });
-    expect(await testDb.composition.count()).toBe(6853);
-    expect(await testDb.writingReference.count()).toBe(53);
-    const groups = await testDb.atom.findMany({ where: { id: { startsWith: 'component:ids:' } } });
-    expect(groups).toHaveLength(47);
-    for (const atom of groups) expect(await resolveWritingPrompt(testDb, atomSchema.parse(publicAtomFields(atom)))).toMatchObject({ mode: 'recall', representative: true });
+    expect(result).toMatchObject({ digest: '6bb0401b30220aab42b4213c65e4b71597de93efee56b445fa5e1bba98ef5770', atoms: 1483, references: 24, audioMappings: 1183 });
+    expect(await testDb.composition.count()).toBe(4059);
+    expect(await testDb.writingReference.count()).toBe(24);
+    expect(await testDb.atom.count({ where: { id: { startsWith: 'component:ids:' } } })).toBe(0);
     const roots = await testDb.atom.findMany({ where: { kind: 'stroke' } });
-    expect(roots).toHaveLength(6);
+    expect(roots).toHaveLength(24);
     for (const atom of roots) expect(await resolveWritingPrompt(testDb, atomSchema.parse(publicAtomFields(atom)))).toMatchObject({ mode: 'trace', representative: true });
     await testDb.user.create({ data: { id: 'full-corpus' } });
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
     const written = new Set<string>();
-    for (let day = 0; day < 30 && written.size < 6; day++) {
+    for (let day = 0; day < 30 && written.size < roots.length; day++) {
       now = new Date(Date.parse('2026-10-01T10:00:00Z') + day * 86_400_000);
       const started = performance.now();
       const response = await fetch(`${address}/sessions`, { signal, method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
       expect(response.status).toBe(201);
       expect(performance.now() - started).toBeLessThan(15_000);
       const session = await response.json() as SessionView;
+      if (day === 0) expect(new Set(session.reps.map((rep) => rep.atom.kind))).toEqual(new Set(['stroke']));
+      for (const rep of session.reps.filter((item) => item.isNew && item.atom.track === 'pinyin')) {
+        const row = await testDb.atom.findUniqueOrThrow({ where: { id: rep.atom.id } });
+        expect(row.introducedById, rep.atom.id).not.toBeNull();
+        expect(await testDb.reviewState.count({ where: { userId: 'full-corpus', atomId: row.introducedById! } })).toBeGreaterThan(0);
+      }
       for (const rep of session.reps) {
         let input: Answer;
         if (rep.drill === 'write-strokes') input = { kind: 'strokes', strokes: rep.writing!.medians };
@@ -57,7 +61,7 @@ it('loads pinned full corpus and authentic references through Python, then grade
       expect((await fetch(`${address}/sessions/${session.id}/complete`, { signal, method: 'POST' })).status).toBe(200);
       console.log(`full-corpus day=${day} reps=${session.reps.length} writtenRoots=${written.size} elapsedMs=${Math.round(performance.now() - started)}`);
     }
-    expect(written.size).toBe(6);
+    expect(written.size).toBe(roots.length);
     const snapshot = async () => ({
       reviews: await testDb.reviewState.findMany({ orderBy: { id: 'asc' } }),
       reps: await testDb.rep.findMany({ orderBy: { id: 'asc' } }),
@@ -86,6 +90,12 @@ it('admits 16 distinct cold decodes while session, stats, and media stay within 
     await testDb.user.create({ data: { id: 'cold' } });
     const atoms = await testDb.atom.findMany({ where: { kind: { in: ['initial', 'final', 'tone'] }, audioBasename: { not: null } }, orderBy: { id: 'asc' }, take: 16 });
     expect(atoms).toHaveLength(16);
+    // A sound waits until its introducing character has review state, so a fresh learner gets no hear reps.
+    // Starting the characters that introduce these clips (review state only, nothing mastered or due) lets the
+    // cold session probe audio inside its transaction again, including two of the clips decoded cold below.
+    const introducers = [...new Set(atoms.map((atom) => atom.introducedById).filter((id): id is string => id !== null))];
+    expect(introducers).toHaveLength(16);
+    await testDb.reviewState.createMany({ data: introducers.map((atomId) => ({ userId: 'cold', atomId, skill: 'recognize' })) });
     // Fresh randomized frequencies prove cache misses even after a Fastify restart.
     const frequency = 2000 + Math.floor(Math.random() * 1000);
     for (let i = 0; i < 16; i++) {
@@ -130,7 +140,8 @@ it('admits 16 distinct cold decodes while session, stats, and media stay within 
       expect(performance.now() - started).toBeLessThan(15_000);
       console.log(`cold decoderCount=${launches.length} maxActive=${maximum} fifthLaunchMs=${Math.round(launches[4]!)} lastLaunchMs=${Math.round(launches.at(-1)!)} totalMs=${Math.round(performance.now() - started)}`);
       expect(await testDb.rep.count({ where: { status: 'skipped' } })).toBe(0);
-      expect(await testDb.rep.count({ where: { status: 'pending', skill: 'hear' } })).toBe(8);
+      expect(await testDb.rep.count({ where: { status: 'pending', skill: 'hear' } })).toBe(6);
+      expect(await testDb.rep.count({ where: { status: 'pending', skill: 'hear', atomId: { in: atoms.map((atom) => atom.id) } } })).toBe(2);
     } finally { spy.mockImplementation(spawn); }
   } finally { await app.close(); await rm(audioDir, { recursive: true, force: true }); }
 }), 120_000);

@@ -47,6 +47,16 @@ test('starts, resumes after reload, and explicitly completes a session', async (
   await expect(page).toHaveURL(/\/$/);
 });
 
+test('a fresh learner starts with strokes, not sounds', async ({ page, db }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await expect(page.getByRole('heading', { name: 'Session', exact: true })).toBeVisible();
+  const session = await db.session.findFirstOrThrow({ where: { userId: browserUserId }, include: { reps: { include: { atom: true } } } });
+  expect(new Set(session.reps.filter((rep) => rep.isNew).map((rep) => rep.atom.kind))).toEqual(new Set(['stroke']));
+  await expect(page.getByText(/Identify this (canonical|representative) stroke/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('demo stroke recognition displays its own canonical outline and accepts a choice', async ({ page }) => {
   const atom = atomSchema.parse(fixtureAtoms.find((item) => item.id === 'stroke:heng'));
   const writing = writingPromptSchema.parse({ mode: 'trace', representative: false, paths: atom.strokePaths, medians: atom.strokeMedians, viewBox: [-32, -1056, 1088, 1168] });
