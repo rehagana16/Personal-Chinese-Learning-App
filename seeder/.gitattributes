@@ -1,2 +1,3 @@
 vendor/* -text
 data/*.txt -text
+data/*.tsv -text
