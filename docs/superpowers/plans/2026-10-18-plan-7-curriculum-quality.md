@@ -2164,3 +2164,40 @@ After Haga confirms the before-snapshot may be discarded, ask Haga to run `! pow
 Check `seed.log` for `"progressReset": true` and the new atom count, then run the GET-only smoke (the `artifacts/plan-5/installed/nginx-smoke.mjs` pattern) against `http://127.0.0.1:5173`.
 Confirm `/api/progress?state=all&limit=1` reports the new total and that the first frontier items are strokes.
 Record the results in `docs/HANDOVER.md` on a follow-up docs branch.
+
+---
+
+### Task 16: Main readings and other readings (added 2026-10-18 after Haga's artifact review)
+
+Haga chose: keep one main reading per character for drills and sound, and show the character's other dictionary readings with their meanings on the atom page.
+Main readings: 调 tiao2 and 子 zi3 change; 便 bian4 and 干 gan4 stay.
+Drilling every reading as its own item is deferred to v2-2 (words).
+
+**Files:**
+- Modify: `seeder/data/gloss-overrides.tsv`, `seeder/models.py` (`SeedAtom`), `seeder/glosses.py`, `seeder/hanzi.py`, `seeder/load.py`
+- Create: `apps/api/prisma/migrations/20261018010000_atom_other_readings/migration.sql`
+- Modify: `apps/api/prisma/schema.prisma`, `apps/api/src/atom-row.ts`, `apps/api/src/graph/routes.ts` (atom detail), `packages/contracts/src/api.ts` (`atomDetailSchema`), `apps/web/src/pages/atom-detail.tsx`
+- Test: `seeder/test/test_glosses.py`, `seeder/test/test_hanzi.py`, `seeder/test/test_load.py`, `apps/api/test/routes.test.ts` (or the file that covers `GET /atoms/:id`), `apps/web/test/atom-detail.test.tsx`, plus digest repins
+
+**Rules:**
+- Replace the 调 and 子 override rows with `调<TAB>tiao2<TAB>to adjust; to mix (in 空调)<TAB>HSK uses 空调; diao4 is a later reading` and `子<TAB>zi3<TAB>child; son; (noun suffix, toneless in 孩子)<TAB>The character alone is zi3; zi5 only occurs inside words`.
+- `other_readings` (seeder) / `otherReadings` (DB JSON column, nullable) is computed only for `character` atoms: every distinct lowercase CC-CEDICT reading of the character other than the main reading, normalized with `u:` to `v`, that `split_pinyin` accepts, and that has a non-weak gloss from entries of that exact reading only.
+  Add `reading_gloss(entries, reading) -> str | None` to `seeder/glosses.py`, which applies the same SKIP and QUALIFIER rules as `choose_gloss` but never falls back to other readings.
+  Each item is `(numbered, marked, meaning)`, where `marked` comes from `render_tone`; sort by numbered reading; cap at 6.
+  `None` when there are none, so non-polyphones are unchanged.
+- The field is part of the graph digest (it is a `SeedAtom` field) and is loaded by `_upsert_atoms` as JSON (`[{"pinyin","form","meaning"}]` or NULL).
+- Migration: `ALTER TABLE "Atom" ADD COLUMN "otherReadings" JSONB;`, applied to the test database only, exactly as in Task 8 Step 3.
+- `publicAtomFields` also drops `otherReadings`; the published `atomSchema` stays unchanged.
+- Contract: `atomDetailSchema` gains `otherReadings: z.array(z.object({ pinyin: z.string().min(1), form: z.string().min(1), meaning: z.string().min(1) }).strict()).max(6).default([])`; the route fills it from the row (empty array when NULL).
+- Web: inside the existing Sound section, when `otherReadings` is non-empty, render a heading "Other readings" and a list of `form - meaning` items (pinyin text, no new links); keep 44-pixel targets untouched (no new interactive elements) and no 360-pixel overflow (long meanings wrap).
+
+**Tests (write first, see them fail):**
+- `test_glosses`: `reading_gloss` returns the exact-reading sense and `None` when that reading has only skipped senses or no entry.
+- `test_hanzi` pinned: 长 main `chang2` with an other reading `zhang3`; 调 main `tiao2` with `diao4` among other readings; 子 main `zi3`; 我 has `other_readings is None`; every other-reading meaning is non-empty and every reading passes `split_pinyin`.
+- `test_load`: a manifest atom with other readings stores the JSON and a later load with `None` clears it.
+- API: `GET /atoms/:id` returns `otherReadings` for a character with the column set and `[]` otherwise.
+- Web: the atom page lists "Other readings" with `zhǎng - chief`-style items for a fixture detail, and shows nothing extra when the list is empty.
+
+**Verification:** repin digests and counts everywhere (seeder non-DB tests, `test_load`, `full-corpus-journey.test.ts`; counts should not change), regenerate both `artifacts/plan-7` reports, update README/HANDOVER/spec notes (digest, the readings decision, the other-readings display), then run the full gate script.
+
+**Commits:** `feat(seeder): record other readings and settle main readings`, `feat(api): expose other readings on atom detail`, `feat(web): show other readings on the atom page`, `docs: record the readings decision`.
