@@ -1,8 +1,9 @@
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from seeder.hanzi import build_hanzi
-from seeder.models import DictionaryRecord, SourceData
+from seeder.models import DictionaryRecord, GlossOverride, SourceData
 from seeder.romanize import numbered_pinyin
 from seeder.sources import load_sources
 
@@ -86,6 +87,39 @@ class HanziTests(unittest.TestCase):
         self.assertEqual(numbered_pinyin('nǚ'), 'nv3')
         self.assertEqual(numbered_pinyin('Lǜ'), 'lv4')
         self.assertEqual(numbered_pinyin('ma'), 'ma5')
+
+
+class PinnedGlossTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parents[1]
+        cls.source = load_sources(root / 'vendor', root / 'data' / 'hsk-1-3-characters.txt')
+        cls.atoms = {atom.form: atom for atom in build_hanzi(cls.source).atoms}
+
+    def test_known_glosses(self):
+        self.assertEqual(self.atoms['三'].meaning, 'three')
+        self.assertTrue(self.atoms['也'].meaning.startswith('also'))
+        self.assertEqual(self.atoms['万'].meaning, 'ten thousand')
+        self.assertTrue(self.atoms['个'].meaning.startswith('(classifier'))
+        self.assertEqual(self.atoms['书'].meaning, 'book')
+        self.assertTrue(self.atoms['上'].meaning.startswith('up'))
+        self.assertEqual(self.atoms['妈'].meaning, 'mother; mom')
+
+    def test_reading_overrides(self):
+        self.assertEqual(self.atoms['只'].pinyin, 'zhi3')
+        self.assertTrue(self.atoms['只'].meaning.startswith('only'))
+        self.assertEqual(self.atoms['长'].pinyin, 'chang2')
+        self.assertEqual(self.atoms['吧'].pinyin, 'ba5')
+
+    def test_components_without_dictionary_meanings_have_overrides(self):
+        for form in '⺈⺊⺌⺍龶':
+            self.assertIsNotNone(self.atoms[form].meaning, form)
+
+    def test_override_wins_over_rule(self):
+        source = replace(source_for(('明',), {'明': '明'}, {'明': ('míng',)}),
+                         gloss_overrides={'明': GlossOverride('ming4', 'test gloss', 'test')})
+        atom = next(atom for atom in build_hanzi(source).atoms if atom.form == '明')
+        self.assertEqual((atom.pinyin, atom.meaning), ('ming4', 'test gloss'))
 
 
 if __name__ == '__main__':

@@ -3,7 +3,9 @@
 from dataclasses import dataclass
 import hashlib
 
-from seeder.models import SeedAtom, SeedDiagnostic, SeedEdge, SeedGraph, SourceData
+from seeder.glosses import choose_gloss
+from seeder.models import SeedAtom, SeedContentError, SeedDiagnostic, SeedEdge, SeedGraph, SourceData
+from seeder.pinyin import split_pinyin
 from seeder.romanize import numbered_pinyin
 
 
@@ -100,16 +102,30 @@ def build_hanzi(source: SourceData) -> SeedGraph:
             message = f'{character}: multiple pinyin readings; selected first'
             diagnostics.add(message)
             warning_sources.add(('multiple-readings', character, message))
-        meaning = next((gloss for entry in source.definitions.get(character, ())
-                        for gloss in entry.glosses), None)
-        if meaning is None and record:
-            meaning = record.definition
+        override = source.gloss_overrides.get(character)
+        pinyin = numbered_pinyin(readings[0]) if readings else None
+        if override and override.reading:
+            try:
+                split_pinyin(override.reading)
+            except ValueError as error:
+                raise SeedContentError(f'{character}: unsupported override reading {override.reading}') from error
+            pinyin = override.reading
+        if override and override.gloss:
+            meaning, weak = override.gloss, False
+        else:
+            meaning, weak = choose_gloss(source.definitions.get(character, ()), pinyin)
+            if meaning is None and record:
+                meaning = record.definition
+        if weak:
+            message = f'{character}: only a weak dictionary sense is available; add a gloss override'
+            diagnostics.add(message)
+            warning_sources.add(('weak-gloss', character, message))
         atoms[atom_id] = SeedAtom(
             id=atom_id,
             kind=kind,
             track='hanzi', form=character, label=character,
             meaning=meaning,
-            pinyin=numbered_pinyin(readings[0]) if readings else None,
+            pinyin=pinyin,
         )
         return atom_id
 
