@@ -68,6 +68,8 @@ class SeedAtom:
     mnemonic_reviewed: bool = False
     rank: int | None = None
     introduced_by: str | None = None
+    # (numbered, marked, meaning) for a character's non-main dictionary readings.
+    other_readings: tuple[tuple[str, str, str], ...] | None = None
 
 
 @dataclass(frozen=True)

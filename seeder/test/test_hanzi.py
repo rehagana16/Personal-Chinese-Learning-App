@@ -3,7 +3,8 @@ from dataclasses import replace
 from pathlib import Path
 
 from seeder.hanzi import build_hanzi
-from seeder.models import DictionaryRecord, GlossOverride, SourceData
+from seeder.models import CedictEntry, DictionaryRecord, GlossOverride, SourceData
+from seeder.pinyin import render_tone, split_pinyin
 from seeder.romanize import numbered_pinyin
 from seeder.sources import load_sources
 
@@ -82,6 +83,28 @@ class HanziTests(unittest.TestCase):
         self.assertEqual(graph.atoms[0].pinyin, 'ming2')
         self.assertTrue(any('multiple' in diagnostic for diagnostic in graph.diagnostics))
 
+    def test_other_readings_exclude_main_and_skipped_senses(self):
+        source = replace(source_for(('长',), {'长': '长', '丿': '丿'}, {'长': ('zhǎng',)}), definitions={
+            '长': (CedictEntry('chang2', ('long',)), CedictEntry('Zhang3', ('surname Zhang',)),
+                   CedictEntry('zhang3', ('(bound form) chief',)), CedictEntry('zhang4', ('used in 长长',))),
+        }, gloss_overrides={'长': GlossOverride('chang2', None, 'test')})
+        atom = next(atom for atom in build_hanzi(source).atoms if atom.form == '长')
+        self.assertEqual(atom.pinyin, 'chang2')
+        self.assertEqual(atom.other_readings, (('zhang3', 'zhǎng', 'chief'),))
+
+    def test_other_readings_are_sorted_capped_and_character_only(self):
+        readings = ('ba1', 'ba2', 'ba3', 'ba4', 'ba5', 'pa1', 'pa2', 'pa4')
+        entries = tuple(CedictEntry(reading, (f'sense {reading}',)) for reading in reversed(readings))
+        source = replace(source_for(('八',), {'八': '八'}, {'八': ('bā',)}),
+                         definitions={'八': entries, '人': entries})
+        atom = next(atom for atom in build_hanzi(source).atoms if atom.form == '八')
+        self.assertEqual([item[0] for item in atom.other_readings], ['ba2', 'ba3', 'ba4', 'ba5', 'pa1', 'pa2'])
+        component = build_hanzi(replace(source_for(('入',), {'入': '⿰人人'}), definitions={'人': entries}))
+        self.assertIsNone(next(atom for atom in component.atoms if atom.form == '人').other_readings)
+        single = replace(source_for(('一',), {'一': '一'}, {'一': ('yī',)}),
+                         definitions={'一': (CedictEntry('yi1', ('one',)),)})
+        self.assertIsNone(build_hanzi(single).atoms[0].other_readings)
+
     def test_numbered_pinyin(self):
         self.assertEqual(numbered_pinyin('míng'), 'ming2')
         self.assertEqual(numbered_pinyin('nǚ'), 'nv3')
@@ -110,6 +133,30 @@ class PinnedGlossTests(unittest.TestCase):
         self.assertTrue(self.atoms['只'].meaning.startswith('only'))
         self.assertEqual(self.atoms['长'].pinyin, 'chang2')
         self.assertEqual(self.atoms['吧'].pinyin, 'ba5')
+
+    def test_main_and_other_readings(self):
+        others = lambda form: {item[0]: item for item in self.atoms[form].other_readings or ()}
+        self.assertEqual(self.atoms['长'].pinyin, 'chang2')
+        self.assertIn('zhang3', others('长'))
+        self.assertEqual(self.atoms['调'].pinyin, 'tiao2')
+        self.assertIn('diao4', others('调'))
+        self.assertEqual(self.atoms['子'].pinyin, 'zi3')
+        self.assertTrue(self.atoms['子'].meaning.startswith('child'))
+        self.assertEqual(self.atoms['便'].pinyin, 'bian4')
+        self.assertEqual(self.atoms['干'].pinyin, 'gan4')
+        self.assertIsNone(self.atoms['我'].other_readings)
+        for atom in self.atoms.values():
+            if atom.other_readings is None:
+                continue
+            self.assertEqual(atom.kind, 'character', atom.form)
+            numbered = [item[0] for item in atom.other_readings]
+            self.assertEqual(numbered, sorted(set(numbered)), atom.form)
+            self.assertLessEqual(len(numbered), 6, atom.form)
+            self.assertNotIn(atom.pinyin, numbered, atom.form)
+            for reading, marked, meaning in atom.other_readings:
+                split_pinyin(reading)
+                self.assertEqual(marked, render_tone(reading), atom.form)
+                self.assertTrue(meaning.strip(), atom.form)
 
     def test_components_without_dictionary_meanings_have_overrides(self):
         for form in '⺈⺊⺌⺍龶':

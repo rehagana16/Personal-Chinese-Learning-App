@@ -94,6 +94,18 @@ class LoadTests(unittest.TestCase):
         self.assertEqual(self.scalar('SELECT "introducedById" FROM "Atom" WHERE id=%s', ('syllable:yi1',)),
                          'character:one')
 
+    def test_other_readings_are_stored_and_cleared(self):
+        def seed(other_readings):
+            atoms = (SeedAtom('character:long', 'character', 'hanzi', '长', '长', pinyin='chang2',
+                              other_readings=other_readings),)
+            return ContentManifest({'test': 'source-hash'}, atoms, (), (), graph_digest(SeedGraph(atoms, ())))
+
+        load_manifest(self.connection, seed((('zhang3', 'zhǎng', 'chief'),)))
+        self.assertEqual(self.scalar('SELECT "otherReadings" FROM "Atom" WHERE id=%s', ('character:long',)),
+                         [{'pinyin': 'zhang3', 'form': 'zhǎng', 'meaning': 'chief'}])
+        load_manifest(self.connection, seed(None))
+        self.assertIsNone(self.scalar('SELECT "otherReadings" FROM "Atom" WHERE id=%s', ('character:long',)))
+
     def add_session(self):
         self.connection.execute('INSERT INTO "Session" (id, "userId", "goalReps") VALUES (%s,%s,%s)',
                                 ('session', 'learner', 5))
@@ -524,10 +536,10 @@ class LoadTests(unittest.TestCase):
         load_manifest(self.connection, full, writing_references=refs)
         load_manifest(self.connection, full, writing_references=refs)
         self.assertEqual(self.scalar('SELECT count(*) FROM "WritingReference"'), 24)
-        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 1483)
-        self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 4059)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 1482)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 4056)
         self.assertEqual(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'),
-                         '5c2a2777aaa0eeec2b06ccee2bec6a27306300d86ff6fab0dc5b1c2fb5382716')
+                         'f223ba2f747a6f1b884a3aa033aea670786a356f8668bdb5367260772ee37831')
         self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE "strokePaths" IS NOT NULL'), 931)
         self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE id = %s', ('stroke:unknown',)), 0)
         self.assertEqual(self.scalar("SELECT count(*) FROM \"Atom\" WHERE id LIKE 'component:ids:%%'"), 0)

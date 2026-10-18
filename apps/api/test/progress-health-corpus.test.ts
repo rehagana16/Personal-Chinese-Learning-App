@@ -39,7 +39,7 @@ it('pages the real corpus within bounds, matches real occurrences, and never wri
   try {
     // The child inherits distinct DATABASE_URL and TEST_DATABASE_URL; the exporter validates the guard.
     const loaded = JSON.parse(execFileSync('uv', ['run', '--python', '3.12', '--with', 'psycopg[binary]==3.2.10', 'python', '-m', 'seeder.test.export_browser_fixture', '--audio-dir', audioDir], { cwd: resolve('../..'), encoding: 'utf8' }));
-    expect(loaded.atoms).toBe(1483);
+    expect(loaded.atoms).toBe(1482);
 
     // Nonempty learner history that every read endpoint must leave untouched.
     const stroke = await testDb.atom.findFirstOrThrow({ where: { kind: 'stroke' }, orderBy: { id: 'asc' } });
@@ -65,8 +65,8 @@ it('pages the real corpus within bounds, matches real occurrences, and never wri
       pages += 1;
       cursor = page.nextCursor;
     } while (cursor);
-    expect(seen.size).toBe(1483);
-    expect(pages).toBe(Math.ceil(1483 / 50));
+    expect(seen.size).toBe(1482);
+    expect(pages).toBe(Math.ceil(1482 / 50));
     expect(await learnerSnapshot()).toEqual(baseline);
 
     // Neighborhood: the paged union equals the real Composition occurrences in both directions.

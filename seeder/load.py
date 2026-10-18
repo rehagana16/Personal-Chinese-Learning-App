@@ -66,19 +66,24 @@ def _batches(rows):
 def _upsert_atoms(cursor, manifest: ContentManifest) -> None:
     for batch in _batches(manifest.atoms):
         rows = [{**asdict(atom), 'stroke_paths': atom.stroke_paths,
-                 'stroke_medians': atom.stroke_medians} for atom in batch]
+                 'stroke_medians': atom.stroke_medians,
+                 'other_readings': None if atom.other_readings is None else [
+                     {'pinyin': numbered, 'form': marked, 'meaning': meaning}
+                     for numbered, marked, meaning in atom.other_readings]} for atom in batch]
         cursor.execute('''
             INSERT INTO "Atom" (id, kind, track, form, label, meaning, pinyin, mnemonic,
-                                "strokePaths", "strokeMedians", rank)
+                                "strokePaths", "strokeMedians", rank, "otherReadings")
             SELECT id, kind, track, form, label, meaning, pinyin, mnemonic,
-                   stroke_paths, stroke_medians, COALESCE(rank, 0)
+                   stroke_paths, stroke_medians, COALESCE(rank, 0), other_readings
             FROM jsonb_to_recordset(%s::jsonb) AS item(
                 id text, kind text, track text, form text, label text, meaning text,
-                pinyin text, mnemonic text, stroke_paths jsonb, stroke_medians jsonb, rank integer)
+                pinyin text, mnemonic text, stroke_paths jsonb, stroke_medians jsonb, rank integer,
+                other_readings jsonb)
             ON CONFLICT (id) DO UPDATE SET
                 kind = EXCLUDED.kind, track = EXCLUDED.track, form = EXCLUDED.form,
                 label = EXCLUDED.label, meaning = EXCLUDED.meaning,
                 pinyin = EXCLUDED.pinyin, rank = EXCLUDED.rank,
+                "otherReadings" = EXCLUDED."otherReadings",
                 mnemonic = COALESCE(EXCLUDED.mnemonic, "Atom".mnemonic),
                 "mnemonicReviewed" = CASE
                     WHEN EXCLUDED.mnemonic IS NOT NULL

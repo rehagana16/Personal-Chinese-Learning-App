@@ -24,8 +24,8 @@ it('loads pinned full corpus and authentic references through Python, then grade
     const loading = performance.now();
     const result = JSON.parse(execFileSync('uv', ['run', '--python', '3.12', '--with', 'psycopg[binary]==3.2.10', 'python', '-m', 'seeder.test.export_browser_fixture', '--audio-dir', audioDir], { cwd: resolve('../..'), encoding: 'utf8' }));
     console.log(`full-corpus initialLoadMs=${Math.round(performance.now() - loading)}`);
-    expect(result).toMatchObject({ digest: '5c2a2777aaa0eeec2b06ccee2bec6a27306300d86ff6fab0dc5b1c2fb5382716', atoms: 1483, references: 24, audioMappings: 1183 });
-    expect(await testDb.composition.count()).toBe(4059);
+    expect(result).toMatchObject({ digest: 'f223ba2f747a6f1b884a3aa033aea670786a356f8668bdb5367260772ee37831', atoms: 1482, references: 24, audioMappings: 1182 });
+    expect(await testDb.composition.count()).toBe(4056);
     expect(await testDb.writingReference.count()).toBe(24);
     expect(await testDb.atom.count({ where: { id: { startsWith: 'component:ids:' } } })).toBe(0);
     const roots = await testDb.atom.findMany({ where: { kind: 'stroke' } });

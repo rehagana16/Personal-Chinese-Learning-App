@@ -47,4 +47,13 @@ describe('content metadata migration', () => {
     expect((await testDb.atom.findUniqueOrThrow({ where: { id: 'syllable:yi1' } })).introducedById).toBeNull();
     expect((await testDb.atom.create({ data: { id: 'stroke:x', kind: 'stroke', track: 'hanzi', form: 'x', label: 'x' } })).rank).toBe(0);
   });
+
+  it('stores other readings without changing the published atom shape', async () => {
+    const otherReadings = [{ pinyin: 'zhang3', form: 'zhǎng', meaning: 'chief' }];
+    await testDb.atom.create({ data: { id: 'character:long', kind: 'character', track: 'hanzi', form: '长', label: '长', pinyin: 'chang2', otherReadings } });
+    const row = await testDb.atom.findUniqueOrThrow({ where: { id: 'character:long' } });
+    expect(row.otherReadings).toEqual(otherReadings);
+    expect(atomSchema.parse(publicAtomFields(row))).not.toHaveProperty('otherReadings');
+    expect((await testDb.atom.create({ data: { id: 'stroke:y', kind: 'stroke', track: 'hanzi', form: 'y', label: 'y' } })).otherReadings).toBeNull();
+  });
 });

@@ -31,6 +31,7 @@ model Atom {
   audioBasename    String?
   rank             Int     @default(0)
   introducedById   String?
+  otherReadings    Json?
   introducedBy     Atom?   @relation("introducer", fields: [introducedById], references: [id], onDelete: SetNull)
   introduces       Atom[]  @relation("introducer")
 

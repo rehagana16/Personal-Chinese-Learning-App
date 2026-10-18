@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 import hashlib
 
-from seeder.glosses import choose_gloss
-from seeder.models import SeedAtom, SeedContentError, SeedDiagnostic, SeedEdge, SeedGraph, SourceData
-from seeder.pinyin import split_pinyin
+from seeder.glosses import choose_gloss, reading_gloss
+from seeder.models import CedictEntry, SeedAtom, SeedContentError, SeedDiagnostic, SeedEdge, SeedGraph, SourceData
+from seeder.pinyin import render_tone, split_pinyin
 from seeder.romanize import numbered_pinyin
 
 
@@ -79,6 +79,25 @@ def _leaves(node: IDSNode, layout: str | None = None):
         yield from _leaves(child, own)
 
 
+MAX_OTHER_READINGS = 6
+
+
+def other_readings(entries: tuple[CedictEntry, ...],
+                   main: str | None) -> tuple[tuple[str, str, str], ...] | None:
+    """Non-main lowercase dictionary readings that have a usable sense of their own."""
+    items = []
+    for reading in sorted({entry.pinyin.lower().replace('u:', 'v') for entry in entries
+                           if entry.pinyin[:1].islower()} - {main}):
+        try:
+            split_pinyin(reading)
+        except ValueError:
+            continue
+        meaning = reading_gloss(entries, reading)
+        if meaning:
+            items.append((reading, render_tone(reading), meaning))
+    return tuple(items[:MAX_OTHER_READINGS]) or None
+
+
 def build_hanzi(source: SourceData) -> SeedGraph:
     """Select HSK targets and every reachable character component."""
 
@@ -110,10 +129,11 @@ def build_hanzi(source: SourceData) -> SeedGraph:
             except ValueError as error:
                 raise SeedContentError(f'{character}: unsupported override reading {override.reading}') from error
             pinyin = override.reading
+        entries = source.definitions.get(character, ())
         if override and override.gloss:
             meaning, weak = override.gloss, False
         else:
-            meaning, weak = choose_gloss(source.definitions.get(character, ()), pinyin)
+            meaning, weak = choose_gloss(entries, pinyin)
             if meaning is None and record:
                 meaning = record.definition
         if weak:
@@ -126,6 +146,7 @@ def build_hanzi(source: SourceData) -> SeedGraph:
             track='hanzi', form=character, label=character,
             meaning=meaning,
             pinyin=pinyin,
+            other_readings=other_readings(entries, pinyin) if kind == 'character' else None,
         )
         return atom_id
 
