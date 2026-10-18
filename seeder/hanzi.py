@@ -89,7 +89,8 @@ def build_hanzi(source: SourceData) -> SeedGraph:
             message = f'{character}: multiple pinyin readings; selected first'
             diagnostics.add(message)
             warning_sources.add(('multiple-readings', character, message))
-        meaning = next(iter(source.definitions.get(character, ())), None)
+        meaning = next((gloss for entry in source.definitions.get(character, ())
+                        for gloss in entry.glosses), None)
         if meaning is None and record:
             meaning = record.definition
         atoms[atom_id] = SeedAtom(

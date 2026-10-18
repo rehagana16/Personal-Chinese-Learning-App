@@ -7,14 +7,17 @@ import re
 import zipfile
 from pathlib import Path
 
-from seeder.models import DictionaryRecord, GraphicsRecord, SourceData
+from seeder.models import CedictEntry, DictionaryRecord, GlossOverride, GraphicsRecord, SourceData
 
 
 SOURCE_HASHES = {
     'dictionary.txt': '744bb05d5b0742e9ee35c37791f94d56a173349b3367569e7ca11e510364d203',
     'graphics.txt': 'a28c478b5178e98f67f510b2d52fde08a69dc664654ef43498253b9b764d46ee',
     'cedict.zip': '4f605f38a3d0c5fcdd2b980d3c799e37eee0150e7846d0cf09a8c412f1dcbd73',
+    'cnchar-stroke-order-jian.json': '412e3beb587aa5e8b423655226b956eaef0496e8c06e486d7584b2f3e1dbcdcc',
+    'cnchar-stroke-table.json': '3d8faaf8feb76e4e13c3a335a6a3b370a5b1ce0b817c548442852f2090642e4f',
 }
+OVERRIDE_FILES = ('stroke-name-overrides.tsv', 'gloss-overrides.tsv')
 HSK_HASH = '9c9a4492ede75b6a23ed9fc580cd4a715aba7a6a36cbe95526880fb27ee163e8'
 HSK_COUNTS = {1: 246, 2: 125, 3: 284}
 CEDICT_LINE = re.compile(r'^([^ ]+) ([^ ]+) \[([^]]+)\] /(.+)/$')
@@ -94,8 +97,8 @@ def _json_records(path: Path, kind: str) -> dict[str, DictionaryRecord | Graphic
     return records
 
 
-def _definitions(path: Path) -> dict[str, tuple[str, ...]]:
-    definitions: dict[str, list[str]] = {}
+def _definitions(path: Path) -> dict[str, tuple[CedictEntry, ...]]:
+    definitions: dict[str, list[CedictEntry]] = {}
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
         if names != ['cedict_ts.u8']:
@@ -107,12 +110,70 @@ def _definitions(path: Path) -> dict[str, tuple[str, ...]]:
         match = CEDICT_LINE.fullmatch(line)
         if match is None:
             raise ValueError(f'Malformed CC-CEDICT record at line {line_number}')
-        traditional, simplified, _, glosses = match.groups()
+        traditional, simplified, pinyin, glosses = match.groups()
+        entry = CedictEntry(pinyin, tuple(glosses.split('/')))
         if len(simplified) == 1:
-            definitions.setdefault(simplified, []).extend(glosses.split('/'))
+            definitions.setdefault(simplified, []).append(entry)
         if len(traditional) == 1 and traditional != simplified:
-            definitions.setdefault(traditional, []).extend(glosses.split('/'))
-    return {character: tuple(glosses) for character, glosses in definitions.items()}
+            definitions.setdefault(traditional, []).append(entry)
+    return {character: tuple(entries) for character, entries in definitions.items()}
+
+
+def _stroke_table(path: Path) -> dict[str, tuple[str, str]]:
+    raw = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(raw, dict) or not raw:
+        raise ValueError('Malformed cnchar stroke table')
+    table = {}
+    for letter, item in raw.items():
+        if (not re.fullmatch(r'[a-z]', letter) or not isinstance(item, dict)
+                or not all(isinstance(item.get(key), str) and item[key] for key in ('shape', 'name'))):
+            raise ValueError(f'Malformed cnchar stroke table entry {letter!r}')
+        table[letter] = (item['shape'], item['name'])
+    return table
+
+
+def _stroke_orders(path: Path, letters: set[str]) -> dict[str, str]:
+    raw = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(raw, dict) or not raw:
+        raise ValueError('Malformed cnchar stroke orders')
+    for character, sequence in raw.items():
+        if (not isinstance(character, str) or len(character) != 1 or not isinstance(sequence, str)
+                or not sequence or any(letter not in letters for letter in sequence)):
+            raise ValueError(f'Malformed cnchar stroke order for {character!r}')
+    return dict(raw)
+
+
+def _rows(path: Path, columns: int) -> list[list[str]]:
+    rows = []
+    for line_number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+        if not line or line.startswith('#'):
+            continue
+        parts = line.split('\t')
+        if len(parts) != columns or any(not part or part != part.strip() for part in parts):
+            raise ValueError(f'Malformed {path.name} row at line {line_number}')
+        rows.append(parts)
+    return rows
+
+
+def _stroke_overrides(path: Path, letters: set[str]) -> dict[str, str]:
+    overrides: dict[str, str] = {}
+    for form, sequence, _reason in _rows(path, 3):
+        if len(form) != 1 or form in overrides or any(letter not in letters for letter in sequence):
+            raise ValueError(f'Malformed stroke-name override for {form!r}')
+        overrides[form] = sequence
+    return overrides
+
+
+def _gloss_overrides(path: Path) -> dict[str, GlossOverride]:
+    overrides: dict[str, GlossOverride] = {}
+    for character, reading, gloss, reason in _rows(path, 4):
+        if (len(character) != 1 or character in overrides
+                or (reading != '-' and not re.fullmatch(r'[a-z]+[1-5]', reading))
+                or (reading == '-' and gloss == '-')):
+            raise ValueError(f'Malformed gloss override for {character!r}')
+        overrides[character] = GlossOverride(None if reading == '-' else reading,
+                                             None if gloss == '-' else gloss, reason)
+    return overrides
 
 
 def load_sources(vendor_dir: Path, hsk_path: Path) -> SourceData:
@@ -127,4 +188,11 @@ def load_sources(vendor_dir: Path, hsk_path: Path) -> SourceData:
     dictionary = _json_records(vendor_dir / 'dictionary.txt', 'dictionary')
     graphics = _json_records(vendor_dir / 'graphics.txt', 'graphics')
     definitions = _definitions(vendor_dir / 'cedict.zip')
-    return SourceData(characters, levels, dictionary, graphics, definitions, source_hashes)
+    table = _stroke_table(vendor_dir / 'cnchar-stroke-table.json')
+    orders = _stroke_orders(vendor_dir / 'cnchar-stroke-order-jian.json', set(table))
+    data_dir = hsk_path.parent
+    for name in OVERRIDE_FILES:
+        source_hashes[name] = hashlib.sha256((data_dir / name).read_bytes()).hexdigest()
+    return SourceData(characters, levels, dictionary, graphics, definitions, source_hashes,
+                      orders, table, _stroke_overrides(data_dir / 'stroke-name-overrides.tsv', set(table)),
+                      _gloss_overrides(data_dir / 'gloss-overrides.tsv'))
