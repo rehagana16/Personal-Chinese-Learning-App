@@ -53,12 +53,11 @@ class StrokeTests(unittest.TestCase):
         source = stroke_source(('明', '日'), {'明': '⿰日月'}, graphics, {c: 'jj' for c in '明日月'})
         graph = build_hanzi(source)
         result = attach_strokes(graph, source)
-        for role in ('character', 'component'):
-            atom_id = f'{role}:u65e5'
-            edges = [e for e in result.edges if e.parent_id == atom_id]
-            self.assertEqual([e.slot_index for e in edges], [0, 1])
-            self.assertEqual(edges[0].child_id, edges[1].child_id)
-            self.assertTrue(all(e.layout == 'stroke-seq' for e in edges))
+        self.assertFalse(any(atom.id == 'component:u65e5' for atom in result.atoms))
+        edges = [e for e in result.edges if e.parent_id == 'character:u65e5']
+        self.assertEqual([e.slot_index for e in edges], [0, 1])
+        self.assertEqual(edges[0].child_id, edges[1].child_id)
+        self.assertTrue(all(e.layout == 'stroke-seq' for e in edges))
         for atom in result.atoms:
             if atom.form in graphics and atom.kind != 'stroke':
                 self.assertEqual(atom.stroke_paths, graphics[atom.form].strokes)

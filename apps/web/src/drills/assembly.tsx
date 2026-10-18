@@ -18,6 +18,8 @@ function restored(rep: RepView, answer: Answer | null): Assignment {
   return assigned;
 }
 
+const pinyinLayouts = new Set<string>(['initial', 'final', 'tone']);
+
 function slotLabel(layout: RepView['slots'][number]['layout'], index: number, count: number): string {
   if (layout === 'left-right') return count === 3 ? ['Left part', 'Middle part', 'Right part'][index]! : ['Left part', 'Right part'][index] ?? `Part ${index + 1}`;
   if (layout === 'top-bottom') return count === 3 ? ['Top part', 'Middle part', 'Bottom part'][index]! : ['Top part', 'Bottom part'][index] ?? `Part ${index + 1}`;
@@ -30,7 +32,9 @@ export function AssemblyDrill({ rep, disabled, answer, onAnswer }: Props): React
   const [assignments, setAssignments] = useState<Assignment>(() => restored(rep, answer));
   const [selected, setSelected] = useState<string | null>(null);
   const slots = [...rep.slots].sort((a, b) => a.slotIndex - b.slotIndex);
-  const layout = slots[0]?.layout;
+  const uniform = slots.every((slot) => slot.layout === slots[0]?.layout);
+  const mixedStructure = !uniform && slots.every((slot) => !pinyinLayouts.has(slot.layout));
+  const layout = uniform ? slots[0]?.layout : undefined;
   const className = layout === 'left-right' ? 'assembly-row' : layout === 'top-bottom' ? 'assembly-column' : layout === 'stroke-seq' ? 'assembly-sequence' : 'assembly-parts';
 
   function update(next: Assignment): void {
@@ -55,7 +59,7 @@ export function AssemblyDrill({ rep, disabled, answer, onAnswer }: Props): React
   return <div className="assembly-drill">
     <p>Build {rep.atom.form}. Select a tile, then choose its slot. You can also drag a tile.</p>
     <div className={`assembly-slots ${className}`} style={className === 'assembly-row' || className === 'assembly-parts' ? { gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` } : undefined}>{slots.map((slot, index) => {
-      const label = slotLabel(slot.layout, index, slots.length);
+      const label = mixedStructure ? `Part ${index + 1}` : slotLabel(slot.layout, index, slots.length);
       const key = assignments[slot.slotIndex];
       const tile = key ? rep.candidates[Number(key.slice(`${rep.id}:`.length))] : null;
       return <div className="assembly-slot" key={slot.slotIndex}><span>{label}</span><button type="button" disabled={disabled} onDragOver={(event) => event.preventDefault()} onDrop={(event) => drop(event, slot.slotIndex)} aria-label={selected ? `Place in ${label}` : key ? `Remove from ${label}` : `Select tile for ${label}`} onClick={() => {

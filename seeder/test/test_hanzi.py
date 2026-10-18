@@ -22,49 +22,42 @@ def edges_from(graph, parent):
 
 
 class HanziTests(unittest.TestCase):
-    def test_ming_and_transitive_children(self):
-        source = source_for(('明', '日', '月'), {'明': '⿰日月', '日': '⿴囗一', '月': '月'}, {'明': ('míng',)})
+    def test_one_atom_per_form(self):
+        source = source_for(('明', '日'), {'明': '⿰日月', '日': '⿴囗一', '月': '月'}, {'明': ('míng',)})
         graph = build_hanzi(source)
         self.assertEqual(edges_from(graph, 'character:u660e'), [
-            ('component:u65e5', 0, 'left-right', ('recognize', 'write')),
+            ('character:u65e5', 0, 'left-right', ('recognize', 'write')),
             ('component:u6708', 1, 'left-right', ('recognize', 'write')),
         ])
-        self.assertEqual(edges_from(graph, 'component:u65e5'), [
+        self.assertEqual(edges_from(graph, 'character:u65e5'), [
             ('component:u56d7', 0, 'enclosure', ('recognize', 'write')),
             ('component:u4e00', 1, 'enclosure', ('recognize', 'write')),
         ])
-        self.assertEqual(edges_from(graph, 'character:u65e5'), edges_from(graph, 'component:u65e5'))
-        self.assertIn('character:u6708', {atom.id for atom in graph.atoms})
-        self.assertIn('component:u6708', {atom.id for atom in graph.atoms})
+        ids = {atom.id for atom in graph.atoms}
+        self.assertNotIn('component:u65e5', ids)
+        self.assertNotIn('character:u6708', ids)
         self.assertEqual(next(atom for atom in graph.atoms if atom.id == 'character:u660e').pinyin, 'ming2')
 
-    def test_pinned_source_keeps_overlapping_roles_separate(self):
-        root = Path(__file__).resolve().parents[2]
-        source = load_sources(root / 'seeder' / 'vendor', root / 'seeder' / 'data' / 'hsk-1-3-characters.txt')
-        graph = build_hanzi(source)
-        ids = {atom.id for atom in graph.atoms}
-        self.assertEqual(len([atom for atom in graph.atoms if atom.kind == 'character']), 655)
-        self.assertIn('character:u65e5', ids)
-        self.assertIn('component:u65e5', ids)
-        self.assertIn('character:u6708', ids)
-        self.assertIn('component:u6708', ids)
-        self.assertEqual([edge.child_id for edge in graph.edges if edge.parent_id == 'character:u660e'],
-                         ['component:u65e5', 'component:u6708'])
-        self.assertFalse([edge for edge in graph.edges if edge.child_id.startswith('character:')])
-
-    def test_nested_ternary_and_repeated_slots(self):
-        graph = build_hanzi(source_for(('森', '器'), {'森': '⿱木⿲木木木', '器': '⿱⿰口口⿰口口'}))
-        upper = edges_from(graph, 'character:u68ee')
-        self.assertEqual(upper[0], ('component:u6728', 0, 'top-bottom', ('recognize', 'write')))
-        nested_id = upper[1][0]
-        self.assertTrue(nested_id.startswith('component:ids:'))
-        self.assertEqual(edges_from(graph, nested_id), [
-            ('component:u6728', 0, 'left-right', ('recognize', 'write')),
-            ('component:u6728', 1, 'left-right', ('recognize', 'write')),
-            ('component:u6728', 2, 'left-right', ('recognize', 'write')),
+    def test_nested_ids_are_flattened_with_leaf_layouts(self):
+        graph = build_hanzi(source_for(('学', '品'), {'学': '⿱⿱⺍冖子', '品': '⿱口⿰口口'}))
+        self.assertEqual([(c, s, l) for c, s, l, _ in edges_from(graph, 'character:u5b66')], [
+            ('component:u2e8d', 0, 'top-bottom'), ('component:u5196', 1, 'top-bottom'),
+            ('component:u5b50', 2, 'top-bottom'),
         ])
-        self.assertEqual(len(edges_from(graph, 'character:u5668')), 2)
-        self.assertEqual(edges_from(graph, 'character:u5668')[0][0], edges_from(graph, 'character:u5668')[1][0])
+        self.assertEqual([(c, s, l) for c, s, l, _ in edges_from(graph, 'character:u54c1')], [
+            ('component:u53e3', 0, 'top-bottom'), ('component:u53e3', 1, 'left-right'),
+            ('component:u53e3', 2, 'left-right'),
+        ])
+        self.assertFalse(any(atom.id.startswith('component:ids:') for atom in graph.atoms))
+
+    def test_pinned_corpus_has_one_atom_per_form(self):
+        root = Path(__file__).resolve().parents[1]
+        source = load_sources(root / 'vendor', root / 'data' / 'hsk-1-3-characters.txt')
+        graph = build_hanzi(source)
+        forms = [atom.form for atom in graph.atoms]
+        self.assertEqual(len(forms), len(set(forms)))
+        self.assertFalse(any('⿰' <= atom.form[0] <= '⿿' for atom in graph.atoms))
+        self.assertEqual(sum(atom.kind == 'character' for atom in graph.atoms), 655)
 
     def test_unsupported_and_cycle_have_diagnostics_without_bad_edges(self):
         graph = build_hanzi(source_for(('甲', '乙', '丙', '丁'), {

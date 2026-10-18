@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { Answer, Atom, RepView } from '@app/contracts';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { DrillInput } from '../src/drills/drill.js';
+import { AssemblyDrill } from '../src/drills/assembly.js';
 import { SessionPage } from '../src/pages/session.js';
 import { atomSchema, writingPromptSchema } from '@app/contracts';
 import { fixtureAtoms } from '../../api/src/fixtures/fixture-graph.js';
@@ -204,4 +205,14 @@ it.each(['response', 'recovered receipt'])('shows hearing form and pinyin after 
     expect(screen.getByText(/detailed expected-answer and unlock feedback is unavailable/i)).toBeVisible();
     expect(screen.queryByText('Expected: x')).toBeNull();
   }
+});
+
+it('labels flattened mixed-layout slots by position', () => {
+  const part = { id: 'component:kou', kind: 'component', track: 'hanzi', form: '口', label: '口', meaning: 'mouth', pinyin: null, mnemonic: null, mnemonicReviewed: false, strokePaths: null, strokeMedians: null, audioBasename: null };
+  const rep = { id: 'r1', position: 0, atom: { ...part, id: 'character:pin', kind: 'character', form: '品' }, audioUrl: null, writing: null, skill: 'assemble', drill: 'assemble', isNew: true, choices: [],
+    slots: [{ slotIndex: 0, layout: 'top-bottom' }, { slotIndex: 1, layout: 'left-right' }, { slotIndex: 2, layout: 'left-right' }], candidates: [part, part, part] } as unknown as RepView;
+  const { container } = render(<AssemblyDrill rep={rep} disabled={false} answer={null} onAnswer={() => undefined} feedback={false} />);
+  expect(screen.getByText('Part 1')).toBeVisible();
+  expect(screen.getByText('Part 3')).toBeVisible();
+  expect(container.querySelector('.assembly-slots')).toHaveClass('assembly-parts');
 });

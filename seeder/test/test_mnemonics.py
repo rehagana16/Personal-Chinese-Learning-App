@@ -60,7 +60,7 @@ class MnemonicTests(unittest.TestCase):
         plain = build_manifest(source)
         annotated = build_manifest(source, mnemonics={plain.atoms[0].id: 'A memory cue'})
         self.assertEqual(plain.digest,
-                         'a601c04a6ec6003fd529f02bd281a9a3e43f01901dc5288e50db3124ccadedca')
+                         'b5ea54e48de0d8769d9d7ec3add24c72dee3e9300ad97c01b31ce1c79295fab0')
         self.assertEqual(plain.digest, annotated.digest)
         self.assertFalse(annotated.atoms[0].mnemonic_reviewed)
         with self.assertRaisesRegex(SeedContentError, 'Unknown mnemonic atom ID'):

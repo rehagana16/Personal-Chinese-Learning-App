@@ -33,7 +33,7 @@ class DiagnosticsTests(unittest.TestCase):
         readings = [record for record in snapshot['records']
                     if record['code'] == 'multiple-readings' and record['subject'] == '日']
         self.assertEqual(len(readings), 1)
-        self.assertEqual(readings[0]['atomIds'], ['character:u65e5', 'component:u65e5'])
+        self.assertEqual(readings[0]['atomIds'], ['character:u65e5'])
         rejected = [record for record in snapshot['records'] if record['code'] == 'unsupported-pinyin']
         self.assertEqual(len(rejected), 1)
         self.assertEqual(rejected[0]['atomIds'], [])
