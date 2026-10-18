@@ -5,7 +5,6 @@ import type { Answer, Atom, RepView } from '@app/contracts';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { DrillInput } from '../src/drills/drill.js';
 import { AssemblyDrill } from '../src/drills/assembly.js';
-import { RecognitionDrill } from '../src/drills/recognition.js';
 import { SessionPage } from '../src/pages/session.js';
 import { atomSchema, writingPromptSchema } from '@app/contracts';
 import { fixtureAtoms } from '../../api/src/fixtures/fixture-graph.js';
@@ -230,11 +229,32 @@ it('labels four same-layout slots by position and notes any enclosure slot', () 
   expect(screen.getByText('The opening direction is not available in this content.')).toBeVisible();
 });
 
-it('offers the character sound only after answering', () => {
-  const rep = { id: 'r1', position: 0, atom: { id: 'character:ming', kind: 'character', track: 'hanzi', form: '明', label: '明', meaning: 'bright', pinyin: 'ming2', mnemonic: null, mnemonicReviewed: false, strokePaths: null, strokeMedians: null, audioBasename: 'clip' },
-    audioUrl: '/media/character%3Aming', writing: null, skill: 'recognize', drill: 'recognize-choice', isNew: true, choices: [{ id: 'character:ming', label: 'bright' }], slots: [], candidates: [] } as unknown as RepView;
-  const { rerender } = render(<RecognitionDrill rep={rep} disabled={false} answer={null} onAnswer={() => undefined} feedback={false} />);
+it('offers the character sound in session feedback only after answering a character recognition rep', async () => {
+  const target = { ...atom('character:ming', '明'), kind: 'character' as const, label: '明', meaning: 'bright', pinyin: 'ming2', audioBasename: 'clip' };
+  const rep = base({ atom: target, audioUrl: '/media/character%3Aming', choices: [{ id: 'character:ming', label: 'bright' }, { id: 'character:ri', label: 'sun' }] });
+  vi.stubGlobal('fetch', vi.fn(async (_path: string, options?: RequestInit) => {
+    if (options?.method === 'POST') return new Response(JSON.stringify({ correct: true, rating: 'good', provenance: 'verified', expected: 'bright', newlyUnlocked: [] }));
+    return new Response(JSON.stringify({ id: 'session-1', goalReps: 20, completedAt: null, counts: { total: 1, answered: 0, skipped: 0, pending: 1, unavailable: 0 }, reps: [rep] }));
+  }));
+  render(<MemoryRouter initialEntries={['/session']}><Routes><Route path="/session" element={<SessionPage />} /></Routes></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('radio', { name: 'bright' }));
   expect(screen.queryByRole('button', { name: 'Play sound' })).toBeNull();
-  rerender(<RecognitionDrill rep={rep} disabled answer={{ kind: 'choice', choiceId: 'character:ming' }} onAnswer={() => undefined} feedback />);
+  fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
+  expect(await screen.findByText('Correct')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Play sound' })).toBeVisible();
+  expect(document.querySelector('.session-feedback audio')).toHaveAttribute('src', '/media/character%3Aming');
+});
+
+it('offers no session feedback sound for a character recognition rep without audio', async () => {
+  const target = { ...atom('character:ming', '明'), kind: 'character' as const, label: '明', meaning: 'bright', pinyin: 'ming2' };
+  const rep = base({ atom: target, audioUrl: null, choices: [{ id: 'character:ming', label: 'bright' }, { id: 'character:ri', label: 'sun' }] });
+  vi.stubGlobal('fetch', vi.fn(async (_path: string, options?: RequestInit) => {
+    if (options?.method === 'POST') return new Response(JSON.stringify({ correct: true, rating: 'good', provenance: 'verified', expected: 'bright', newlyUnlocked: [] }));
+    return new Response(JSON.stringify({ id: 'session-1', goalReps: 20, completedAt: null, counts: { total: 1, answered: 0, skipped: 0, pending: 1, unavailable: 0 }, reps: [rep] }));
+  }));
+  render(<MemoryRouter initialEntries={['/session']}><Routes><Route path="/session" element={<SessionPage />} /></Routes></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('radio', { name: 'bright' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
+  expect(await screen.findByText('Correct')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Play sound' })).toBeNull();
 });
