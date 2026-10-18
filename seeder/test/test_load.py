@@ -76,6 +76,40 @@ class LoadTests(unittest.TestCase):
     def stored_diagnostics(self):
         return self.scalar('SELECT diagnostics FROM "ContentVersion" WHERE id=1')
 
+    def add_progress(self):
+        self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))
+        self.connection.execute('INSERT INTO "ReviewState" (id, "userId", "atomId", skill, reps, "updatedAt") '
+                                'VALUES (%s,%s,%s,%s,%s,now())', ('state', 'learner', 'stroke:heng', 'write', 1))
+
+    def test_ranks_and_introducers_are_stored(self):
+        atoms = (
+            SeedAtom('character:one', 'character', 'hanzi', '一', '一', rank=0,
+                     stroke_paths=('M 0 0 L 1 0',), stroke_medians=(((0, 0), (1, 0)),)),
+            SeedAtom('syllable:yi1', 'syllable', 'pinyin', 'yī', 'yī', pinyin='yi1', rank=1,
+                     introduced_by='character:one'),
+        )
+        seed = ContentManifest({'test': 'source-hash'}, atoms, (), (), graph_digest(SeedGraph(atoms, ())))
+        load_manifest(self.connection, seed)
+        self.assertEqual(self.scalar('SELECT rank FROM "Atom" WHERE id=%s', ('syllable:yi1',)), 1)
+        self.assertEqual(self.scalar('SELECT "introducedById" FROM "Atom" WHERE id=%s', ('syllable:yi1',)),
+                         'character:one')
+
+    def test_reset_progress_allows_replacing_studied_curriculum(self):
+        load_manifest(self.connection, manifest())
+        self.add_progress()
+        result = load_manifest(self.connection, manifest(changed=True), reset_progress=True)
+        self.assertTrue(result.progress_reset)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "ReviewState"'), 0)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "User"'), 1)
+        self.assertEqual(self.scalar('SELECT form FROM "Atom" WHERE id=%s', ('character:one',)), '壹')
+
+    def test_reset_flag_keeps_progress_when_graph_is_unchanged(self):
+        load_manifest(self.connection, manifest())
+        self.add_progress()
+        result = load_manifest(self.connection, manifest(), reset_progress=True)
+        self.assertFalse(result.progress_reset)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "ReviewState"'), 1)
+
     def test_diagnostics_capture_preserves_nonempty_history(self):
         seed = manifest()
         refs = references(seed)

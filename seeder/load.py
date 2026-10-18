@@ -27,6 +27,7 @@ class LoadResult:
     edge_count: int
     changed: bool
     audio_count: int
+    progress_reset: bool
 
 
 def _validate_manifest(manifest: ContentManifest, audio: AudioManifest | None) -> None:
@@ -68,16 +69,16 @@ def _upsert_atoms(cursor, manifest: ContentManifest) -> None:
                  'stroke_medians': atom.stroke_medians} for atom in batch]
         cursor.execute('''
             INSERT INTO "Atom" (id, kind, track, form, label, meaning, pinyin, mnemonic,
-                                "strokePaths", "strokeMedians")
+                                "strokePaths", "strokeMedians", rank)
             SELECT id, kind, track, form, label, meaning, pinyin, mnemonic,
-                   stroke_paths, stroke_medians
+                   stroke_paths, stroke_medians, COALESCE(rank, 0)
             FROM jsonb_to_recordset(%s::jsonb) AS item(
                 id text, kind text, track text, form text, label text, meaning text,
-                pinyin text, mnemonic text, stroke_paths jsonb, stroke_medians jsonb)
+                pinyin text, mnemonic text, stroke_paths jsonb, stroke_medians jsonb, rank integer)
             ON CONFLICT (id) DO UPDATE SET
                 kind = EXCLUDED.kind, track = EXCLUDED.track, form = EXCLUDED.form,
                 label = EXCLUDED.label, meaning = EXCLUDED.meaning,
-                pinyin = EXCLUDED.pinyin,
+                pinyin = EXCLUDED.pinyin, rank = EXCLUDED.rank,
                 mnemonic = COALESCE(EXCLUDED.mnemonic, "Atom".mnemonic),
                 "mnemonicReviewed" = CASE
                     WHEN EXCLUDED.mnemonic IS NOT NULL
@@ -86,6 +87,17 @@ def _upsert_atoms(cursor, manifest: ContentManifest) -> None:
                 "strokePaths" = EXCLUDED."strokePaths",
                 "strokeMedians" = EXCLUDED."strokeMedians"
         ''', (json.dumps(rows, ensure_ascii=False, allow_nan=False),))
+
+
+def _update_introducers(cursor, manifest: ContentManifest) -> None:
+    """Runs after every atom exists, so the self-referencing foreign key always resolves."""
+    rows = [{'id': atom.id, 'introducedById': atom.introduced_by} for atom in manifest.atoms]
+    for batch in _batches(rows):
+        cursor.execute('''
+            UPDATE "Atom" AS atom SET "introducedById" = item."introducedById"
+            FROM jsonb_to_recordset(%s::jsonb) AS item(id text, "introducedById" text)
+            WHERE atom.id = item.id AND atom."introducedById" IS DISTINCT FROM item."introducedById"
+        ''', (json.dumps(batch, ensure_ascii=False),))
 
 
 def _upsert_edges(cursor, manifest: ContentManifest) -> None:
@@ -111,13 +123,15 @@ def _upsert_edges(cursor, manifest: ContentManifest) -> None:
 
 def load_manifest(connection, manifest: ContentManifest,
                   audio: AudioManifest | None = None, *,
-                  writing_references: tuple[WritingReference, ...] = ()) -> LoadResult:
-    """Serialize with study transactions and never replace studied graph content."""
+                  writing_references: tuple[WritingReference, ...] = (),
+                  reset_progress: bool = False) -> LoadResult:
+    """Serialize with study transactions and never replace studied graph content unless reset_progress explicitly deletes it."""
 
     _validate_manifest(manifest, audio)
     if writing_references:
         validate_writing_references(manifest, writing_references)
     snapshot = diagnostics_snapshot(manifest)
+    progress_reset = False
     with connection.transaction():
         with connection.cursor() as cursor:
             cursor.execute('SELECT "activeGraphDigest", "sourceHashes" FROM "ContentVersion" WHERE id = 1 FOR UPDATE')
@@ -144,6 +158,11 @@ def load_manifest(connection, manifest: ContentManifest,
                     if incoming.get(old.atom_id) != old:
                         raise SeedContentError('Cannot change or remove an immutable writing reference')
             if changed:
+                if reset_progress:
+                    cursor.execute('DELETE FROM "Rep"')
+                    cursor.execute('DELETE FROM "Session"')
+                    cursor.execute('DELETE FROM "ReviewState"')
+                    progress_reset = True
                 cursor.execute('SELECT EXISTS (SELECT 1 FROM "ReviewState" LIMIT 1) OR '
                                'EXISTS (SELECT 1 FROM "Rep" WHERE status = %s LIMIT 1)',
                                ('answered',))
@@ -165,6 +184,7 @@ def load_manifest(connection, manifest: ContentManifest,
                                ([atom.id for atom in manifest.atoms],))
                 cursor.execute('UPDATE "Atom" SET "audioBasename" = NULL '
                                'WHERE "audioBasename" IS NOT NULL')
+            _update_introducers(cursor, manifest)
             _upsert_edges(cursor, manifest)
             if writing_references:
                 validate_writing_references(manifest, writing_references)
@@ -187,4 +207,4 @@ def load_manifest(connection, manifest: ContentManifest,
                            (manifest.digest, json.dumps(manifest.source_hashes, sort_keys=True),
                             json.dumps(snapshot, ensure_ascii=False, sort_keys=True, allow_nan=False)))
     return LoadResult(manifest.digest, manifest.atom_count, manifest.edge_count,
-                      changed, len(audio.basenames) if audio else 0)
+                      changed, len(audio.basenames) if audio else 0, progress_reset)
