@@ -1,6 +1,7 @@
 import { atomSummarySchema, nextUnlocksSchema, type NextUnlocks, type Skill } from '@app/contracts';
 import type { Db } from '../db.js';
 import { loadGraph, loadMasteryLookup } from './graph-repo.js';
+import { publicAtomFields } from '../atom-row.js';
 
 const ATOM_SUMMARY_SELECT = {
   id: true, kind: true, track: true, form: true, label: true, meaning: true, pinyin: true,
@@ -12,7 +13,7 @@ export async function loadNextUnlocks(db: Db, userId: string): Promise<NextUnloc
     loadGraph(db),
     loadMasteryLookup(db, userId),
   ]);
-  const atoms = new Map(rows.map((row) => [row.id, atomSummarySchema.parse(row)]));
+  const atoms = new Map(rows.map((row) => [row.id, atomSummarySchema.parse(publicAtomFields(row))]));
   const ranked = [...graph.edgesByParent].map(([parentId, edges]) => {
     const unmetByChild = new Map<string, Set<Skill>>();
     for (const edge of edges) {

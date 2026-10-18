@@ -9,6 +9,7 @@ import { buildApp } from '../src/app.js';
 import { resolveWritingPrompt } from '../src/session/writing-reference-repo.js';
 import { testDb } from './db-helper.js';
 import { drainingWork } from './draining-work.js';
+import { publicAtomFields } from '../src/atom-row.js';
 
 vi.mock('node:child_process', async (original) => {
   const actual = await original<typeof import('node:child_process')>();
@@ -28,10 +29,10 @@ it('loads pinned full corpus and authentic references through Python, then grade
     expect(await testDb.writingReference.count()).toBe(53);
     const groups = await testDb.atom.findMany({ where: { id: { startsWith: 'component:ids:' } } });
     expect(groups).toHaveLength(47);
-    for (const atom of groups) expect(await resolveWritingPrompt(testDb, atomSchema.parse(atom))).toMatchObject({ mode: 'recall', representative: true });
+    for (const atom of groups) expect(await resolveWritingPrompt(testDb, atomSchema.parse(publicAtomFields(atom)))).toMatchObject({ mode: 'recall', representative: true });
     const roots = await testDb.atom.findMany({ where: { kind: 'stroke' } });
     expect(roots).toHaveLength(6);
-    for (const atom of roots) expect(await resolveWritingPrompt(testDb, atomSchema.parse(atom))).toMatchObject({ mode: 'trace', representative: true });
+    for (const atom of roots) expect(await resolveWritingPrompt(testDb, atomSchema.parse(publicAtomFields(atom)))).toMatchObject({ mode: 'trace', representative: true });
     await testDb.user.create({ data: { id: 'full-corpus' } });
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
     const written = new Set<string>();

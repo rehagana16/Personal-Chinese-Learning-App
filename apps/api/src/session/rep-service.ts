@@ -14,6 +14,7 @@ import { loadSchedulerState, saveSchedulerState } from '../scheduler/review-stat
 import { dayKeyFor } from '../stats/stats-service.js';
 import { resolveWritingPrompt } from './writing-reference-repo.js';
 import { lockUserForSession } from './session-service.js';
+import { publicAtomFields } from '../atom-row.js';
 
 /** Grade, schedule, and recompute unlocks as one serialized user transaction. */
 export async function submitRep(
@@ -40,7 +41,7 @@ export async function submitRep(
       await tx.rep.update({ where: { id: rep.id }, data: { drill: 'write-strokes' } });
       rep.drill = 'write-strokes';
     }
-    const atom = atomSchema.parse(rep.atom);
+    const atom = atomSchema.parse(publicAtomFields(rep.atom));
     const skill = skillSchema.parse(rep.skill);
     const drill = drillSchema.parse(rep.drill);
     if (skill === 'hear' && (
@@ -105,7 +106,7 @@ export async function submitRep(
       rating,
       provenance: outcome.provenance,
       expected: outcome.expected,
-      newlyUnlocked: unlockedRows.map((row) => atomSchema.parse(row)),
+      newlyUnlocked: unlockedRows.map((row) => atomSchema.parse(publicAtomFields(row))),
     };
   }, { maxWait: 15_000, timeout: 15_000 });
   if (result === null) throw new Error('rep audio unavailable');

@@ -12,6 +12,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { loadGraph, loadMasteryLookup } from './graph-repo.js';
 import { loadNextUnlocks } from './study-summary.js';
+import { publicAtomFields } from '../atom-row.js';
 
 export interface GraphRouteDeps {
   db: Db;
@@ -56,16 +57,16 @@ export function registerGraphRoutes(app: FastifyInstance, deps: GraphRouteDeps):
     const childById = new Map(childRows.map((child) => [child.id, child]));
 
     const detail: AtomDetail = {
-      atom: atomSchema.parse(row),
+      atom: atomSchema.parse(publicAtomFields(row)),
       unlocked: isUnlocked(id, graph, isMastered),
       parts: edges.map((edge) => ({
-        atom: atomSchema.parse(childById.get(edge.childId)),
+        atom: atomSchema.parse(publicAtomFields(childById.get(edge.childId))),
         slotIndex: edge.slotIndex,
         layout: edge.layout,
         requiredSkills: edge.requiredSkills,
         mastered: edge.requiredSkills.every((skill) => isMastered(edge.childId, skill)),
       })),
-      dependents: dependentRows.map((dependent) => atomSummarySchema.parse(dependent)),
+      dependents: dependentRows.map((dependent) => atomSummarySchema.parse(publicAtomFields(dependent))),
       history: historyRows.map((rep) => atomHistoryEntrySchema.parse({
         repId: rep.id,
         skill: rep.skill,
@@ -95,7 +96,7 @@ export function registerGraphRoutes(app: FastifyInstance, deps: GraphRouteDeps):
     ]);
 
     const all = rows.map((row) => ({
-      atom: atomSchema.parse(row),
+      atom: atomSchema.parse(publicAtomFields(row)),
       unlocked: isUnlocked(row.id, graph, isMastered),
     }));
 

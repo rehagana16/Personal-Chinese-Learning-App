@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { atomSchema } from '@app/contracts';
+import { publicAtomFields } from '../src/atom-row.js';
 import { testDb } from './db-helper.js';
 
 describe('content metadata migration', () => {
@@ -31,5 +33,18 @@ describe('content metadata migration', () => {
       'SELECT diagnostics IS NULL AS "isNull" FROM "ContentVersion" WHERE id = 1',
     );
     expect(rows[0]?.isNull).toBe(true);
+  });
+
+  it('stores teaching order without changing the published atom shape', async () => {
+    await testDb.atom.create({ data: { id: 'character:one', kind: 'character', track: 'hanzi', form: '一', label: '一', rank: 3 } });
+    await testDb.atom.create({ data: { id: 'syllable:yi1', kind: 'syllable', track: 'pinyin', form: 'yī', label: 'yī', rank: 4, introducedById: 'character:one' } });
+    const row = await testDb.atom.findUniqueOrThrow({ where: { id: 'syllable:yi1' } });
+    expect(row).toMatchObject({ rank: 4, introducedById: 'character:one' });
+    const published = atomSchema.parse(publicAtomFields(row));
+    expect(published).not.toHaveProperty('rank');
+    expect(published).not.toHaveProperty('introducedById');
+    await testDb.atom.delete({ where: { id: 'character:one' } });
+    expect((await testDb.atom.findUniqueOrThrow({ where: { id: 'syllable:yi1' } })).introducedById).toBeNull();
+    expect((await testDb.atom.create({ data: { id: 'stroke:x', kind: 'stroke', track: 'hanzi', form: 'x', label: 'x' } })).rank).toBe(0);
   });
 });

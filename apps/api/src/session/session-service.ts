@@ -28,6 +28,7 @@ import { loadDueItems } from '../scheduler/review-state-repo.js';
 import { offeredNewPairsToday, remainingDailyBudget } from '../stats/stats-service.js';
 import { resolveWritingPrompt } from './writing-reference-repo.js';
 import { buildPrompt } from './prompt-builder.js';
+import { publicAtomFields } from '../atom-row.js';
 
 const SESSION_INCLUDE = {
   reps: {
@@ -222,12 +223,12 @@ async function toView(
   ]);
   const pool = atoms
     .filter((atom) => isUnlocked(atom.id, graph, isMastered))
-    .map((atom) => atomSchema.parse(atom));
+    .map((atom) => atomSchema.parse(publicAtomFields(atom)));
   const eligibleIds = new Set(pool.map((atom) => atom.id));
 
   const pending = row.reps.filter(rep => rep.status === 'pending');
   const reps = await Promise.all(pending.map(async (rep) => {
-    const atom = atomSchema.parse(rep.atom);
+    const atom = atomSchema.parse(publicAtomFields(rep.atom));
     const drill = drillSchema.parse(rep.drill);
     if (!eligibleIds.has(atom.id)) return null;
     if (drill === 'assemble' && !(graph.edgesByParent.get(atom.id) ?? []).every(
