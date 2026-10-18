@@ -221,6 +221,15 @@ test.describe('map', () => {
     expect(heights.filter((height) => height < 44)).toEqual([]);
   });
 
+  test('the character sound section link meets the 44-pixel target rule', async ({ page }) => {
+    await page.goto(`/atom/${encodeURIComponent('character:u660e')}`);
+    const sound = page.locator('section.atom-section').filter({ has: page.getByRole('heading', { name: 'Sound' }) });
+    const link = sound.getByRole('link', { name: /^Syllable / });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await layoutProblems(page)).toEqual({ overflow: false, small: [] });
+  });
+
   test('scrolling relationship tiers leave room for the focus ring', async ({ page, db }) => {
     await page.goto(`/map?state=all&focus=${encodeURIComponent(await firstStroke(db))}`);
     await expect(page.locator('.map-tier-nodes .map-node').first()).toBeVisible();

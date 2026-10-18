@@ -34,7 +34,7 @@ export function AtomDetailPage(): React.JSX.Element {
         <p className="atom-reading">{visible.detail.atom.pinyin ?? 'Pinyin unavailable'}</p>
         <p className="atom-meaning">{visible.detail.atom.meaning ?? visible.detail.atom.label}</p>
         {visible.detail.atom.kind === 'character' && visible.detail.atom.pinyin && <section className="atom-section"><h2>Sound</h2>
-          <p><Link to={`/atom/${encodeURIComponent(`syllable:${visible.detail.atom.pinyin}`)}`}>Syllable {visible.detail.atom.pinyin}</Link></p>
+          <p><Link className="atom-sound-link" to={`/atom/${encodeURIComponent(`syllable:${visible.detail.atom.pinyin}`)}`}>Syllable {visible.detail.atom.pinyin}</Link></p>
           {visible.detail.atom.audioBasename && <SoundButton src={`/media/${encodeURIComponent(visible.detail.atom.id)}`} />}
         </section>}
         <section className="atom-section"><h2>Memory note</h2><p>{visible.detail.atom.mnemonic ?? 'No mnemonic available.'}</p><p className="study-note">{visible.detail.atom.mnemonicReviewed ? 'Mnemonic reviewed' : 'Mnemonic not reviewed'}</p></section>
