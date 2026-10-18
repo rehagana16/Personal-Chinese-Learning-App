@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { atomDetailSchema, type AtomDetail } from '@app/contracts';
 import { apiGet } from '../api.js';
 import { AtomName } from '../atom-name.js';
+import { SoundButton } from '../sound-button.js';
 
 type DetailState = { kind: 'loading'; id: string } | { kind: 'error'; id: string } | { kind: 'ready'; id: string; detail: AtomDetail };
 
@@ -32,6 +33,10 @@ export function AtomDetailPage(): React.JSX.Element {
         <div className="atom-heading"><h1 lang="zh">{visible.detail.atom.form}</h1><span className="atom-status">{visible.detail.unlocked ? 'Unlocked' : 'Locked'}</span></div>
         <p className="atom-reading">{visible.detail.atom.pinyin ?? 'Pinyin unavailable'}</p>
         <p className="atom-meaning">{visible.detail.atom.meaning ?? visible.detail.atom.label}</p>
+        {visible.detail.atom.kind === 'character' && visible.detail.atom.pinyin && <section className="atom-section"><h2>Sound</h2>
+          <p><Link to={`/atom/${encodeURIComponent(`syllable:${visible.detail.atom.pinyin}`)}`}>Syllable {visible.detail.atom.pinyin}</Link></p>
+          {visible.detail.atom.audioBasename && <SoundButton src={`/media/${encodeURIComponent(visible.detail.atom.id)}`} />}
+        </section>}
         <section className="atom-section"><h2>Memory note</h2><p>{visible.detail.atom.mnemonic ?? 'No mnemonic available.'}</p><p className="study-note">{visible.detail.atom.mnemonicReviewed ? 'Mnemonic reviewed' : 'Mnemonic not reviewed'}</p></section>
         <section className="atom-section"><h2>Parts and mastery</h2>
           {visible.detail.parts.length === 0 ? <p>No parts listed.</p> : <ul className="atom-list">{visible.detail.parts.map((part) => <li key={`${part.slotIndex}:${part.atom.id}`}>

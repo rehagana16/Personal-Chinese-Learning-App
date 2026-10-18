@@ -53,3 +53,13 @@ it('discards a slower old atom response after route changes', async () => {
   await waitFor(() => expect(screen.getByRole('heading', { name: '晴' })).toBeVisible());
   expect(screen.queryByRole('heading', { name: '明' })).toBeNull();
 });
+
+it('links a character to its syllable and offers its sound', async () => {
+  const sounded = { ...detail, atom: { ...atom, pinyin: 'ming2', audioBasename: 'clip' } };
+  vi.stubGlobal('fetch', vi.fn(async () => json(sounded)));
+  const { container } = renderDetail();
+  expect(await screen.findByRole('heading', { name: 'Sound' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Syllable ming2' })).toHaveAttribute('href', '/atom/syllable%3Aming2');
+  expect(screen.getByRole('button', { name: 'Play sound' })).toBeVisible();
+  expect(container.querySelector('audio')).toHaveAttribute('src', '/media/character%3Aming');
+});

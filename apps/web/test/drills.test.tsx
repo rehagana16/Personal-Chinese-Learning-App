@@ -5,6 +5,7 @@ import type { Answer, Atom, RepView } from '@app/contracts';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { DrillInput } from '../src/drills/drill.js';
 import { AssemblyDrill } from '../src/drills/assembly.js';
+import { RecognitionDrill } from '../src/drills/recognition.js';
 import { SessionPage } from '../src/pages/session.js';
 import { atomSchema, writingPromptSchema } from '@app/contracts';
 import { fixtureAtoms } from '../../api/src/fixtures/fixture-graph.js';
@@ -227,4 +228,13 @@ it('labels four same-layout slots by position and notes any enclosure slot', () 
   four.unmount();
   render(<AssemblyDrill rep={make(['left-right', 'enclosure'])} disabled={false} answer={null} onAnswer={() => undefined} feedback={false} />);
   expect(screen.getByText('The opening direction is not available in this content.')).toBeVisible();
+});
+
+it('offers the character sound only after answering', () => {
+  const rep = { id: 'r1', position: 0, atom: { id: 'character:ming', kind: 'character', track: 'hanzi', form: '明', label: '明', meaning: 'bright', pinyin: 'ming2', mnemonic: null, mnemonicReviewed: false, strokePaths: null, strokeMedians: null, audioBasename: 'clip' },
+    audioUrl: '/media/character%3Aming', writing: null, skill: 'recognize', drill: 'recognize-choice', isNew: true, choices: [{ id: 'character:ming', label: 'bright' }], slots: [], candidates: [] } as unknown as RepView;
+  const { rerender } = render(<RecognitionDrill rep={rep} disabled={false} answer={null} onAnswer={() => undefined} feedback={false} />);
+  expect(screen.queryByRole('button', { name: 'Play sound' })).toBeNull();
+  rerender(<RecognitionDrill rep={rep} disabled answer={{ kind: 'choice', choiceId: 'character:ming' }} onAnswer={() => undefined} feedback />);
+  expect(screen.getByRole('button', { name: 'Play sound' })).toBeVisible();
 });
