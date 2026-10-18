@@ -155,11 +155,15 @@ Observed defects:
   The assemble drill labels structural slot sets by position ("Part N") when they are mixed or have more than 3 slots.
   Pinyin slots keep Initial/Final/Tone, and the enclosure note shows when any slot is an enclosure.
 - The override files are reviewed project data and are not recorded in `source_hashes`; their effect is in the graph digest.
-  The gloss overrides have 236 rows and 11 reading overrides, with 0 weak-gloss diagnostics.
+  The gloss overrides have 236 rows and 12 reading overrides after Task 16, with 0 weak-gloss diagnostics.
 - 个 is glossed by its classifier sense, not "individual".
 - The stored column is `introducedById` (Prisma naming); API atom shapes are unchanged through `publicAtomFields` in `apps/api/src/atom-row.ts`.
 - The character sound appears on the atom page (a Sound section with a syllable link and Play) and after answering a character recognition drill.
-- Result: digest `5c2a2777aaa0eeec2b06ccee2bec6a27306300d86ff6fab0dc5b1c2fb5382716`, 1,483 atoms, 4,059 edges, 24 writing references, 1,183 audio mappings (previously 2,422 atoms and 6,853 edges).
+- Result: digest `f223ba2f747a6f1b884a3aa033aea670786a356f8668bdb5367260772ee37831`, 1,482 atoms, 4,056 edges, 24 writing references, 1,182 audio mappings after Task 16 (Task 12 had `5c2a2777aaa0eeec2b06ccee2bec6a27306300d86ff6fab0dc5b1c2fb5382716` with 1,483 atoms and 4,059 edges; previously 2,422 atoms and 6,853 edges).
   The first syllable is yi1 (rank 5), introduced by 一, and build time grew by about 0.5 s.
   Each syllable is introduced by the first-ranked character that reads it, including a character first ranked as a part of another character.
+- Readings decision (Task 16, after Haga's artifact review): each character keeps one main reading for drills and sound.
+  调 is tiao2 (HSK uses 空调) and 子 is zi3 (zi5 only occurs inside words); 便 bian4 and 干 gan4 stay.
+  The atom page shows up to six other dictionary readings with their own meanings in the Sound section; they are part of the graph digest, stored in `Atom.otherReadings`, and never drilled.
+  Drilling every reading as its own item is deferred to v2-2 (words).
 

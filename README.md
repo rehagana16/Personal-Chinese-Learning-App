@@ -80,8 +80,9 @@ For the full curriculum, build all three application images, start the stack, th
 
 The seed command validates pinned sources, builds the graph, downloads and verifies the Chaowen voice on first use, renders missing MP3s, and loads graph, audio mappings, and immutable writing references in one database transaction.
 When upgrading existing Plan 3 content, rebuild `api web seeder`, start `api web`, and run the one-shot seeder before practicing.
-The curriculum has 1,483 atoms (655 characters, 276 components, 24 strokes, 466 syllables, 22 initials, 35 finals, 5 tones), 4,059 edges, 1,183 audio mappings, and 24 writing references.
-Its content digest is `5c2a2777aaa0eeec2b06ccee2bec6a27306300d86ff6fab0dc5b1c2fb5382716`.
+The curriculum has 1,482 atoms (655 characters, 276 components, 24 strokes, 465 syllables, 22 initials, 35 finals, 5 tones), 4,056 edges, 1,182 audio mappings, and 24 writing references.
+Its content digest is `f223ba2f747a6f1b884a3aa033aea670786a356f8668bdb5367260772ee37831`.
+Each character has one main reading for drills and sound; the atom page also lists up to six other dictionary readings with their meanings, which are not drilled.
 Repeat seeding preserves existing learner progress and rejects changed references under the same content digest.
 Run it again after a restart to verify an unchanged seed; it reports atom, edge, clip and mapping counts, diagnostics, content digest, missing audio, and whether content changed.
 The `voice-cache` and `generated-audio` volumes persist downloads and clips; the API mounts the audio volume read-only.

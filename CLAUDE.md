@@ -28,7 +28,7 @@ pnpm --filter @app/api dev                           # API on :3000
 pnpm --filter @app/web dev                           # web on 127.0.0.1:5173
 ```
 
-Full stack and full curriculum (1,483 atoms):
+Full stack and full curriculum (1,482 atoms):
 
 ```sh
 docker compose -f docker/compose.yml build api web seeder
