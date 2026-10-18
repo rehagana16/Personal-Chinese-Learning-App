@@ -7,7 +7,7 @@ Scope: every item listed under "Out of Scope for v1" in `2026-09-18-chinese-atom
 ## Context
 
 v1 (Plans 1-6) is complete, merged, and installed locally on Docker Compose.
-The main learner has one user and no reviews, sessions, or reps, so v2 needs no progress migration.
+On 2026-10-17 the main learner had one user and no reviews, sessions, or reps; v2-0 resets learner progress after a snapshot, so v2 needs no progress migration.
 Haga asked for a v2 plan that covers everything v1 left out, but replaces the phone-installable app with a responsive mobile web view deployed to Vercel, because this is a personal app.
 
 ## Decisions
@@ -24,7 +24,8 @@ Haga asked for a v2 plan that covers everything v1 left out, but replaces the ph
 
 | # | Sub-project | Track | Depends on |
 |---|---|---|---|
-| v2-1 | Hosted mobile: Vercel, owner sign-in, mobile polish | Platform | v1 |
+| v2-0 | Curriculum quality: teaching order, named strokes, one atom per form, correct glosses, used syllables only | Content | v1 |
+| v2-1 | Hosted mobile: Vercel, owner sign-in, mobile polish | Platform | v2-0 |
 | v2-2 | Words and vocabulary | Content | v2-1 |
 | v2-3 | Free-draw handwriting from memory | Grading | v2-1 |
 | v2-4 | Grammar and sentence patterns | Content | v2-2 |
@@ -32,6 +33,13 @@ Haga asked for a v2 plan that covers everything v1 left out, but replaces the ph
 | v2-6 | Reading passages | Content | v2-2, v2-4 |
 
 v2-3 and v2-5 do not depend on the content tracks, so they can move earlier or later without blocking anything.
+
+v2-0 was added on 2026-10-18 after a review of the installed curriculum found alphabetical teaching order, mostly unnamed strokes, wrong glosses, duplicate atoms, and unused syllables.
+Its design is `2026-10-18-v2-0-curriculum-quality-design.md`; it resets learner progress and adds `Atom.rank` and `Atom.introducedBy`.
+
+## v2-0 Curriculum quality
+
+See `2026-10-18-v2-0-curriculum-quality-design.md`.
 
 ## Shared rules
 
@@ -178,5 +186,6 @@ Docker Compose stays the development and test platform for every suite.
 
 ## Next steps
 
-1. Write Plan 7 for v2-1 with the writing-plans skill, after its open items (Vercel wiring and audio-store interface) are verified against current docs.
-2. Write each later sub-project's spec and plan when it starts.
+1. Write Plan 7 for v2-0 with the writing-plans skill.
+2. Write Plan 8 for v2-1 after v2-0 merges, once its open items (Vercel wiring and audio-store interface) are verified against current docs.
+3. Write each later sub-project's spec and plan when it starts.
