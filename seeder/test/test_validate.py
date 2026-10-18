@@ -1,11 +1,10 @@
-import hashlib
 import unittest
 from dataclasses import replace
 from pathlib import Path
 
 from seeder.build import build_manifest, graph_digest
 from seeder.models import SeedAtom, SeedContentError, SeedEdge, SeedGraph, SourceData
-from seeder.sources import HSK_HASH, OVERRIDE_FILES, SOURCE_HASHES, load_sources
+from seeder.sources import HSK_HASH, SOURCE_HASHES, load_sources
 from seeder.validate import validate_graph
 
 
@@ -93,10 +92,7 @@ class ValidateTests(unittest.TestCase):
         repeated = build_manifest(source)
         self.assertEqual(manifest, repeated)
         self.assertEqual((manifest.atom_count, manifest.edge_count), (2422, 6853))
-        override_hashes = {name: hashlib.sha256((ROOT / 'data' / name).read_bytes()).hexdigest()
-                           for name in OVERRIDE_FILES}
-        self.assertEqual(manifest.source_hashes,
-                         {**SOURCE_HASHES, 'hsk-1-3-characters.txt': HSK_HASH, **override_hashes})
+        self.assertEqual(manifest.source_hashes, {**SOURCE_HASHES, 'hsk-1-3-characters.txt': HSK_HASH})
         self.assertEqual(len(manifest.digest), 64)
         self.assertEqual(manifest.atoms, tuple(sorted(manifest.atoms, key=lambda atom: atom.id)))
         self.assertEqual(manifest.edges, tuple(sorted(manifest.edges, key=lambda edge: (edge.parent_id, edge.slot_index))))

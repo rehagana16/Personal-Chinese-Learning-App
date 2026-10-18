@@ -52,7 +52,7 @@ class SourceTests(unittest.TestCase):
         )
         recorded = load_sources(VENDOR, HSK).source_hashes
         for name in ('stroke-name-overrides.tsv', 'gloss-overrides.tsv'):
-            self.assertEqual(recorded[name], hashlib.sha256((HSK.parent / name).read_bytes()).hexdigest())
+            self.assertNotIn(name, recorded)
 
     def test_ordered_hsk_and_known_join(self):
         source = load_sources(VENDOR, HSK)

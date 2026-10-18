@@ -18,9 +18,10 @@ class CurriculumSourceTests(unittest.TestCase):
         self.assertEqual(self.source.stroke_orders['马'], 'czj')
         self.assertEqual(self.source.stroke_table['r'], ('𠃌', '横折钩'))
         self.assertEqual(len(self.source.stroke_table), 26)
-        for name in ('cnchar-stroke-order-jian.json', 'cnchar-stroke-table.json',
-                     'stroke-name-overrides.tsv', 'gloss-overrides.tsv'):
+        for name in ('cnchar-stroke-order-jian.json', 'cnchar-stroke-table.json'):
             self.assertIn(name, self.source.source_hashes)
+        for name in ('stroke-name-overrides.tsv', 'gloss-overrides.tsv'):
+            self.assertNotIn(name, self.source.source_hashes)
 
     def test_cedict_entries_keep_their_readings(self):
         entries = self.source.definitions['三']

@@ -1,4 +1,8 @@
-"""Load and validate the pinned HSK, Make Me a Hanzi, and CC-CEDICT sources."""
+"""Load and validate the pinned HSK, Make Me a Hanzi, CC-CEDICT, and cnchar stroke-name sources.
+
+The reviewed stroke-name and gloss override files are loaded here too, but they are project data,
+not source provenance: their effect is captured by the graph digest.
+"""
 
 import hashlib
 import json
@@ -17,7 +21,6 @@ SOURCE_HASHES = {
     'cnchar-stroke-order-jian.json': '412e3beb587aa5e8b423655226b956eaef0496e8c06e486d7584b2f3e1dbcdcc',
     'cnchar-stroke-table.json': '3d8faaf8feb76e4e13c3a335a6a3b370a5b1ce0b817c548442852f2090642e4f',
 }
-OVERRIDE_FILES = ('stroke-name-overrides.tsv', 'gloss-overrides.tsv')
 HSK_HASH = '9c9a4492ede75b6a23ed9fc580cd4a715aba7a6a36cbe95526880fb27ee163e8'
 HSK_COUNTS = {1: 246, 2: 125, 3: 284}
 CEDICT_LINE = re.compile(r'^([^ ]+) ([^ ]+) \[([^]]+)\] /(.+)/$')
@@ -191,8 +194,6 @@ def load_sources(vendor_dir: Path, hsk_path: Path) -> SourceData:
     table = _stroke_table(vendor_dir / 'cnchar-stroke-table.json')
     orders = _stroke_orders(vendor_dir / 'cnchar-stroke-order-jian.json', set(table))
     data_dir = hsk_path.parent
-    for name in OVERRIDE_FILES:
-        source_hashes[name] = hashlib.sha256((data_dir / name).read_bytes()).hexdigest()
     return SourceData(characters, levels, dictionary, graphics, definitions, source_hashes,
                       orders, table, _stroke_overrides(data_dir / 'stroke-name-overrides.tsv', set(table)),
                       _gloss_overrides(data_dir / 'gloss-overrides.tsv'))
