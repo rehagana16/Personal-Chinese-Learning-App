@@ -1,5 +1,59 @@
 # Handover
 
+## Guided learning review and commit, syllabus redesign status (2026-11-08)
+
+Haga asked to finish the leftover work in order: guided-learning review and commit, then the Plan 7 branch push and pull request, then the curated first-numbers pilot.
+An OCR delegate review (`ocr delegate preview` and `ocr delegate rule`) of the guided-learning diff was performed by an agent that did not write it; artifacts and `.playwright-cli/` were excluded as non-code.
+The API, migrations, and contracts had no High or Medium findings: the retry rep is guarded by the user lock, the pending-status check, and the unique `retryOfId`, and the phase advance is idempotent.
+Three Medium web defects were fixed with failing-first tests: the learn step repeated a character whose label equals its form (the Plan 6 name-once rule), new Chinese text lacked `lang="zh"`, and focus fell to the page body after a guided step or the guided summary replaced the focused button.
+The session heading now receives focus after a guided advance or the summary appears; unit tests and `study.spec.ts` assert it.
+Gate on 2026-11-08: contracts 48, domain 88, scheduler 9, web 106, API 186, typecheck, web build, and Playwright 92 (desktop and 360-pixel mobile) all passed.
+The first API and browser runs timed out in Python fixture loading: `psycopg` spent 130 of 152 seconds connecting to `localhost`, which resolves to `::1` first while Docker publishes the database only on `127.0.0.1`.
+Switching both local `.env` database URLs to `127.0.0.1` reduced the corpus load from about 147 seconds to 5 seconds; `.env` is ignored and was not committed.
+Not done here: an OCR LLM review (no endpoint configured), a fresh installed upgrade (the installed app already runs the pre-fix guided build), and push or pull request.
+
+The syllabus redesign is designed but not implemented.
+Specs: `docs/superpowers/specs/2026-11-01-curated-subchapters-design.md` and `docs/superpowers/specs/2026-11-01-pilot-chapter-first-numbers.md`, approved by Haga on 2026-11-03.
+Plan: `docs/superpowers/plans/2026-11-03-curated-first-numbers-pilot.md`, seven tasks, none started; Mandarin-speaker pronunciation review is still required before release.
+Explainers: `docs/explainers/curriculum-current-2026-11-01.html` and `docs/explainers/pilot-chapter-first-numbers-2026-11-01.html`.
+
+## Guided learning installed upgrade (2026-10-30)
+
+Haga authorized the installed upgrade, and the API and web were rebuilt from the uncommitted guided-learning work and restarted without reseeding.
+The API applied the three additive guided-learning migrations, and the API and database reported healthy afterward.
+A PostgreSQL custom-format backup and before, after, and post-smoke snapshots are retained under `artifacts/guided-learning/installed/`; the backup copy's SHA-256 matched the container copy and `pg_restore --list` succeeded.
+After normalizing the newly added columns to their expected defaults, the before and after snapshots matched: one user, zero review states, one session, eight pending reps, 1,482 atoms, and 4,056 edges.
+The post-smoke snapshot matched the after snapshot, and the installed frontend bundle contains the guided controls.
+GET-only installed smoke passed Map, Health, and character detail on desktop and 360-pixel mobile.
+The existing open session predates the feature and retains its earlier behavior; the guided flow appears when a new guided session is started.
+The isolated mobile guided journey passed; the first desktop run timed out after five seconds while session creation was pending, and a desktop-only rerun passed in 20 seconds for the case.
+The original desktop timeout trace is retained in `artifacts/guided-learning/installed/desktop-timeout/`; its exact slow phase is not established.
+The previous running image IDs were recorded but are no longer available locally, so rolling back code requires rebuilding the earlier version rather than retagging those images.
+Independent OCR review remains outstanding because no OCR LLM endpoint is configured; the changes remain uncommitted.
+
+## Guided learning before installed upgrade (2026-10-30)
+
+The uncommitted guided-learning work is on `feat/v2-0-curriculum-quality`; its design and implementation plan are `docs/superpowers/specs/2026-10-30-guided-learning-flow-design.md` and `docs/superpowers/plans/2026-10-30-guided-learning-flow.md`.
+New browser sessions introduce material, show an example, check unscored practice, and quiz; stroke introductions use real character meanings and graph paths, and one retry is queued for each initially incorrect quiz item.
+Guided completion shows introduced items and skills to practice again, while existing sessions and clients retain their earlier behavior.
+At that stage, the three additive migrations had been applied only to `chinese_test`; the installed upgrade is recorded in the section above.
+Workspace typecheck, web build, contracts 48, domain 88, scheduler 9, web 104, and API 186 tests passed; the final stroke-direction addition also passed its focused web test.
+The full 92-case browser suite passed before the summary and final visual refinements; the affected four desktop and mobile session journeys passed again afterward.
+One desktop rerun timed out while typecheck and build ran concurrently: its trace recorded session creation returning 201 after 4.75 seconds against a five-second visibility assertion, and the same four cases passed when rerun without that load.
+Desktop and mobile learning screenshots are under `artifacts/guided-learning/`, and the mobile and desktop views were inspected.
+OCR delegate preview and rules were used for a local review; an independent review remained outstanding.
+An OCR LLM review could not run because no endpoint is configured.
+No feature changes were committed or pushed.
+
+## Plan 7 installed upgrade (2026-10-29)
+
+Haga authorized the progress reset, and the installed stack was upgraded from commit `2177774` using `artifacts/plan-7/installed/upgrade.ps1`.
+The pre-upgrade snapshot under `artifacts/plan-7/installed/20261029-213751/` contains one user, one review, one session, and eight reps; the post-upgrade snapshot contains one user and no reviews, sessions, or reps.
+The seed reported `progressReset: true` and zero missing audio, and the installed API reports digest `f223ba2f747a6f1b884a3aa033aea670786a356f8668bdb5367260772ee37831`, 1,482 atoms, and 4,056 edges.
+GET-only browser smoke passed Map, Health, and the other-reading display for 长 at desktop and 360-pixel mobile widths without overflow or blocked requests.
+API and database health checks passed; the upgrade script was syntax-checked before execution, and logs and snapshots are retained in the same artifact directory.
+The branch remains local; independent final review, push, pull request, and merge remain outstanding.
+
 ## Plan 7 v2-0 curriculum quality (2026-10-18)
 
 Task 16 (commits `f37f162`, `53f3843`, `f58e9da`, then this docs commit) keeps one main reading per character for drills and sound and shows the other dictionary readings on the atom page.
