@@ -10,7 +10,13 @@ The session heading now receives focus after a guided advance or the summary app
 Gate on 2026-11-08: contracts 48, domain 88, scheduler 9, web 106, API 186, typecheck, web build, and Playwright 92 (desktop and 360-pixel mobile) all passed.
 The first API and browser runs timed out in Python fixture loading: `psycopg` spent 130 of 152 seconds connecting to `localhost`, which resolves to `::1` first while Docker publishes the database only on `127.0.0.1`.
 Switching both local `.env` database URLs to `127.0.0.1` reduced the corpus load from about 147 seconds to 5 seconds; `.env` is ignored and was not committed.
-Not done here: an OCR LLM review (no endpoint configured), a fresh installed upgrade (the installed app already runs the pre-fix guided build), and push or pull request.
+Haga then authorized pushing the branch, opening PR #7, reviewing it, and merging it.
+An independent Opus subagent ran an OCR delegate review of `f7997f2..62b0865` (Task 16 and guided learning; earlier Plan 7 commits had their own reviews) and requested changes for one Medium defect.
+A guided retry, answered after feedback revealed the expected answer, was scored like a fresh quiz, so a pair with one verified success could miss, pass its retry a minute later, and meet the mastery bar.
+`e35bed5` keeps retries graded and recorded but stops them from changing FSRS state or verified successes, with a failing-first test; it also asserts that all 24 strokes in the real corpus have a meaningful character, closing the latent guided dead-end.
+The scoped re-review of `e35bed5` approved; the gate at `e35bed5` was API 187, Playwright study 36, Python 127, and the earlier unchanged results above.
+Deferred Low items: answered retries count toward the 40-rep daily goal and streak, and atom history lists a retry as verified evidence although it no longer counts.
+Not done here: an OCR LLM review (no endpoint configured) and a fresh installed upgrade; the installed app still runs the guided build from before `eb06534` and `e35bed5`.
 
 The syllabus redesign is designed but not implemented.
 Specs: `docs/superpowers/specs/2026-11-01-curated-subchapters-design.md` and `docs/superpowers/specs/2026-11-01-pilot-chapter-first-numbers.md`, approved by Haga on 2026-11-03.
