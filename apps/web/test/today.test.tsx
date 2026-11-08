@@ -74,7 +74,7 @@ it('handles zero-rep start honestly and blocks duplicate start posts', async () 
   expect(fetchMock.mock.calls.filter(([path]) => path === '/api/sessions')).toHaveLength(1);
   const post = fetchMock.mock.calls.find(([path]) => path === '/api/sessions');
   expect(post?.[1]).toMatchObject({ method: 'POST' });
-  expect(JSON.parse((post?.[1] as RequestInit).body as string)).toEqual({ capabilities: { writing: false } });
+  expect(JSON.parse((post?.[1] as RequestInit).body as string)).toEqual({ capabilities: { writing: false, guided: true } });
   resolveStart(json({ id: 'empty', goalReps: 20, completedAt: null, reps: [], counts: { total: 0, answered: 0, skipped: 0, pending: 0, unavailable: 0 } }, 201));
   expect(await screen.findByText('No practice is available right now.')).toBeVisible();
   expect(screen.getByText('4 of 20 reps')).toBeVisible();
@@ -98,7 +98,7 @@ it('starts without writing when SVGGraphicsElement is unavailable', async () => 
   fireEvent.click(await screen.findByRole('button', { name: 'Start session' }));
   expect(await screen.findByText('No practice is available right now.')).toBeVisible();
   const post = fetchMock.mock.calls.find(([path]) => path === '/api/sessions');
-  expect(JSON.parse((post?.[1] as RequestInit).body as string)).toEqual({ capabilities: { writing: false } });
+  expect(JSON.parse((post?.[1] as RequestInit).body as string)).toEqual({ capabilities: { writing: false, guided: true } });
 });
 
 it('navigates after a nonempty start and reports start failures', async () => {

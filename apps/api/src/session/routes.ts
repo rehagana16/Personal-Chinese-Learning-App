@@ -1,9 +1,10 @@
-import { startSessionSchema, submitRepSchema } from '@app/contracts';
+import { answerSchema, startSessionSchema, submitRepSchema } from '@app/contracts';
+import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { loadCurrentSessionSummary, loadRepReceipt } from './rep-receipt.js';
-import { submitRep } from './rep-service.js';
-import { completeSession, currentSession, startSession } from './session-service.js';
+import { previewGuidedPractice, submitRep } from './rep-service.js';
+import { advanceGuidedPhase, completeSession, currentSession, loadGuidedSummary, startSession } from './session-service.js';
 
 export interface SessionRouteDeps {
   db: Db;
@@ -63,7 +64,39 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
             return reply.code(409).send({ error: 'rep_locked' });
           case 'rep audio unavailable':
             return reply.code(409).send({ error: 'rep_skipped' });
+          case 'guided practice incomplete':
+            return reply.code(409).send({ error: 'guided_incomplete' });
         }
+      }
+      throw error;
+    }
+  });
+
+  app.post('/sessions/:id/reps/:repId/guided', async (request, reply) => {
+    const { id, repId } = request.params as { id: string; repId: string };
+    const input = z.object({ expected: z.enum(['learn', 'example', 'practice']) }).strict().safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: 'invalid_phase' });
+    try {
+      return { phase: await advanceGuidedPhase(db, userId, id, repId, input.data.expected) };
+    } catch (error) {
+      if (error instanceof Error && error.message === 'rep not found') return reply.code(404).send({ error: 'rep_not_found' });
+      if (error instanceof Error && ['session completed', 'rep already answered', 'guided phase changed'].includes(error.message)) {
+        return reply.code(409).send({ error: 'guided_phase_changed' });
+      }
+      throw error;
+    }
+  });
+
+  app.post('/sessions/:id/reps/:repId/practice', async (request, reply) => {
+    const { id, repId } = request.params as { id: string; repId: string };
+    const input = z.object({ answer: answerSchema }).strict().safeParse(request.body);
+    if (!input.success) return reply.code(400).send({ error: 'invalid_answer' });
+    try {
+      return await previewGuidedPractice(db, userId, id, repId, input.data.answer, deps.audioDir);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'rep not found') return reply.code(404).send({ error: 'rep_not_found' });
+      if (error instanceof Error && ['session completed', 'guided phase changed', 'rep target is locked', 'rep audio unavailable'].includes(error.message)) {
+        return reply.code(409).send({ error: 'practice_unavailable' });
       }
       throw error;
     }
@@ -73,7 +106,8 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
     const { id } = request.params as { id: string };
     try {
       await completeSession(db, userId, id, clock());
-      return reply.send({ status: 'completed' });
+      const summary = await loadGuidedSummary(db, userId, id);
+      return reply.send(summary ? { status: 'completed', summary } : { status: 'completed' });
     } catch (error) {
       if (error instanceof Error && error.message === 'session not found') {
         return reply.code(404).send({ error: 'session_not_found' });

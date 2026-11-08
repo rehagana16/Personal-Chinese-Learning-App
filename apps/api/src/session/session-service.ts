@@ -5,6 +5,8 @@ import {
   drillSchema,
   skillSchema,
   trackSchema,
+  strokeContextSchema,
+  guidedPhaseSchema,
   type SessionView,
   type SessionCapabilities,
 } from '@app/contracts';
@@ -30,6 +32,7 @@ import { offeredNewPairsToday, remainingDailyBudget } from '../stats/stats-servi
 import { resolveWritingPrompt } from './writing-reference-repo.js';
 import { buildPrompt } from './prompt-builder.js';
 import { publicAtomFields } from '../atom-row.js';
+import { findStrokeContext } from './stroke-context.js';
 
 const SESSION_INCLUDE = {
   reps: {
@@ -91,7 +94,7 @@ async function currentSessionLocked(
 
 export async function startSession(
   db: Db, userId: string, now: Date, audioDir?: string,
-  capabilities: SessionCapabilities = { writing: true },
+  capabilities: SessionCapabilities = { writing: true, guided: false },
 ): Promise<SessionView> {
   return db.$transaction(async (tx) => {
     await lockUserForSession(tx, userId);
@@ -156,6 +159,7 @@ export async function startSession(
       data: {
         userId,
         goalReps: DEFAULT_DAILY_GOAL,
+        guided: capabilities.guided ?? false,
         startedAt: now,
         reps: {
           create: ordered.map((item, position) => {
@@ -167,6 +171,7 @@ export async function startSession(
               skill: item.skill,
               drill: drillFor(atomKindSchema.parse(atom.kind), item.skill),
               isNew: item.isNew,
+              guidedPhase: item.isNew && capabilities.guided ? 'learn' : 'quiz',
             };
           }),
         },
@@ -201,6 +206,48 @@ export async function completeSession(
   }, { maxWait: 15_000, timeout: 15_000 });
 }
 
+export async function advanceGuidedPhase(
+  db: Db, userId: string, sessionId: string, repId: string,
+  expected: 'learn' | 'example' | 'practice',
+): Promise<'example' | 'practice' | 'quiz'> {
+  const next = { learn: 'example', example: 'practice', practice: 'quiz' } as const;
+  return db.$transaction(async (tx) => {
+    await lockUserForSession(tx, userId);
+    const rep = await tx.rep.findFirst({
+      where: { id: repId, sessionId, session: { userId } },
+      include: { session: { select: { completedAt: true } } },
+    });
+    if (!rep) throw new Error('rep not found');
+    if (rep.session.completedAt !== null) throw new Error('session completed');
+    if (rep.status !== 'pending') throw new Error('rep already answered');
+    if (rep.guidedPhase === next[expected]) return next[expected];
+    if (rep.guidedPhase !== expected) throw new Error('guided phase changed');
+    await tx.rep.update({ where: { id: rep.id }, data: { guidedPhase: next[expected] } });
+    return next[expected];
+  }, { maxWait: 15_000, timeout: 15_000 });
+}
+
+export async function loadGuidedSummary(db: Db, userId: string, sessionId: string) {
+  const session = await db.session.findFirst({
+    where: { id: sessionId, userId, guided: true, completedAt: { not: null } },
+    include: { reps: { orderBy: { position: 'asc' }, include: { atom: true } } },
+  });
+  if (!session) return null;
+  const introduced = new Map<string, { id: string; form: string; label: string; meaning: string | null }>();
+  const latest = new Map<string, { id: string; form: string; label: string; meaning: string | null; skill: ReturnType<typeof skillSchema.parse>; correct: boolean }>();
+  for (const rep of session.reps) {
+    const item = { id: rep.atom.id, form: rep.atom.form, label: rep.atom.label, meaning: rep.atom.meaning };
+    if (rep.isNew && rep.guidedPhase !== 'learn') introduced.set(rep.atomId, item);
+    if (rep.status === 'answered' && rep.correct !== null) {
+      latest.set(`${rep.atomId}\u0000${rep.skill}`, { ...item, skill: skillSchema.parse(rep.skill), correct: rep.correct });
+    }
+  }
+  return {
+    introduced: [...introduced.values()],
+    practiceAgain: [...latest.values()].filter((item) => !item.correct).map(({ correct: _correct, ...item }) => item),
+  };
+}
+
 interface SessionRow {
   id: string;
   goalReps: number;
@@ -211,6 +258,7 @@ interface SessionRow {
     skill: string;
     drill: string;
     isNew: boolean;
+    guidedPhase: string;
     status: string;
     atom: unknown;
   }[];
@@ -251,6 +299,18 @@ async function toView(
       skill: skillSchema.parse(rep.skill),
       drill,
       isNew: rep.isNew,
+      guidedPhase: guidedPhaseSchema.parse(rep.guidedPhase),
+      strokeContext: atom.kind === 'stroke' && rep.isNew
+        ? strokeContextSchema.nullable().parse(findStrokeContext(atom.id, atoms, graph))
+        : null,
+      exampleParts: rep.guidedPhase !== 'quiz' && drill === 'assemble'
+        ? (graph.edgesByParent.get(atom.id) ?? []).slice().sort((a, b) => a.slotIndex - b.slotIndex)
+          .map((edge) => {
+            const child = atoms.find((item) => item.id === edge.childId);
+            if (!child) throw new Error(`Missing example child ${edge.childId}`);
+            return { id: child.id, kind: atomKindSchema.parse(child.kind), form: child.form, label: child.label, meaning: child.meaning, pinyin: child.pinyin };
+          })
+        : [],
       choices: prompt.choices,
       slots: prompt.slots,
       candidates: prompt.candidates,

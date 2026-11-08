@@ -15,6 +15,7 @@ export type SessionEvent =
   | { type: 'loaded'; session: SessionView }
   | { type: 'load-failed'; message: string }
   | { type: 'input'; submission: SubmitRep }
+  | { type: 'guided'; phase: RepView['guidedPhase'] }
   | { type: 'submit' }
   | { type: 'submitted'; result: RepResult }
   | { type: 'submit-failed'; code: string }
@@ -62,6 +63,8 @@ export function reduceSession(state: SessionState, event: SessionEvent): Session
       return { ...state, phase: saved(state) ? 'feedback' : state.rep ? 'blocked' : 'error', message: event.message };
     case 'input':
       return state.phase === 'answering' ? { ...state, submission: event.submission } : state;
+    case 'guided':
+      return state.phase === 'answering' && state.rep ? { ...state, rep: { ...state.rep, guidedPhase: event.phase }, submission: null } : state;
     case 'submit':
       return state.phase === 'answering' && state.submission ? { ...state, phase: 'submitting', message: null } : state;
     case 'submitted':

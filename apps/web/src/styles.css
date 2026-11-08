@@ -94,6 +94,10 @@ p { color: var(--muted); line-height: 1.6; }
 .atom-meaning { margin-bottom: var(--space-4); color: var(--ink); font-size: 1.35rem; }
 .atom-section { margin-top: var(--space-3); }
 .atom-section h3 { margin: var(--space-3) 0 var(--space-1); font-size: 1rem; }
+.guided-caption { margin-bottom: 0; font-size: 0.85rem; }
+.guided-glyph, .guided-character { margin: 0; color: var(--ink); line-height: 1.2; }
+.guided-glyph { font-size: 4rem; overflow-wrap: anywhere; }
+.guided-character { font-size: 3rem; }
 .atom-list li > span { display: block; color: var(--muted); font-size: 0.9rem; }
 
 .map-page { overflow-wrap: anywhere; }

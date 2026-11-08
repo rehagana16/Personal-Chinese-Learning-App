@@ -185,6 +185,10 @@ test.
 ## Studying
 
 Open the browser app for Today, Start or Resume session, handwriting, recognition, hearing, assembly, and informational atom detail.
+New material in browser sessions moves through learning, a worked example, unscored practice, and a quiz.
+Stroke lessons show a real character and its meaning as context; previewing the character does not unlock it.
+Missed quiz items return once later in the session, and FSRS schedules future reviews using correctness and optional effort.
+Guided progress is saved between steps, and sessions created by older clients retain their existing behavior.
 Handwriting is graded from submitted strokes on the server; typing the displayed form does not earn writing credit.
 If an answer response is lost, the client checks the owned receipt before claiming success and retains the answer and effort for explicit retry when still pending.
 Ending a session preserves answered progress; unanswered new offers still count toward that day's allowance.

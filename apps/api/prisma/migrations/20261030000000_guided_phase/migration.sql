@@ -1,0 +1,1 @@
+ALTER TABLE "Rep" ADD COLUMN "guidedPhase" TEXT NOT NULL DEFAULT 'quiz';

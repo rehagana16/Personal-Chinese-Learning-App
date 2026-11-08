@@ -44,6 +44,8 @@ test('starts, resumes after reload, and explicitly completes a session', async (
   await page.getByRole('button', { name: 'End session', exact: true }).click();
   await expect(page.getByText("Answered progress is saved. Unanswered new pairs still count toward today's allowance.")).toBeVisible();
   await page.getByRole('button', { name: 'Confirm end session' }).click();
+  await expect(page.getByRole('heading', { name: 'Session complete' })).toBeFocused();
+  await page.getByRole('link', { name: 'Back to Today' }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 
@@ -53,7 +55,43 @@ test('a fresh learner starts with strokes, not sounds', async ({ page, db }) => 
   await expect(page.getByRole('heading', { name: 'Session', exact: true })).toBeVisible();
   const session = await db.session.findFirstOrThrow({ where: { userId: browserUserId }, include: { reps: { include: { atom: true } } } });
   expect(new Set(session.reps.filter((rep) => rep.isNew).map((rep) => rep.atom.kind))).toEqual(new Set(['stroke']));
-  await expect(page.getByText(/Identify this (canonical|representative) stroke/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
+  await expect(page.getByText(/means .+\./)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('learns a meaningful stroke, practices, and schedules a later retry', async ({ page, db, harness }, info) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
+  await expect(page.getByText(/means .+\./)).toBeVisible();
+  await page.screenshot({ path: `../../artifacts/guided-learning/learn-${info.project.name}.png`, fullPage: true });
+  expect(await page.getByRole('button', { name: 'See example' }).evaluate((button) => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await page.getByRole('button', { name: 'See example' }).focus();
+  await expect(page.getByRole('button', { name: 'See example' })).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'See example' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Example', exact: true })).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Example', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Try with help' }).click();
+  const response = await fetch(`${harness.apiUrl}/sessions/current`);
+  const session = await response.json() as { reps: RepView[] };
+  const rep = session.reps[0]!;
+  const correct = rep.choices.find((choice) => choice.id === rep.atom.id)!;
+  const wrong = rep.choices.find((choice) => choice.id !== rep.atom.id)!;
+  await page.getByRole('radio', { name: correct.label, exact: true }).check();
+  await page.getByRole('button', { name: 'Check practice' }).click();
+  await expect(page.getByText('Correct. This practice is not scored.')).toBeVisible();
+  expect(await db.reviewState.count({ where: { userId: browserUserId } })).toBe(0);
+  await page.getByRole('button', { name: 'Start quiz' }).click();
+  await page.reload();
+  await page.getByRole('radio', { name: wrong.label, exact: true }).check();
+  await page.getByRole('button', { name: 'Submit answer' }).click();
+  await expect(page.getByRole('heading', { name: 'Not quite' })).toBeVisible();
+  const retry = await db.rep.findFirst({ where: { retryOfId: rep.id } });
+  expect(retry).toMatchObject({ atomId: rep.atom.id, skill: rep.skill, guidedPhase: 'quiz', isNew: false });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 

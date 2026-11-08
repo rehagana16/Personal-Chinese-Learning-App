@@ -57,7 +57,7 @@ export function TodayPage(): React.JSX.Element {
     setStartError(false);
     setEmpty(false);
     try {
-      const session = await apiPost('/sessions', { capabilities: { writing: writingAvailable() } }, sessionViewSchema);
+      const session = await apiPost('/sessions', { capabilities: { writing: writingAvailable(), guided: true } }, sessionViewSchema);
       if (!mounted.current) return;
       if (session.counts.pending === 0) {
         setEmpty(true);
