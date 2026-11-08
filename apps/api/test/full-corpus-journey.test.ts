@@ -7,6 +7,8 @@ import { atomSchema, type Answer, type SessionView } from '@app/contracts';
 import { expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { resolveWritingPrompt } from '../src/session/writing-reference-repo.js';
+import { findStrokeContext } from '../src/session/stroke-context.js';
+import { loadGraph } from '../src/graph/graph-repo.js';
 import { testDb } from './db-helper.js';
 import { drainingWork } from './draining-work.js';
 import { publicAtomFields } from '../src/atom-row.js';
@@ -28,6 +30,12 @@ it('loads pinned full corpus and authentic references through Python, then grade
     expect(await testDb.composition.count()).toBe(4056);
     expect(await testDb.writingReference.count()).toBe(24);
     expect(await testDb.atom.count({ where: { id: { startsWith: 'component:ids:' } } })).toBe(0);
+    // A stroke without a meaningful character cannot leave the guided learn step, so every stroke needs one.
+    const contextAtoms = await testDb.atom.findMany({ select: { id: true, kind: true, form: true, label: true, meaning: true, pinyin: true, rank: true } });
+    const contextGraph = await loadGraph(testDb);
+    const strokes = contextAtoms.filter((atom) => atom.kind === 'stroke');
+    expect(strokes).toHaveLength(24);
+    expect(strokes.filter((atom) => findStrokeContext(atom.id, contextAtoms, contextGraph) === null).map((atom) => atom.id)).toEqual([]);
     const roots = await testDb.atom.findMany({ where: { kind: 'stroke' } });
     expect(roots).toHaveLength(24);
     for (const atom of roots) expect(await resolveWritingPrompt(testDb, atomSchema.parse(publicAtomFields(atom)))).toMatchObject({ mode: 'trace', representative: true });

@@ -98,12 +98,15 @@ export async function submitRep(
 
     const outcome = gradeAnswer(await expectedAnswer(tx, atom, skill, drill, graph), submission.answer);
     const rating = deriveRating(outcome.correct, submission.effort);
-    const state = await loadSchedulerState(tx, userId, atom.id, skill, now);
-    const verifiedDelta = outcome.correct && outcome.provenance === 'verified' ? 1 : 0;
-
-    await saveSchedulerState(
-      tx, userId, atom.id, skill, applyRating(state, rating, now), verifiedDelta,
-    );
+    // A guided retry follows feedback that revealed the answer, so it is practice:
+    // the original miss already rated the pair, and the retry must not add mastery evidence.
+    if (rep.retryOfId === null) {
+      const state = await loadSchedulerState(tx, userId, atom.id, skill, now);
+      const verifiedDelta = outcome.correct && outcome.provenance === 'verified' ? 1 : 0;
+      await saveSchedulerState(
+        tx, userId, atom.id, skill, applyRating(state, rating, now), verifiedDelta,
+      );
+    }
     await tx.rep.update({
       where: { id: repId },
       data: {
