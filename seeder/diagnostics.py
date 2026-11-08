@@ -9,6 +9,7 @@ from seeder.models import ContentManifest, SeedDiagnostic
 CODES = frozenset({
     'ids-fallback', 'stroke-fallback', 'unknown-stroke',
     'multiple-readings', 'unsupported-pinyin',
+    'stroke-name-mismatch', 'weak-gloss',
 })
 MAX_SNAPSHOT_BYTES = 4 * 1024 * 1024
 

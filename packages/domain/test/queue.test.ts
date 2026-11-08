@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildQueue, type DueItem, type FrontierItem } from '../src/index.js';
+import { buildQueue, orderNewItems, type DueItem, type FrontierItem } from '../src/index.js';
 
 const NOW = new Date('2026-09-19T10:00:00.000Z');
 
@@ -7,8 +7,8 @@ function due(atomId: string, skill: 'recognize' | 'write', minutesAgo: number): 
   return { atomId, skill, dueAt: new Date(NOW.getTime() - minutesAgo * 60_000) };
 }
 
-function frontier(atomId: string, depth: number, track: 'hanzi' | 'pinyin'): FrontierItem {
-  return { atomId, skill: 'recognize', depth, track, kind: 'component' };
+function frontier(atomId: string, rank: number, track: 'hanzi' | 'pinyin', introducedBy: string | null = null): FrontierItem {
+  return { atomId, skill: 'recognize', rank, introducedBy, track, kind: 'component' };
 }
 
 describe('buildQueue', () => {
@@ -81,7 +81,7 @@ describe('buildQueue', () => {
         { atomId: 'final:iang', skill: 'say', dueAt: new Date(NOW.getTime() - 60_000) },
         due('stroke:heng', 'write', 30),
       ],
-      frontier: [{ atomId: 'tone:2', skill: 'hear', depth: 1, track: 'pinyin', kind: 'tone' }],
+      frontier: [{ atomId: 'tone:2', skill: 'hear', rank: 1, introducedBy: null, track: 'pinyin', kind: 'tone' }],
       newBudget: 8,
       overdueCap: 60,
     });
@@ -111,5 +111,23 @@ describe('buildQueue', () => {
     };
 
     expect(buildQueue(input)).toEqual(buildQueue(input));
+  });
+});
+
+describe('orderNewItems', () => {
+  it('orders by rank, not by ID', () => {
+    const items = [frontier('a', 2, 'hanzi'), frontier('b', 0, 'hanzi'), frontier('c', 1, 'hanzi')];
+    expect(orderNewItems(items, new Set()).map((item) => item.atomId)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('holds a sound back until its character has started', () => {
+    const items = [frontier('stroke:horizontal', 0, 'hanzi'), frontier('final:i', 2, 'pinyin', 'character:yi')];
+    expect(orderNewItems(items, new Set()).map((item) => item.atomId)).toEqual(['stroke:horizontal']);
+    expect(orderNewItems(items, new Set(['character:yi'])).map((item) => item.atomId)).toEqual(['stroke:horizontal', 'final:i']);
+  });
+
+  it('applies the same rule inside buildQueue', () => {
+    const queue = buildQueue({ now: NOW, due: [], frontier: [frontier('final:i', 0, 'pinyin', 'character:yi'), frontier('stroke:x', 1, 'hanzi')], newBudget: 8, overdueCap: 60 });
+    expect(queue.map((item) => item.atomId)).toEqual(['stroke:x']);
   });
 });

@@ -102,4 +102,14 @@ describe('atom web summaries', () => {
     const history = { repId: 'rep-1', skill: 'write', correct: true, rating: 'good', provenance: 'verified', answeredAt: '2026-10-01T00:00:00.000Z' };
     expect(atomDetailSchema.safeParse({ atom, unlocked: true, parts: [], dependents: [], history: Array(21).fill(history) }).success).toBe(false);
   });
+
+  it('defaults other readings to empty and bounds their shape', () => {
+    const base = { atom, unlocked: true, parts: [], dependents: [], history: [] };
+    const reading = { pinyin: 'zhang3', form: 'zhǎng', meaning: 'chief' };
+    expect(atomDetailSchema.parse(base).otherReadings).toEqual([]);
+    expect(atomDetailSchema.parse({ ...base, otherReadings: [reading] }).otherReadings).toEqual([reading]);
+    expect(atomDetailSchema.safeParse({ ...base, otherReadings: Array(7).fill(reading) }).success).toBe(false);
+    expect(atomDetailSchema.safeParse({ ...base, otherReadings: [{ ...reading, meaning: '' }] }).success).toBe(false);
+    expect(atomDetailSchema.safeParse({ ...base, otherReadings: [{ ...reading, extra: 'x' }] }).success).toBe(false);
+  });
 });

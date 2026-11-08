@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { atomSchema } from '@app/contracts';
 import { testDb } from './db-helper.js';
 import { resolveWritingPrompt } from '../src/session/writing-reference-repo.js';
+import { publicAtomFields } from '../src/atom-row.js';
 
 const paths = ['M 33 -80 L 33 800', 'M -200 1200 L 60 50'];
 const medians = [[[33, -80], [33, 800]], [[-200, 1200], [60, 50]]];
@@ -38,7 +39,7 @@ describe('writing reference resolution', () => {
   });
 
   async function resolve(id: string) {
-    return resolveWritingPrompt(testDb, atomSchema.parse(await testDb.atom.findUniqueOrThrow({ where: { id } })));
+    return resolveWritingPrompt(testDb, atomSchema.parse(publicAtomFields(await testDb.atom.findUniqueOrThrow({ where: { id } }))));
   }
 
   it('uses own geometry and covers transformed negative and extreme points', async () => {

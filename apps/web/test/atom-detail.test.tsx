@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { AtomDetailPage } from '../src/pages/atom-detail.js';
 
@@ -52,4 +52,34 @@ it('discards a slower old atom response after route changes', async () => {
   resolveOld(json(detail));
   await waitFor(() => expect(screen.getByRole('heading', { name: '晴' })).toBeVisible());
   expect(screen.queryByRole('heading', { name: '明' })).toBeNull();
+});
+
+it('links a character to its syllable and offers its sound', async () => {
+  const sounded = { ...detail, atom: { ...atom, pinyin: 'ming2', audioBasename: 'clip' } };
+  vi.stubGlobal('fetch', vi.fn(async () => json(sounded)));
+  const { container } = renderDetail();
+  expect(await screen.findByRole('heading', { name: 'Sound' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Syllable ming2' })).toHaveAttribute('href', '/atom/syllable%3Aming2');
+  expect(screen.getByRole('button', { name: 'Play sound' })).toBeVisible();
+  expect(container.querySelector('audio')).toHaveAttribute('src', '/media/character%3Aming');
+});
+
+it('lists other readings inside the sound section', async () => {
+  const polyphone = { ...detail, atom: { ...atom, id: 'character:chang', form: '长', meaning: 'long', pinyin: 'chang2' },
+    otherReadings: [{ pinyin: 'zhang3', form: 'zhǎng', meaning: 'chief' }] };
+  vi.stubGlobal('fetch', vi.fn(async () => json(polyphone)));
+  renderDetail();
+  const heading = await screen.findByRole('heading', { name: 'Other readings' });
+  const section = screen.getByRole('heading', { name: 'Sound' }).closest('section') as HTMLElement;
+  expect(heading.closest('section')).toBe(section);
+  expect(within(section).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['zhǎng - chief']);
+  expect(screen.queryByRole('link', { name: /zhǎng/ })).toBeNull();
+});
+
+it('shows no other readings section when the list is empty', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => json({ ...detail, atom: { ...atom, pinyin: 'ming2' } })));
+  renderDetail();
+  expect(await screen.findByRole('heading', { name: 'Sound' })).toBeVisible();
+  expect(screen.queryByRole('heading', { name: 'Other readings' })).toBeNull();
+  expect(screen.queryByText(/ - /)).toBeNull();
 });

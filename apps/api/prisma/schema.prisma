@@ -29,6 +29,11 @@ model Atom {
   strokePaths      Json?
   strokeMedians    Json?
   audioBasename    String?
+  rank             Int     @default(0)
+  introducedById   String?
+  otherReadings    Json?
+  introducedBy     Atom?   @relation("introducer", fields: [introducedById], references: [id], onDelete: SetNull)
+  introduces       Atom[]  @relation("introducer")
 
   parentEdges            Composition[]      @relation("parent")
   childEdges             Composition[]      @relation("child")
@@ -39,6 +44,7 @@ model Atom {
 
   @@index([kind])
   @@index([track])
+  @@index([rank])
 }
 
 model WritingReference {
@@ -113,6 +119,7 @@ model Session {
   id          String    @id @default(cuid())
   userId      String
   goalReps    Int
+  guided      Boolean   @default(false)
   startedAt   DateTime  @default(now())
   completedAt DateTime?
 
@@ -132,6 +139,8 @@ model Rep {
   skill      String
   drill      String
   isNew      Boolean   @default(false)
+  guidedPhase String   @default("quiz")
+  retryOfId   String?  @unique
   status     String    @default("pending")
   correct    Boolean?
   rating     String?

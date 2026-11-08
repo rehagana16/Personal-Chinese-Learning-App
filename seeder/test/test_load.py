@@ -76,6 +76,77 @@ class LoadTests(unittest.TestCase):
     def stored_diagnostics(self):
         return self.scalar('SELECT diagnostics FROM "ContentVersion" WHERE id=1')
 
+    def add_progress(self):
+        self.connection.execute('INSERT INTO "User" (id) VALUES (%s)', ('learner',))
+        self.connection.execute('INSERT INTO "ReviewState" (id, "userId", "atomId", skill, reps, "updatedAt") '
+                                'VALUES (%s,%s,%s,%s,%s,now())', ('state', 'learner', 'stroke:heng', 'write', 1))
+
+    def test_ranks_and_introducers_are_stored(self):
+        atoms = (
+            SeedAtom('character:one', 'character', 'hanzi', '一', '一', rank=0,
+                     stroke_paths=('M 0 0 L 1 0',), stroke_medians=(((0, 0), (1, 0)),)),
+            SeedAtom('syllable:yi1', 'syllable', 'pinyin', 'yī', 'yī', pinyin='yi1', rank=1,
+                     introduced_by='character:one'),
+        )
+        seed = ContentManifest({'test': 'source-hash'}, atoms, (), (), graph_digest(SeedGraph(atoms, ())))
+        load_manifest(self.connection, seed)
+        self.assertEqual(self.scalar('SELECT rank FROM "Atom" WHERE id=%s', ('syllable:yi1',)), 1)
+        self.assertEqual(self.scalar('SELECT "introducedById" FROM "Atom" WHERE id=%s', ('syllable:yi1',)),
+                         'character:one')
+
+    def test_other_readings_are_stored_and_cleared(self):
+        def seed(other_readings):
+            atoms = (SeedAtom('character:long', 'character', 'hanzi', '长', '长', pinyin='chang2',
+                              other_readings=other_readings),)
+            return ContentManifest({'test': 'source-hash'}, atoms, (), (), graph_digest(SeedGraph(atoms, ())))
+
+        load_manifest(self.connection, seed((('zhang3', 'zhǎng', 'chief'),)))
+        self.assertEqual(self.scalar('SELECT "otherReadings" FROM "Atom" WHERE id=%s', ('character:long',)),
+                         [{'pinyin': 'zhang3', 'form': 'zhǎng', 'meaning': 'chief'}])
+        load_manifest(self.connection, seed(None))
+        self.assertIsNone(self.scalar('SELECT "otherReadings" FROM "Atom" WHERE id=%s', ('character:long',)))
+
+    def add_session(self):
+        self.connection.execute('INSERT INTO "Session" (id, "userId", "goalReps") VALUES (%s,%s,%s)',
+                                ('session', 'learner', 5))
+        self.connection.execute('INSERT INTO "Rep" (id, "sessionId", position, "atomId", skill, drill, status) '
+                                'VALUES (%s,%s,%s,%s,%s,%s,%s)',
+                                ('rep', 'session', 0, 'stroke:heng', 'write', 'recall-text', 'answered'))
+
+    def progress_counts(self):
+        return {table: self.scalar(f'SELECT count(*) FROM "{table}"')
+                for table in ('User', 'ReviewState', 'Session', 'Rep')}
+
+    def test_reset_progress_allows_replacing_studied_curriculum(self):
+        load_manifest(self.connection, manifest())
+        self.add_progress()
+        self.add_session()
+        result = load_manifest(self.connection, manifest(changed=True), reset_progress=True)
+        self.assertTrue(result.progress_reset)
+        self.assertEqual(self.progress_counts(), {'User': 1, 'ReviewState': 0, 'Session': 0, 'Rep': 0})
+        self.assertEqual(self.scalar('SELECT form FROM "Atom" WHERE id=%s', ('character:one',)), '壹')
+
+    def test_reset_progress_rolls_back_with_a_failed_load(self):
+        load_manifest(self.connection, manifest())
+        self.add_progress()
+        self.add_session()
+        before = self.snapshot()
+        self.connection.execute('CREATE FUNCTION reject_seed_edge() RETURNS trigger LANGUAGE plpgsql '
+                                "AS $$ BEGIN RAISE EXCEPTION 'edge refused'; END $$")
+        self.connection.execute('CREATE TRIGGER reject_seed_edge BEFORE INSERT ON "Composition" '
+                                'FOR EACH ROW EXECUTE FUNCTION reject_seed_edge()')
+        with self.assertRaisesRegex(psycopg.Error, 'edge refused'):
+            load_manifest(self.connection, manifest(changed=True), reset_progress=True)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.progress_counts(), {'User': 1, 'ReviewState': 1, 'Session': 1, 'Rep': 1})
+
+    def test_reset_flag_keeps_progress_when_graph_is_unchanged(self):
+        load_manifest(self.connection, manifest())
+        self.add_progress()
+        result = load_manifest(self.connection, manifest(), reset_progress=True)
+        self.assertFalse(result.progress_reset)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "ReviewState"'), 1)
+
     def test_diagnostics_capture_preserves_nonempty_history(self):
         seed = manifest()
         refs = references(seed)
@@ -464,12 +535,16 @@ class LoadTests(unittest.TestCase):
         refs = build_writing_references(full, source)
         load_manifest(self.connection, full, writing_references=refs)
         load_manifest(self.connection, full, writing_references=refs)
-        self.assertEqual(self.scalar('SELECT count(*) FROM "WritingReference"'), 53)
-        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 2422)
-        self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 6853)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "WritingReference"'), 24)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom"'), 1482)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Composition"'), 4056)
         self.assertEqual(self.scalar('SELECT "activeGraphDigest" FROM "ContentVersion" WHERE id=1'),
-                         'f795af16ef2d81e6861f01941cb51d4f412690194652d5ea9c7b3be8c860c255')
-        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE "strokePaths" IS NOT NULL'), 1070)
+                         'f223ba2f747a6f1b884a3aa033aea670786a356f8668bdb5367260772ee37831')
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE "strokePaths" IS NOT NULL'), 931)
+        self.assertEqual(self.scalar('SELECT count(*) FROM "Atom" WHERE id = %s', ('stroke:unknown',)), 0)
+        self.assertEqual(self.scalar("SELECT count(*) FROM \"Atom\" WHERE id LIKE 'component:ids:%%'"), 0)
+        self.assertEqual(self.scalar('SELECT count(DISTINCT rank) FROM "Atom"'),
+                         self.scalar('SELECT count(*) FROM "Atom"'))
 
 
 if __name__ == '__main__':

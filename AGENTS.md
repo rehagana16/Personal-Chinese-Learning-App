@@ -17,6 +17,10 @@ This pnpm workspace implements a Mandarin prerequisite graph.
 
 `CLAUDE.md` summarizes architecture and cross-file invariants.
 
+Cross-file invariants beyond CLAUDE.md's summary:
+- Order: new atom-skill pairs are offered in seeded `Atom.rank` order, and a pinyin pair with `introducedById` waits until that character has review state. The seeder owns the order (`seeder/order.py`).
+- Seeding: the seeder emits one atom per written form, no synthetic IDS nodes, named strokes from pinned cnchar data, and only syllables that characters use. Reseeding a changed graph that has progress requires `--reset-progress`.
+
 ## Build, Test, and Development Commands
 
 Use Node.js 22.12+, pnpm 10+, and Docker; copy `.env.example` to `.env`.

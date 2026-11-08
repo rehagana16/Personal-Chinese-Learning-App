@@ -28,7 +28,7 @@ pnpm --filter @app/api dev                           # API on :3000
 pnpm --filter @app/web dev                           # web on 127.0.0.1:5173
 ```
 
-Full stack and full curriculum (2,422 atoms):
+Full stack and full curriculum (1,482 atoms):
 
 ```sh
 docker compose -f docker/compose.yml build api web seeder
@@ -76,6 +76,8 @@ Invariants that span multiple files:
 - A session persists its queue as `Rep` rows, so reloads resume. Answering every rep leaves the session open until `POST /sessions/:id/complete`. Answer submission is receipt-checked so a lost response can be retried safely.
 - Study-day rules: 40-rep daily goal, at most 8 new atom-skill pairs per day, new pairs pause at 60 eligible overdue reviews. The study day follows `APP_TIMEZONE` (default UTC).
 - Skills: hanzi use `recognize`, `write`, and `assemble`; pinyin uses `hear` when playable audio exists. `say` stays unscheduled and self-reported because browser speech recognition cannot verify tones, so it never unlocks an atom.
+- Order: new atom-skill pairs are offered in seeded `Atom.rank` order, and a pinyin pair with `introducedById` waits until that character has review state. The seeder owns the order (`seeder/order.py`).
+- Seeding: the seeder emits one atom per written form, no synthetic IDS nodes, named strokes from pinned cnchar data, and only syllables that characters use. Reseeding a changed graph that has progress requires `--reset-progress`.
 
 ## Conventions
 

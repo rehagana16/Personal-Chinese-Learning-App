@@ -3,7 +3,9 @@
 from dataclasses import dataclass
 import hashlib
 
-from seeder.models import SeedAtom, SeedDiagnostic, SeedEdge, SeedGraph, SourceData
+from seeder.glosses import choose_gloss, reading_gloss
+from seeder.models import CedictEntry, SeedAtom, SeedContentError, SeedDiagnostic, SeedEdge, SeedGraph, SourceData
+from seeder.pinyin import render_tone, split_pinyin
 from seeder.romanize import numbered_pinyin
 
 
@@ -67,6 +69,35 @@ def nested_id(expression: str) -> str:
     return f'component:ids:{digest}'
 
 
+def _leaves(node: IDSNode, layout: str | None = None):
+    """Leaf pieces in reading order, each with the layout of its own IDS operator."""
+    if node.operator is None:
+        yield node.expression, layout
+        return
+    own = OPERATORS[node.operator][1]
+    for child in node.children:
+        yield from _leaves(child, own)
+
+
+MAX_OTHER_READINGS = 6
+
+
+def other_readings(entries: tuple[CedictEntry, ...],
+                   main: str | None) -> tuple[tuple[str, str, str], ...] | None:
+    """Non-main lowercase dictionary readings that have a usable sense of their own."""
+    items = []
+    for reading in sorted({entry.pinyin.lower().replace('u:', 'v') for entry in entries
+                           if entry.pinyin[:1].islower()} - {main}):
+        try:
+            split_pinyin(reading)
+        except ValueError:
+            continue
+        meaning = reading_gloss(entries, reading)
+        if meaning:
+            items.append((reading, render_tone(reading), meaning))
+    return tuple(items[:MAX_OTHER_READINGS]) or None
+
+
 def build_hanzi(source: SourceData) -> SeedGraph:
     """Select HSK targets and every reachable character component."""
 
@@ -79,7 +110,8 @@ def build_hanzi(source: SourceData) -> SeedGraph:
     active: set[str] = set()
     decompositions: dict[str, IDSNode] = {}
 
-    def add_character(character: str, kind: str) -> str:
+    def add_character(character: str) -> str:
+        kind = 'character' if character in targets else 'component'
         atom_id = _codepoint_id(kind, character)
         if atom_id in atoms:
             return atom_id
@@ -89,15 +121,32 @@ def build_hanzi(source: SourceData) -> SeedGraph:
             message = f'{character}: multiple pinyin readings; selected first'
             diagnostics.add(message)
             warning_sources.add(('multiple-readings', character, message))
-        meaning = next(iter(source.definitions.get(character, ())), None)
-        if meaning is None and record:
-            meaning = record.definition
+        override = source.gloss_overrides.get(character)
+        pinyin = numbered_pinyin(readings[0]) if readings else None
+        if override and override.reading:
+            try:
+                split_pinyin(override.reading)
+            except ValueError as error:
+                raise SeedContentError(f'{character}: unsupported override reading {override.reading}') from error
+            pinyin = override.reading
+        entries = source.definitions.get(character, ())
+        if override and override.gloss:
+            meaning, weak = override.gloss, False
+        else:
+            meaning, weak = choose_gloss(entries, pinyin)
+            if meaning is None and record:
+                meaning = record.definition
+        if weak:
+            message = f'{character}: only a weak dictionary sense is available; add a gloss override'
+            diagnostics.add(message)
+            warning_sources.add(('weak-gloss', character, message))
         atoms[atom_id] = SeedAtom(
             id=atom_id,
             kind=kind,
             track='hanzi', form=character, label=character,
             meaning=meaning,
-            pinyin=numbered_pinyin(readings[0]) if readings else None,
+            pinyin=pinyin,
+            other_readings=other_readings(entries, pinyin) if kind == 'character' else None,
         )
         return atom_id
 
@@ -109,24 +158,8 @@ def build_hanzi(source: SourceData) -> SeedGraph:
             result.update(leaf_characters(child))
         return result
 
-    def emit(node: IDSNode, parent_id: str) -> None:
-        if node.operator is None:
-            return
-        layout = OPERATORS[node.operator][1]
-        for slot, child in enumerate(node.children):
-            if child.operator is None:
-                child_id = add_character(child.expression, 'component')
-            else:
-                child_id = nested_id(child.expression)
-                atoms.setdefault(child_id, SeedAtom(
-                    id=child_id, kind='component', track='hanzi',
-                    form=child.expression, label=child.expression,
-                ))
-            edges[(parent_id, slot)] = SeedEdge(parent_id, child_id, slot, layout, ('recognize', 'write'))
-            emit(child, child_id)
-
-    def visit(character: str, kind: str) -> None:
-        add_character(character, kind)
+    def visit(character: str) -> None:
+        add_character(character)
         if character in visited:
             return
         visited.add(character)
@@ -141,7 +174,7 @@ def build_hanzi(source: SourceData) -> SeedGraph:
                 if character in leaves or any(child in active for child in leaves):
                     raise InvalidIDS('cycle in IDS')
                 for child in sorted(leaves):
-                    visit(child, 'component')
+                    visit(child)
                 decompositions[character] = tree
             except InvalidIDS as error:
                 message = f'{character}: {error}; stroke fallback required'
@@ -150,12 +183,12 @@ def build_hanzi(source: SourceData) -> SeedGraph:
         active.remove(character)
 
     for target in sorted(targets):
-        visit(target, 'character')
+        visit(target)
     for character in sorted(decompositions):
-        for kind in ('character', 'component'):
-            parent_id = _codepoint_id(kind, character)
-            if parent_id in atoms:
-                emit(decompositions[character], parent_id)
+        parent_id = _codepoint_id('character' if character in targets else 'component', character)
+        for slot, (leaf, layout) in enumerate(_leaves(decompositions[character])):
+            edges[(parent_id, slot)] = SeedEdge(parent_id, add_character(leaf), slot, layout,
+                                                ('recognize', 'write'))
     # Resolve affected roles after traversal: a component may be emitted later.
     role_ids: dict[str, list[str]] = {}
     for atom in atoms.values():

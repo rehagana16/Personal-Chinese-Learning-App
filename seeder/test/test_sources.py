@@ -38,6 +38,21 @@ class SourceTests(unittest.TestCase):
             hashlib.sha256((VENDOR / 'graphics.txt').read_bytes()).hexdigest(),
             'a28c478b5178e98f67f510b2d52fde08a69dc664654ef43498253b9b764d46ee',
         )
+        self.assertEqual(
+            hashlib.sha256((VENDOR / 'cnchar-stroke-order-jian.json').read_bytes()).hexdigest(),
+            '412e3beb587aa5e8b423655226b956eaef0496e8c06e486d7584b2f3e1dbcdcc',
+        )
+        self.assertEqual(
+            hashlib.sha256((VENDOR / 'cnchar-stroke-table.json').read_bytes()).hexdigest(),
+            '3d8faaf8feb76e4e13c3a335a6a3b370a5b1ce0b817c548442852f2090642e4f',
+        )
+        self.assertEqual(
+            hashlib.sha256((VENDOR / 'CNCHAR_LICENSE').read_bytes()).hexdigest(),
+            'd1bd3660226adebd251dcdd72972f7d254564247d6c5ec6b336532c09f496160',
+        )
+        recorded = load_sources(VENDOR, HSK).source_hashes
+        for name in ('stroke-name-overrides.tsv', 'gloss-overrides.tsv'):
+            self.assertNotIn(name, recorded)
 
     def test_ordered_hsk_and_known_join(self):
         source = load_sources(VENDOR, HSK)

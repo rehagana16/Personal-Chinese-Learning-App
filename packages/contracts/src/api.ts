@@ -37,12 +37,20 @@ export const atomPartSchema = z.object({
 });
 export type AtomPart = z.infer<typeof atomPartSchema>;
 
+export const atomOtherReadingSchema = z.object({
+  pinyin: z.string().min(1),
+  form: z.string().min(1),
+  meaning: z.string().min(1),
+}).strict();
+export type AtomOtherReading = z.infer<typeof atomOtherReadingSchema>;
+
 export const atomDetailSchema = z.object({
   atom: atomSchema,
   unlocked: z.boolean(),
   parts: z.array(atomPartSchema),
   dependents: z.array(atomSummarySchema),
   history: z.array(atomHistoryEntrySchema).max(20),
+  otherReadings: z.array(atomOtherReadingSchema).max(6).default([]),
 });
 export type AtomDetail = z.infer<typeof atomDetailSchema>;
 

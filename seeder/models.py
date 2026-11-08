@@ -27,13 +27,30 @@ class GraphicsRecord:
 
 
 @dataclass(frozen=True)
+class CedictEntry:
+    pinyin: str
+    glosses: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class GlossOverride:
+    reading: str | None
+    gloss: str | None
+    reason: str
+
+
+@dataclass(frozen=True)
 class SourceData:
     hsk_characters: tuple[str, ...]
     hsk_levels: dict[str, int]
     dictionary: dict[str, DictionaryRecord]
     graphics: dict[str, GraphicsRecord]
-    definitions: dict[str, tuple[str, ...]]
+    definitions: dict[str, tuple[CedictEntry, ...]]
     source_hashes: dict[str, str] = field(default_factory=dict)
+    stroke_orders: dict[str, str] = field(default_factory=dict)
+    stroke_table: dict[str, tuple[str, str]] = field(default_factory=dict)
+    stroke_overrides: dict[str, str] = field(default_factory=dict)
+    gloss_overrides: dict[str, GlossOverride] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -49,6 +66,10 @@ class SeedAtom:
     stroke_paths: tuple[str, ...] | None = None
     stroke_medians: tuple[tuple[tuple[int | float, int | float], ...], ...] | None = None
     mnemonic_reviewed: bool = False
+    rank: int | None = None
+    introduced_by: str | None = None
+    # (numbered, marked, meaning) for a character's non-main dictionary readings.
+    other_readings: tuple[tuple[str, str, str], ...] | None = None
 
 
 @dataclass(frozen=True)

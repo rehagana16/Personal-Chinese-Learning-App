@@ -27,6 +27,8 @@ def main(argv: list[str] | None = None) -> None:
     seed.add_argument('--voice-dir', type=Path, default=Path('/voice-cache'))
     seed.add_argument('--audio-dir', type=Path, default=Path('/audio'))
     seed.add_argument('--mnemonics', type=Path)
+    seed.add_argument('--reset-progress', action='store_true',
+                      help='delete learner progress when the curriculum graph changes')
     args = parser.parse_args(argv)
     root = Path(__file__).resolve().parent
     source = load_sources(root / 'vendor', root / 'data' / 'hsk-1-3-characters.txt')
@@ -53,13 +55,15 @@ def main(argv: list[str] | None = None) -> None:
     if missing:
         raise RuntimeError(f'Missing rendered audio: {missing[:5]} ({len(missing)} total)')
     with psycopg.connect(database_url) as connection:
-        result = load_manifest(connection, manifest, audio, writing_references=writing_references)
+        result = load_manifest(connection, manifest, audio, writing_references=writing_references,
+                               reset_progress=args.reset_progress)
     print(json.dumps({
         'atoms': result.atom_count, 'edges': result.edge_count,
         'audioMappings': result.audio_count,
         'clips': len(set(audio.basenames.values())),
         'missingAudio': len(missing), 'contentDigest': manifest.digest,
-        'changed': result.changed, 'diagnostics': manifest.diagnostics,
+        'changed': result.changed, 'progressReset': result.progress_reset,
+        'diagnostics': manifest.diagnostics,
     }, ensure_ascii=False))
 
 

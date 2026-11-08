@@ -66,6 +66,26 @@ describe('GET /atoms/:id', () => {
     expect(response.json().unlocked).toBe(true);
   });
 
+  it('returns the stored other readings of a character', async () => {
+    await loadFixture(testDb);
+    const otherReadings = [{ pinyin: 'ming4', form: 'mìng', meaning: 'test sense' }];
+    await testDb.atom.update({ where: { id: 'character:ming' }, data: { otherReadings } });
+
+    const response = await app().inject({ method: 'GET', url: '/atoms/character:ming' });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().otherReadings).toEqual(otherReadings);
+    expect(response.json().atom).not.toHaveProperty('otherReadings');
+  });
+
+  it('returns no other readings when the column is empty', async () => {
+    await loadFixture(testDb);
+
+    const response = await app().inject({ method: 'GET', url: '/atoms/character:ming' });
+
+    expect(response.json().otherReadings).toEqual([]);
+  });
+
   it('returns 404 for an unknown atom', async () => {
     await loadFixture(testDb);
 

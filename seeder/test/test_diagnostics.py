@@ -15,10 +15,12 @@ class DiagnosticsTests(unittest.TestCase):
             '日': DictionaryRecord('日', '⿰日一', ('rì', 'rǐ'), None, None, ()),
             '甲': DictionaryRecord('甲', '⿰日?', ('invalid!',), None, None, ()),
         }
-        graphic = lambda character: GraphicsRecord(character, ('curve',), (((0, 0),),))
-        source = SourceData(('明', '日'), {}, dictionary,
+        graphic = lambda character: GraphicsRecord(character, ('curve', 'curve'), (((0, 0),),) * 2)
+        source = SourceData(('明', '日'), {'明': 1, '日': 1}, dictionary,
                             {character: graphic(character) for character in '明日月'}, {},
-                            {'test': 'source-hash'})
+                            {'test': 'source-hash'},
+                            stroke_orders={character: 'jj' for character in '明日月'},
+                            stroke_table={'j': ('一', '横')})
         after = build_manifest(source)
         before = replace(after, digest=graph_digest(SeedGraph(
             after.atoms, after.edges, after.diagnostics)), structured_diagnostics=())
@@ -31,12 +33,20 @@ class DiagnosticsTests(unittest.TestCase):
         readings = [record for record in snapshot['records']
                     if record['code'] == 'multiple-readings' and record['subject'] == '日']
         self.assertEqual(len(readings), 1)
-        self.assertEqual(readings[0]['atomIds'], ['character:u65e5', 'component:u65e5'])
+        self.assertEqual(readings[0]['atomIds'], ['character:u65e5'])
         rejected = [record for record in snapshot['records'] if record['code'] == 'unsupported-pinyin']
         self.assertEqual(len(rejected), 1)
         self.assertEqual(rejected[0]['atomIds'], [])
         self.assertFalse(any(atom.id.startswith('syllable:invalid') for atom in after.atoms))
-        self.assertTrue(any(record['code'] == 'unknown-stroke' for record in snapshot['records']))
+        self.assertTrue(any(record['code'] == 'stroke-fallback' for record in snapshot['records']))
+
+    def test_curriculum_quality_codes_are_accepted(self):
+        atoms = (SeedAtom('character:one', 'character', 'hanzi', '一', '一'),)
+        digest = graph_digest(SeedGraph(atoms, ()))
+        for code in ('weak-gloss', 'stroke-name-mismatch'):
+            manifest = ContentManifest({}, atoms, (), (), digest,
+                                       (SeedDiagnostic(code, ('character:one',), '一', f'{code} example'),))
+            self.assertEqual(diagnostics_snapshot(manifest)['records'][0]['code'], code)
 
     def test_snapshot_sorts_ids_and_deduplicates_identical_warnings(self):
         atoms = (SeedAtom('character:u65e5', 'character', 'hanzi', '日', '日'),

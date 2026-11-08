@@ -9,6 +9,7 @@ import { classifyProgress, meetsMasteryBar, type ProgressReview } from '@app/dom
 import type { Db } from '../db.js';
 import { loadGraph } from '../graph/graph-repo.js';
 import { CursorError, decodeCursor, encodeCursor } from '../pagination.js';
+import { publicAtomFields } from '../atom-row.js';
 
 export type { ProgressQuery, ProgressNeighborhoodQuery } from '@app/contracts';
 
@@ -72,7 +73,7 @@ async function loadSnapshot(db: Db, userId: string) {
       }),
       tx.contentVersion.findUnique({ where: { id: 1 }, select: { activeGraphDigest: true } }),
     ]);
-    const atoms = atomRows.map((row) => atomSummarySchema.parse(row));
+    const atoms = atomRows.map((row) => atomSummarySchema.parse(publicAtomFields(row)));
     const reviews: ProgressReview[] = reviewRows.map((row) => ({
       ...row, skill: skillSchema.parse(row.skill),
     }));

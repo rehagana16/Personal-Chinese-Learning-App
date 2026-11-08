@@ -70,10 +70,14 @@ describe('content health', () => {
         subject: 'one', message: 'Stroke fallback' },
       { id: diagnosticId('e'), code: 'unknown-stroke', atomIds: ['component:one'],
         subject: 'one', message: 'Unknown stroke' },
+      { id: diagnosticId('f'), code: 'weak-gloss', atomIds: ['character:one'],
+        subject: 'one', message: 'Weak gloss' },
+      { id: diagnosticId('9'), code: 'stroke-name-mismatch', atomIds: ['component:one'],
+        subject: 'one', message: 'Stroke name mismatch' },
     ];
     await setSnapshot(records);
     const page = contentHealthSchema.parse((await get()).json());
-    expect(page.counts.decompositions).toEqual({ issues: 5, affectedAtoms: 2 });
+    expect(page.counts.decompositions).toEqual({ issues: 7, affectedAtoms: 2 });
     expect(page.items.map((item) => item.code).sort()).toEqual(records.map((item) => item.code).sort());
     expect(page.items.find((item) => item.code === 'ids-fallback')?.atoms.map((item) => item.id))
       .toEqual(['character:one', 'component:one']);

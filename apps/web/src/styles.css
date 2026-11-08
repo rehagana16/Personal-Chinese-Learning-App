@@ -85,6 +85,7 @@ p { color: var(--muted); line-height: 1.6; }
 .next-unlocks ul, .atom-list { margin: var(--space-2) 0 var(--space-4); padding-left: 1.25rem; }
 .next-unlocks li, .atom-list li { margin-bottom: var(--space-2); overflow-wrap: anywhere; }
 .next-unlocks li a, .atom-list li a { display: inline-flex; align-items: center; min-height: 44px; gap: 0.3rem; }
+.atom-sound-link { display: inline-flex; align-items: center; min-height: 44px; }
 .next-unlocks li p { margin: var(--space-1) 0 0; }
 .atom-heading { display: flex; align-items: center; gap: var(--space-2); }
 .atom-heading h1 { margin: 0; }
@@ -92,6 +93,11 @@ p { color: var(--muted); line-height: 1.6; }
 .atom-reading { margin: var(--space-1) 0 0; font-size: 1.2rem; }
 .atom-meaning { margin-bottom: var(--space-4); color: var(--ink); font-size: 1.35rem; }
 .atom-section { margin-top: var(--space-3); }
+.atom-section h3 { margin: var(--space-3) 0 var(--space-1); font-size: 1rem; }
+.guided-caption { margin-bottom: 0; font-size: 0.85rem; }
+.guided-glyph, .guided-character { margin: 0; color: var(--ink); line-height: 1.2; }
+.guided-glyph { font-size: 4rem; overflow-wrap: anywhere; }
+.guided-character { font-size: 3rem; }
 .atom-list li > span { display: block; color: var(--muted); font-size: 0.9rem; }
 
 .map-page { overflow-wrap: anywhere; }

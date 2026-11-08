@@ -42,7 +42,7 @@ Compose does not automatically load the root `.env` when using `docker/compose.y
 Load the full curriculum with the one-shot seeder below before studying.
 For a small demo instead, run `pnpm --filter @app/api fixture` on an otherwise empty development database.
 Do not load the demo fixture after the full seed.
-If demo review state or answered reps exist, the full seeder refuses to replace the graph; use a fresh database for the full curriculum rather than deleting learner progress.
+If demo review state or answered reps exist, the full seeder refuses to replace the graph; use a fresh database for the full curriculum rather than deleting learner progress, unless you pass `--reset-progress` (see Curriculum order).
 
 `pnpm install` may stop with `ERR_PNPM_IGNORED_BUILDS` if a dependency's build script has
 not been approved.
@@ -80,7 +80,9 @@ For the full curriculum, build all three application images, start the stack, th
 
 The seed command validates pinned sources, builds the graph, downloads and verifies the Chaowen voice on first use, renders missing MP3s, and loads graph, audio mappings, and immutable writing references in one database transaction.
 When upgrading existing Plan 3 content, rebuild `api web seeder`, start `api web`, and run the one-shot seeder before practicing.
-The unchanged curriculum has 2,422 atoms, 6,853 edges, 1,954 audio mappings, and 53 writing references for synthetic component groups and representative stroke roots.
+The curriculum has 1,482 atoms (655 characters, 276 components, 24 strokes, 465 syllables, 22 initials, 35 finals, 5 tones), 4,056 edges, 1,182 audio mappings, and 24 writing references.
+Its content digest is `f223ba2f747a6f1b884a3aa033aea670786a356f8668bdb5367260772ee37831`.
+Each character has one main reading for drills and sound; the atom page also lists up to six other dictionary readings with their meanings, which are not drilled.
 Repeat seeding preserves existing learner progress and rejects changed references under the same content digest.
 Run it again after a restart to verify an unchanged seed; it reports atom, edge, clip and mapping counts, diagnostics, content digest, missing audio, and whether content changed.
 The `voice-cache` and `generated-audio` volumes persist downloads and clips; the API mounts the audio volume read-only.
@@ -183,6 +185,10 @@ test.
 ## Studying
 
 Open the browser app for Today, Start or Resume session, handwriting, recognition, hearing, assembly, and informational atom detail.
+New material in browser sessions moves through learning, a worked example, unscored practice, and a quiz.
+Stroke lessons show a real character and its meaning as context; previewing the character does not unlock it.
+Missed quiz items return once later in the session, and FSRS schedules future reviews using correctness and optional effort.
+Guided progress is saved between steps, and sessions created by older clients retain their existing behavior.
 Handwriting is graded from submitted strokes on the server; typing the displayed form does not earn writing credit.
 If an answer response is lost, the client checks the owned receipt before claiming success and retains the answer and effort for explicit retry when still pending.
 Ending a session preserves answered progress; unanswered new offers still count toward that day's allowance.
@@ -221,6 +227,33 @@ The study day follows `APP_TIMEZONE`.
 Hanzi uses `recognize`, `write`, and `assemble` when graph prerequisites permit.
 Pinyin uses server-graded `hear` when graph prerequisites and playable audio permit.
 `say` remains unscheduled because browser speech recognition cannot verify tones.
+
+## Curriculum order
+
+The seeder teaches bottom-up and writes the order into `Atom.rank`, and the study queue offers new atom-skill pairs in that order.
+Strokes and components come first, then characters that use them, so a fresh learner's first session is strokes only.
+The first characters are 一 二 三 七 儿 元 八 人 大 天.
+A pinyin syllable is introduced by the first-ranked character that uses it (stored as `introducedById`), and its pinyin pair waits until that character has review state; for example yi1 is introduced by 一.
+Only syllables that some character uses are seeded.
+The order is computed greedily, so a few common characters such as 口 (rank 158) and 日 (rank 163) come later than their frequency suggests.
+
+Two reviewed data files carry the judgments that rules cannot make:
+
+- `seeder/data/stroke-name-overrides.tsv` names strokes that the pinned cnchar data gets wrong or lacks.
+- `seeder/data/gloss-overrides.tsv` fixes glosses and readings (236 rows, 11 of them reading overrides).
+
+Both files are project data that Haga reviews.
+Every row needs a reason, and rows are added only for residuals that the rules cannot handle.
+They are not recorded in `source_hashes`; their effect is in the graph digest, so comment-only edits never block reseeding.
+
+A changed graph cannot replace one that has learner progress.
+To upgrade an installed stack across such a change, pass `--reset-progress` to the seeder.
+It deletes the learner's review states, sessions, and reps inside the seed transaction and keeps the user row.
+Snapshot the learner rows first, then rebuild `api web seeder`, start `api web`, and run the seeder with `--reset-progress`:
+
+    docker compose -f docker/compose.yml --profile seed run --rm seeder python -m seeder seed --reset-progress
+
+The image's default command is `python -m seeder seed`, so the flag needs the full command; verify the counts above afterward.
 
 ## Progress map and content health
 

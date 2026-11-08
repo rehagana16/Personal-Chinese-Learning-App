@@ -91,7 +91,7 @@ class ValidateTests(unittest.TestCase):
         manifest = build_manifest(source)
         repeated = build_manifest(source)
         self.assertEqual(manifest, repeated)
-        self.assertEqual((manifest.atom_count, manifest.edge_count), (2422, 6853))
+        self.assertEqual((manifest.atom_count, manifest.edge_count), (1482, 4056))
         self.assertEqual(manifest.source_hashes, {**SOURCE_HASHES, 'hsk-1-3-characters.txt': HSK_HASH})
         self.assertEqual(len(manifest.digest), 64)
         self.assertEqual(manifest.atoms, tuple(sorted(manifest.atoms, key=lambda atom: atom.id)))
@@ -120,6 +120,20 @@ class ValidateTests(unittest.TestCase):
     def test_synthetic_sources_have_no_fabricated_hashes(self):
         source = SourceData((), {}, {}, {}, {})
         self.assertEqual(source.source_hashes, {})
+
+    def test_ranks_must_be_dense_and_introducers_valid(self):
+        one = SeedAtom('character:one', 'character', 'hanzi', '一', '一', rank=0)
+        sound = SeedAtom('syllable:yi1', 'syllable', 'pinyin', 'yī', 'yī', pinyin='yi1', rank=1,
+                         introduced_by='character:one')
+        validate_graph(SeedGraph((one, sound), ()))
+        with self.assertRaisesRegex(SeedContentError, 'ranks'):
+            validate_graph(SeedGraph((one, replace(sound, rank=None)), ()))
+        with self.assertRaisesRegex(SeedContentError, 'ranks'):
+            validate_graph(SeedGraph((one, replace(sound, rank=5)), ()))
+        with self.assertRaisesRegex(SeedContentError, 'introducer'):
+            validate_graph(SeedGraph((one, replace(sound, introduced_by='syllable:yi1')), ()))
+        with self.assertRaisesRegex(SeedContentError, 'introducer'):
+            validate_graph(SeedGraph((replace(one, introduced_by='character:one'), sound), ()))
 
 
 if __name__ == '__main__':

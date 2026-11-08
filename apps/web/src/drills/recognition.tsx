@@ -1,6 +1,6 @@
 import type { Answer, RepView } from '@app/contracts';
 
-type Props = { rep: RepView; disabled: boolean; answer: Answer | null; onAnswer: (answer: Answer) => void; feedback: boolean };
+type Props = { rep: RepView; disabled: boolean; answer: Answer | null; onAnswer: (answer: Answer) => void };
 
 export function RecognitionDrill({ rep, disabled, answer, onAnswer }: Props): React.JSX.Element {
   const root = rep.atom.kind === 'stroke' ? rep.writing : null;

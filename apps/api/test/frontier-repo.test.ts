@@ -66,15 +66,13 @@ describe('loadFrontier', () => {
     expect(heng.map((item) => item.skill)).not.toContain('write');
   });
 
-  it('reports depth so shallower atoms can be introduced first', async () => {
+  it('reports seeded rank and introducer', async () => {
     await loadFixture(testDb);
-    await master('stroke:shu', 'write');
-    await master('stroke:heng', 'write');
-
+    await testDb.atom.update({ where: { id: 'stroke:pie' }, data: { rank: 7 } });
+    await testDb.atom.update({ where: { id: 'initial:x' }, data: { introducedById: 'character:ming' } });
     const frontier = await loadFrontier(testDb, DEFAULT_USER_ID, NOW);
-
-    expect(frontier.find((item) => item.atomId === 'stroke:pie')?.depth).toBe(0);
-    expect(frontier.find((item) => item.atomId === 'component:ri')?.depth).toBeGreaterThan(0);
+    expect(frontier.find((item) => item.atomId === 'stroke:pie')).toMatchObject({ rank: 7, introducedBy: null });
+    expect(frontier.find((item) => item.atomId === 'initial:x')?.introducedBy).toBe('character:ming');
   });
 
   it('never offers an assemble drill for an atom with no parts', async () => {

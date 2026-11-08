@@ -1,0 +1,4 @@
+ALTER TABLE "Atom" ADD COLUMN "rank" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "Atom" ADD COLUMN "introducedById" TEXT;
+CREATE INDEX "Atom_rank_idx" ON "Atom"("rank");
+ALTER TABLE "Atom" ADD CONSTRAINT "Atom_introducedById_fkey" FOREIGN KEY ("introducedById") REFERENCES "Atom"("id") ON DELETE SET NULL ON UPDATE CASCADE;

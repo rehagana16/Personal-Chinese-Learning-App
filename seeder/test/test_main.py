@@ -38,7 +38,7 @@ class SeedCommandTests(unittest.TestCase):
                 return audio_manifest
             load_result = type('Result', (), {
                 'atom_count': 2, 'edge_count': 1, 'audio_count': 1,
-                'changed': True,
+                'changed': True, 'progress_reset': False,
             })()
             with patch('seeder.__main__.load_sources', record('sources', object())), \
                  patch('seeder.__main__.build_manifest', record('build', manifest)), \
@@ -53,8 +53,31 @@ class SeedCommandTests(unittest.TestCase):
                     main(['seed', '--voice-dir', str(root), '--audio-dir', str(audio)])
             self.assertEqual(events, ['sources', 'build', 'references', 'voice', 'audio', 'load'])
             connect.assert_called_once()
-            self.assertEqual(loader.call_args.kwargs, {'writing_references': references})
+            self.assertEqual(loader.call_args.kwargs,
+                             {'writing_references': references, 'reset_progress': False})
             self.assertEqual(json.loads(output.getvalue())['missingAudio'], 0)
+
+    def test_reset_progress_flag_is_passed_to_the_loader(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = type('Manifest', (), {'atoms': (), 'digest': 'digest', 'diagnostics': (),
+                                              'atom_count': 1, 'edge_count': 0})()
+            audio = type('Audio', (), {'basenames': {}})()
+            result = type('Result', (), {'atom_count': 1, 'edge_count': 0, 'audio_count': 0,
+                                         'changed': True, 'progress_reset': True})()
+            with patch('seeder.__main__.load_sources', return_value=object()), \
+                 patch('seeder.__main__.build_manifest', return_value=manifest), \
+                 patch('seeder.__main__.build_writing_references', return_value=()), \
+                 patch('seeder.__main__.ensure_voice', return_value=root / 'voice'), \
+                 patch('seeder.__main__.render_audio', return_value=audio), \
+                 patch('seeder.__main__.psycopg.connect'), \
+                 patch('seeder.__main__.load_manifest', return_value=result) as loader, \
+                 patch.dict('os.environ', {'DATABASE_URL': 'postgresql://fixture'}):
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    main(['seed', '--reset-progress', '--voice-dir', str(root), '--audio-dir', str(root)])
+            self.assertEqual(loader.call_args.kwargs, {'writing_references': (), 'reset_progress': True})
+            self.assertTrue(json.loads(output.getvalue())['progressReset'])
 
     def test_missing_database_url_stops_before_voice_or_audio(self):
         with patch('seeder.__main__.load_sources', return_value=object()), \
@@ -76,7 +99,8 @@ class SeedCommandTests(unittest.TestCase):
                                               'edge_count': 0})()
             audio = type('Audio', (), {'basenames': {}})()
             result = type('Result', (), {'atom_count': 1, 'edge_count': 0,
-                                         'audio_count': 0, 'changed': True})()
+                                         'audio_count': 0, 'changed': True,
+                                         'progress_reset': False})()
             with patch('seeder.__main__.load_sources', return_value=object()), \
                  patch('seeder.__main__.build_manifest', return_value=manifest) as build, \
                  patch('seeder.__main__.build_writing_references', return_value=()), \

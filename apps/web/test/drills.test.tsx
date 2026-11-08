@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { Answer, Atom, RepView } from '@app/contracts';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { DrillInput } from '../src/drills/drill.js';
+import { AssemblyDrill } from '../src/drills/assembly.js';
 import { SessionPage } from '../src/pages/session.js';
 import { atomSchema, writingPromptSchema } from '@app/contracts';
 import { fixtureAtoms } from '../../api/src/fixtures/fixture-graph.js';
@@ -204,4 +205,56 @@ it.each(['response', 'recovered receipt'])('shows hearing form and pinyin after 
     expect(screen.getByText(/detailed expected-answer and unlock feedback is unavailable/i)).toBeVisible();
     expect(screen.queryByText('Expected: x')).toBeNull();
   }
+});
+
+it('labels flattened mixed-layout slots by position', () => {
+  const part = { id: 'component:kou', kind: 'component', track: 'hanzi', form: '口', label: '口', meaning: 'mouth', pinyin: null, mnemonic: null, mnemonicReviewed: false, strokePaths: null, strokeMedians: null, audioBasename: null };
+  const rep = { id: 'r1', position: 0, atom: { ...part, id: 'character:pin', kind: 'character', form: '品' }, audioUrl: null, writing: null, skill: 'assemble', drill: 'assemble', isNew: true, choices: [],
+    slots: [{ slotIndex: 0, layout: 'top-bottom' }, { slotIndex: 1, layout: 'left-right' }, { slotIndex: 2, layout: 'left-right' }], candidates: [part, part, part] } as unknown as RepView;
+  const { container } = render(<AssemblyDrill rep={rep} disabled={false} answer={null} onAnswer={() => undefined} feedback={false} />);
+  expect(screen.getByText('Part 1')).toBeVisible();
+  expect(screen.getByText('Part 3')).toBeVisible();
+  expect(container.querySelector('.assembly-slots')).toHaveClass('assembly-parts');
+});
+
+it('labels four same-layout slots by position and notes any enclosure slot', () => {
+  const part = { id: 'component:kou', kind: 'component', track: 'hanzi', form: '口', label: '口', meaning: 'mouth', pinyin: null, mnemonic: null, mnemonicReviewed: false, strokePaths: null, strokeMedians: null, audioBasename: null };
+  const make = (layouts: string[]) => ({ id: 'r1', position: 0, atom: { ...part, id: 'character:x', kind: 'character', form: '亮' }, audioUrl: null, writing: null, skill: 'assemble', drill: 'assemble', isNew: true, choices: [],
+    slots: layouts.map((layout, slotIndex) => ({ slotIndex, layout })), candidates: layouts.map(() => part) }) as unknown as RepView;
+  const four = render(<AssemblyDrill rep={make(['top-bottom', 'top-bottom', 'top-bottom', 'top-bottom'])} disabled={false} answer={null} onAnswer={() => undefined} feedback={false} />);
+  for (const n of [1, 2, 3, 4]) expect(screen.getByText(`Part ${n}`)).toBeVisible();
+  expect(four.container.querySelector('.assembly-slots')).toHaveClass('assembly-parts');
+  four.unmount();
+  render(<AssemblyDrill rep={make(['left-right', 'enclosure'])} disabled={false} answer={null} onAnswer={() => undefined} feedback={false} />);
+  expect(screen.getByText('The opening direction is not available in this content.')).toBeVisible();
+});
+
+it('offers the character sound in session feedback only after answering a character recognition rep', async () => {
+  const target = { ...atom('character:ming', '明'), kind: 'character' as const, label: '明', meaning: 'bright', pinyin: 'ming2', audioBasename: 'clip' };
+  const rep = base({ atom: target, audioUrl: '/media/character%3Aming', choices: [{ id: 'character:ming', label: 'bright' }, { id: 'character:ri', label: 'sun' }] });
+  vi.stubGlobal('fetch', vi.fn(async (_path: string, options?: RequestInit) => {
+    if (options?.method === 'POST') return new Response(JSON.stringify({ correct: true, rating: 'good', provenance: 'verified', expected: 'bright', newlyUnlocked: [] }));
+    return new Response(JSON.stringify({ id: 'session-1', goalReps: 20, completedAt: null, counts: { total: 1, answered: 0, skipped: 0, pending: 1, unavailable: 0 }, reps: [rep] }));
+  }));
+  render(<MemoryRouter initialEntries={['/session']}><Routes><Route path="/session" element={<SessionPage />} /></Routes></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('radio', { name: 'bright' }));
+  expect(screen.queryByRole('button', { name: 'Play sound' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
+  expect(await screen.findByText('Correct')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Play sound' })).toBeVisible();
+  expect(document.querySelector('.session-feedback audio')).toHaveAttribute('src', '/media/character%3Aming');
+});
+
+it('offers no session feedback sound for a character recognition rep without audio', async () => {
+  const target = { ...atom('character:ming', '明'), kind: 'character' as const, label: '明', meaning: 'bright', pinyin: 'ming2' };
+  const rep = base({ atom: target, audioUrl: null, choices: [{ id: 'character:ming', label: 'bright' }, { id: 'character:ri', label: 'sun' }] });
+  vi.stubGlobal('fetch', vi.fn(async (_path: string, options?: RequestInit) => {
+    if (options?.method === 'POST') return new Response(JSON.stringify({ correct: true, rating: 'good', provenance: 'verified', expected: 'bright', newlyUnlocked: [] }));
+    return new Response(JSON.stringify({ id: 'session-1', goalReps: 20, completedAt: null, counts: { total: 1, answered: 0, skipped: 0, pending: 1, unavailable: 0 }, reps: [rep] }));
+  }));
+  render(<MemoryRouter initialEntries={['/session']}><Routes><Route path="/session" element={<SessionPage />} /></Routes></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('radio', { name: 'bright' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
+  expect(await screen.findByText('Correct')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Play sound' })).toBeNull();
 });

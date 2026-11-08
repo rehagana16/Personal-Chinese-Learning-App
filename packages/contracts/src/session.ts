@@ -11,6 +11,7 @@ export type Rating = z.infer<typeof ratingSchema>;
 
 export const effortSchema = z.enum(['hard', 'easy']);
 export type Effort = z.infer<typeof effortSchema>;
+export const guidedPhaseSchema = z.enum(['learn', 'example', 'practice', 'quiz']);
 
 export const provenanceSchema = z.enum(['verified', 'self_reported']);
 export type Provenance = z.infer<typeof provenanceSchema>;
@@ -35,8 +36,8 @@ export const submitRepSchema = z.object({
 });
 export type SubmitRep = z.infer<typeof submitRepSchema>;
 
-export const sessionCapabilitiesSchema = z.object({ writing: z.boolean().default(true) }).strict();
-export type SessionCapabilities = z.infer<typeof sessionCapabilitiesSchema>;
+export const sessionCapabilitiesSchema = z.object({ writing: z.boolean().default(true), guided: z.boolean().optional() }).strict();
+export type SessionCapabilities = { writing: boolean; guided?: boolean };
 
 export const startSessionSchema = z.object({
   capabilities: sessionCapabilitiesSchema.default({}),
@@ -57,6 +58,14 @@ export const slotSchema = z.object({
   slotIndex: z.number().int().min(0),
   layout: layoutSchema,
 });
+
+const contextAtomSchema = atomSchema.innerType().pick({
+  id: true, kind: true, form: true, label: true, meaning: true, pinyin: true,
+}).strip();
+export const strokeContextSchema = z.object({
+  character: contextAtomSchema,
+  path: z.array(contextAtomSchema).min(2),
+}).strict();
 
 /** Same-origin media route assembled from the atom ID, never a disk basename. */
 export const audioUrlSchema = z.string().refine((value) => {
@@ -79,6 +88,9 @@ export const repViewSchema = z.object({
   skill: skillSchema,
   drill: drillSchema,
   isNew: z.boolean(),
+  guidedPhase: guidedPhaseSchema.optional(),
+  strokeContext: strokeContextSchema.nullable().optional(),
+  exampleParts: z.array(contextAtomSchema).optional(),
   choices: z.array(choiceSchema),
   slots: z.array(slotSchema),
   /** Each array position is a draggable tile; repeated atoms are separate occurrences. */
@@ -104,6 +116,12 @@ export const sessionCountsSchema = z.object({
   unavailable: z.number().int().min(0),
 }).strict();
 export type SessionCounts = z.infer<typeof sessionCountsSchema>;
+
+const summaryItemSchema = z.object({ id: z.string(), form: z.string(), label: z.string(), meaning: z.string().nullable() }).strict();
+export const guidedSummarySchema = z.object({
+  introduced: z.array(summaryItemSchema),
+  practiceAgain: z.array(summaryItemSchema.extend({ skill: skillSchema })),
+}).strict();
 
 export const sessionViewSchema = z.object({
   id: z.string().min(1),

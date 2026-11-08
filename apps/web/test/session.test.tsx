@@ -7,6 +7,68 @@ const result = { correct: true, rating: 'hard', provenance: 'verified', expected
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const mount = () => render(<MemoryRouter initialEntries={['/session']}><Routes><Route path="/session" element={<SessionPage />} /><Route path="/" element={<p>Today route</p>} /></Routes></MemoryRouter>);
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+it('shows an honest session summary after guided completion', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options?: RequestInit) => {
+    if (path.endsWith('/complete') && options?.method === 'POST') return json({ status: 'completed', summary: {
+      introduced: [{ id: 'character:one', form: '一', label: '一', meaning: 'one' }],
+      practiceAgain: [{ id: 'stroke:h', form: '㇐', label: 'horizontal', meaning: 'horizontal', skill: 'recognize' }],
+    } });
+    return json(session);
+  }));
+  mount();
+  fireEvent.click(await screen.findByRole('button', { name: 'End session' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm end session' }));
+  expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeVisible();
+  expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['一 - one', '㇐ - horizontal (recognize)']);
+  expect(screen.getByText('一')).toHaveAttribute('lang', 'zh');
+  expect(screen.getByText(/horizontal.*recognize/)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Back to Today' })).toBeVisible();
+});
+it('teaches a new stroke with meaningful context before guided practice and quiz', async () => {
+  let phase = 'learn';
+  const rep = { ...session.reps[0], atom: { id: 'stroke:h', kind: 'stroke', track: 'hanzi', form: '一', label: 'horizontal', meaning: 'horizontal' }, choices: [{ id: 'stroke:h', label: 'horizontal' }], writing: { mode: 'trace', paths: ['M 0 0 L 10 0'], medians: [[[0, 0], [10, 0]]], viewBox: [0, 0, 20, 20], representative: true },
+    strokeContext: { character: { id: 'character:one', kind: 'character', form: '一', label: '一', meaning: 'one', pinyin: 'yi1' }, path: [{ id: 'stroke:h', kind: 'stroke', form: '一', label: 'horizontal', meaning: 'horizontal', pinyin: null }, { id: 'character:one', kind: 'character', form: '一', label: '一', meaning: 'one', pinyin: 'yi1' }] } };
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options?: RequestInit) => {
+    if (path.endsWith('/guided')) { phase = ({ learn: 'example', example: 'practice', practice: 'quiz' } as Record<string, string>)[phase]!; return json({ phase }); }
+    if (path.endsWith('/practice')) return json({ correct: true, expected: 'stroke:h' });
+    return json({ ...session, reps: [{ ...rep, guidedPhase: phase }] });
+  }));
+  mount();
+  expect(await screen.findByText(/means one/)).toBeVisible();
+  expect(screen.getByRole('img', { name: 'Stroke direction: from dot to arrow' })).toBeVisible();
+  expect(screen.queryByText('Submit answer')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'See example' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Try with help' }));
+  fireEvent.click(await screen.findByRole('radio', { name: 'horizontal' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Check practice' }));
+  expect(await screen.findByText('Correct. This practice is not scored.')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }));
+  expect(await screen.findByRole('button', { name: 'Submit answer' })).toBeVisible();
+});
+it('names a new character once, marks Chinese text, and keeps focus on the lesson heading', async () => {
+  let phase = 'learn';
+  const rep = { ...session.reps[0], atom: { id: 'character:one', kind: 'character', track: 'hanzi', form: '一', label: '一', meaning: 'one' }, choices: [{ id: 'character:one', label: 'one' }] };
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+    if (path.endsWith('/guided')) { phase = ({ learn: 'example', example: 'practice', practice: 'quiz' } as Record<string, string>)[phase]!; return json({ phase }); }
+    return json({ ...session, reps: [{ ...rep, guidedPhase: phase }] });
+  }));
+  mount();
+  await screen.findByRole('heading', { name: 'Learn' });
+  expect(screen.getAllByText('一')).toHaveLength(1);
+  expect(screen.getByText('一')).toHaveAttribute('lang', 'zh');
+  fireEvent.click(screen.getByRole('button', { name: 'See example' }));
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Example' })).toHaveFocus());
+});
+it('moves focus to the summary heading after guided completion', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options?: RequestInit) => {
+    if (path.endsWith('/complete') && options?.method === 'POST') return json({ status: 'completed', summary: { introduced: [], practiceAgain: [] } });
+    return json(session);
+  }));
+  mount();
+  fireEvent.click(await screen.findByRole('button', { name: 'End session' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm end session' }));
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Session complete' })).toHaveFocus());
+});
 it.each(['Default', 'Hard', 'Easy'])('submits %s effort once and never edits saved effort', async (effort) => {
   const posts: unknown[] = [];
   let resolve!: (response: Response) => void;
