@@ -1,4 +1,20 @@
 {
+  "tea-meals": [
+    {"id":"07","text":"早饭","pinyin":"zǎofàn","meaning":"breakfast"},
+    {"id":"08","text":"午饭","pinyin":"wǔfàn","meaning":"lunch"},
+    {"id":"09","text":"晚饭","pinyin":"wǎnfàn","meaning":"dinner"},
+    {"id":"10","text":"做饭","pinyin":"zuò fàn","meaning":"to cook, make a meal"},
+    {"id":"11","text":"米饭","pinyin":"mǐfàn","meaning":"cooked rice"},
+    {"id":"12","text":"鸡蛋","pinyin":"jīdàn","meaning":"egg"},
+    {"id":"13","text":"菜","pinyin":"cài","meaning":"dish, cooked food"},
+    {"id":"14","text":"好吃","pinyin":"hǎochī","meaning":"delicious, tasty"},
+    {"id":"15","text":"吃","pinyin":"chī","meaning":"to eat"},
+    {"id":"16","text":"很","pinyin":"hěn","meaning":"very"},
+    {"id":"17","text":"妈妈","pinyin":"māma","meaning":"mother"},
+    {"id":"18","text":"爸爸","pinyin":"bàba","meaning":"father"},
+    {"id":"19","text":"谁","pinyin":"shuí","meaning":"who"},
+    {"id":"20","text":"什么","pinyin":"shénme","meaning":"what"}
+  ],
   "welcome-requests": [
     {"id":"07","text":"请问","pinyin":"qǐngwèn","meaning":"excuse me, may I ask"},
     {"id":"08","text":"可以","pinyin":"kěyǐ","meaning":"may, can"},

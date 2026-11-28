@@ -41,11 +41,11 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 6.2 | Understand and make simple inquiries or requests. | Quizzes identify a polite phone request by ear and in a guest note, and learners rehearse asking 请问，我可以打电话吗？ and granting permission privately. Broader help inquiries and assessed speaking remain open. |
 | 6.3 | Understand and express a need or feeling. | Quizzes distinguish happy, busy and a phone request in spoken prompts and guest notes, including negated states like 不忙. Spoken expression of wider needs and feelings remains open. |
 | 6.4 | Read politeness and intentions in short messages. | Quizzes read polite replies in visitor messages and distinguish phone requests and feelings in short guest notes. |
-| **7** | **Everyday meals, p. 6** | [Tea House](../../apps/api/src/lesson/tea-house.ts) |
-| 7.1 | Understand simple statements about meals. | Quiz matches a guest's food and drink preferences. Who is eating, where and when are open. |
-| 7.2 | Ask and answer about eating and cooking. | Private practice covers food and drink questions. Cooking and meal arrangements are open. |
-| 7.3 | Describe personal eating preferences and cooking. | Learners give their own preferences privately. Cooking and a day's meals are open. |
-| 7.4 | Recognize common food names in dining or shopping settings. | Quiz reads names on a tray slip. Festival Kitchen adds set-menu reading. |
+| **7** | **Everyday meals, p. 6** | [Tea trays](../../apps/api/src/lesson/tea-house.ts) and [daily meals](../../apps/api/src/lesson/tea-meals.ts) |
+| 7.1 | Understand simple statements about meals. | Quizzes match a guest's food and drink preferences and identify which daily meal serves eggs, rice or cooked dishes when Mom or Dad cooks. Dining places outside home remain open. |
+| 7.2 | Ask and answer about eating and cooking. | Private practice covers food and drink questions plus asking 谁做饭？晚饭吃什么？ and answering with rice, eggs and 很好吃. Assessed speaking remains open. |
+| 7.3 | Describe personal eating preferences and cooking. | Learners give food preferences and a dinner cooking answer privately across both activities. Assessed spoken descriptions remain open. |
+| 7.4 | Recognize common food names in dining or shopping settings. | Quizzes read food and drink names on tray slips and pair breakfast, lunch and dinner with eggs, rice and cooked dishes on daily meal plan cards. Festival Kitchen adds set-menu reading. |
 | **8** | **Travel, pp. 6-7** | [Village Station](../../apps/api/src/lesson/village-station.ts) |
 | 8.1 | Understand questions or descriptions about travel plans. | Quiz matches transport to the requested time of day. Destinations and purposes are open. |
 | 8.2 | Ask and answer about travel modes and arrangements. | Private practice asks and answers about departure time. A wider exchange is open. |
@@ -86,5 +86,5 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity extends Tea House with daily meals, meal times and cooking exchanges (7.1, 7.2 and 7.3).
+The next proposed activity extends Village Station with travel destinations, companions and asking how to get there (8.1, 8.2, 8.3 and 8.4).
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

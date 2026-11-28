@@ -72,6 +72,7 @@ Use server-owned stable objective IDs for vocabulary and contextual skills that 
 - [x] Author [Welcome Pavilion](../../curriculum/2026-11-19-hsk-1-welcome-pavilion.md) for Level 1 task 6, including polite spoken exchanges and short social messages.
 - [x] Add a requests-and-feelings activity at Welcome Pavilion with a desk phone, warm medallion, ledger stack, guest note, spoken prompts and separate listening and reading reviews.
 - [x] Author [Tea House](../../curriculum/2026-11-19-hsk-1-tea-house.md) for Level 1 task 7, including spoken food and drink preferences and reading a tray slip.
+- [x] Add a daily-meals and cooking activity at Tea House with selectable breakfast, lunch and dinner models, a meal plan card, spoken cooking plans and separate listening and reading reviews.
 - [x] Author [Village Station](../../curriculum/2026-11-20-hsk-1-village-station.md) for Level 1 task 8, including spoken travel arrangements and reading a departure detail.
 - [x] Author [Market](../../curriculum/2026-11-20-hsk-1-market.md) for Level 1 task 9, including listening for a product's price and reading shelf labels.
 - [x] Author [Clinic](../../curriculum/2026-11-20-hsk-1-clinic.md) for Level 1 task 10 with spoken wishes, private illness reporting and supplementary reading.

@@ -34,7 +34,8 @@ Supply Stall now also has a shelf with four selectable models for listening to s
 Weather Pavilion now also has a rain-and-snow stand with four selectable forecast plaques, a weather question, spoken reports and written forecast slips.
 Village Gate now also has a neighborhood stand with shop, restaurant and cinema models for spoken preferences and written place descriptions.
 Welcome Pavilion now also has a guest desk with a telephone, happy plaque, busy ledger stack and guest note for polite phone requests and everyday feelings.
-The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Tea House with daily meals and cooking exchanges next.
+Tea House now also has a daily meals table with breakfast, lunch and dinner models and a meal plan card for cooking exchanges and three-meal reading.
+The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Village Station with travel destinations and companions next.
 The comparison below records the starting point before this increment.
 See the [latest handover](../../HANDOVER.md) for the playable preview, desktop and mobile checks, and the next HSK 1 destination.
 

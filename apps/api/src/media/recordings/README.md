@@ -28,6 +28,7 @@ Use `--chapter gate-places` for the place-description exchange and four preferen
 Use `--chapter welcome-pavilion` for the visitor and host exchange and four visitor prompts.
 Use `--chapter welcome-requests` for the polite-request exchange and four guest voice prompts, and add `--vocabulary` for the twelve isolated words.
 Use `--chapter tea-house` for the host and guest exchange and four spoken food and drink preferences.
+Use `--chapter tea-meals` for the cooking exchange and four daily meal plans, and add `--vocabulary` for the fourteen isolated words.
 Use `--chapter garden` for the family preference exchange and four listening prompts, and add `--vocabulary` for the twelve isolated chunks.
 Use `--chapter classroom` for the question, reply and four spoken study plans, and add `--vocabulary` for the eleven isolated chunks.
 Use `--chapter school-yard` for the exchange and four after-class plans, and add `--vocabulary` for the thirteen isolated chunks.

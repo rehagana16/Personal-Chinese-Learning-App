@@ -813,6 +813,35 @@ guest_note = prop_group('GuestNote', (guest_x, guest_y - .46, .89))
 box('Ivory guest note', (0, 0, 0), (.84, .07, .32), sand_light, .025, guest_note)
 for z, width in [(.075, .58), (0, .44), (-.075, .52)]:
     box('Guest note print', (0, -.039, z), (width, .012, .022), slate, .004, guest_note)
+# A daily meals table southwest of Tea House holds breakfast, lunch, dinner and a meal plan card.
+meals_x, meals_y = -5.80, -6.40
+box('Meals table base', (meals_x, meals_y, .58), (2.88, .72, .80), dark_wood, .055)
+box('Meals table top', (meals_x, meals_y, 1.00), (3.02, .90, .10), sand_light, .035)
+breakfast = prop_group('MealBreakfast', (meals_x - .96, meals_y, 1.05))
+box('Breakfast tray', (0, 0, .04), (.74, .52, .07), dark_wood, .02, breakfast)
+cylinder('Egg plate', (-.12, 0, .10), .20, .06, porcelain, vertices=24, bevel=.015, parent=breakfast)
+for dx in (-.06, .06):
+    sphere('Breakfast egg', (-.12 + dx, 0, .16), (.075, .06, .055), sand_light, breakfast)
+cylinder('Morning cup', (.22, .02, .18), .10, .20, amber, vertices=20, bevel=.015, parent=breakfast)
+lunch = prop_group('MealLunch', (meals_x, meals_y, 1.05))
+cylinder('Rice bowl', (0, 0, .14), .26, .24, porcelain, vertices=28, bevel=.03, parent=lunch)
+torus('Rice bowl rim', (0, 0, .26), .25, .022, tile, lunch)
+sphere('Steamed rice mound', (0, 0, .27), (.22, .22, .12), sand_light, lunch)
+for dy in (-.04, .04):
+    box('Chopstick', (.04, dy - .18, .31), (.56, .022, .022), dark_wood, .006, lunch)
+dinner = prop_group('MealDinner', (meals_x + .96, meals_y, 1.05))
+cylinder('Cooking pot', (0, .04, .18), .28, .30, slate, vertices=28, bevel=.025, parent=dinner)
+cylinder('Pot lid', (0, .04, .35), .27, .05, rough_brass, vertices=28, bevel=.015, parent=dinner)
+sphere('Pot lid knob', (0, .04, .40), (.06, .06, .05), gold, dinner)
+for side in (-1, 1):
+    torus('Pot handle', (side * .30, .04, .22), .07, .02, rough_brass, dinner).rotation_euler.y = pi / 2
+cylinder('Vegetable dish', (0, -.22, .08), .18, .06, porcelain, vertices=24, bevel=.012, parent=dinner)
+for dx in (-.06, 0, .06):
+    sphere('Cooked greens', (dx, -.22, .13), (.065, .055, .04), moss, dinner)
+meal_menu = prop_group('MealMenu', (meals_x, meals_y - .46, .89))
+box('Ivory meal plan', (0, 0, 0), (.84, .07, .32), sand_light, .025, meal_menu)
+for z, width in [(.075, .56), (0, .48), (-.075, .52)]:
+    box('Meal plan print', (0, -.039, z), (width, .012, .022), slate, .004, meal_menu)
 for x in [-.38, 3.14]:
     for y in [.85, 3.04]:
         box('Column plinth', (x, y, .42), (.43, .43, .2), slate, .035)

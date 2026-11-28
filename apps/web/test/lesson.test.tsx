@@ -160,3 +160,31 @@ it('offers the optional requests-and-feelings lesson alongside next-chapter trav
     expect.objectContaining({ method: 'POST' }),
   ));
 });
+
+it('offers the optional daily-meals lesson alongside next-chapter travel after Tea House', async () => {
+  const passed: LessonSessionView = {
+    ...lesson, lessonId: 'tea-house-1-1', title: 'Serve a tea tray', phase: 'passed',
+    question: null, answered: 2, total: 2, completedAt: '2026-11-28T04:00:00Z',
+    nextLessonId: 'village-station-1-1', chapterComplete: true,
+  };
+  const fetchMock = vi.fn(async (path: string) => {
+    if (path === '/api/lessons/tea-house-1-2/start') {
+      return new Response(JSON.stringify({ ...lesson, id: 'meals-session', lessonId: 'tea-house-1-2' }), { status: 201 });
+    }
+    return new Response(JSON.stringify(passed));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
+    <Routes>
+      <Route path="/lesson-session/:id" element={<LessonPage />} />
+    </Routes>
+  </MemoryRouter>);
+  expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  const mealsButton = screen.getByRole('button', { name: 'Plan daily meals' });
+  expect(mealsButton).toBeVisible();
+  fireEvent.click(mealsButton);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+    '/api/lessons/tea-house-1-2/start',
+    expect.objectContaining({ method: 'POST' }),
+  ));
+});

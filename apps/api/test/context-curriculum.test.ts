@@ -10,6 +10,9 @@ const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
 
 it('maps every word and scored listening prompt to its intended recording', () => {
   const expected: Record<string, string> = {
+    'tea-meals/quiz-hear': '爸爸做饭。午饭吃米饭，晚饭吃菜，很好吃。',
+    'tea-meals/correct-hear': '妈妈做饭。早饭吃鸡蛋，午饭吃米饭，很好吃。',
+    'tea-meals/review-hear': '爸爸做饭。早饭吃鸡蛋，午饭吃菜，很好吃。',
     'welcome-requests/quiz-hear': '我不忙，很高兴。',
     'welcome-requests/correct-hear': '我很忙，不打电话。',
     'welcome-requests/review-hear': '我不忙，请问，我可以打电话吗？',
@@ -133,6 +136,38 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
     }
     for (const question of [...lesson.quiz, ...lesson.reviews]) checkQuestion(question);
   }
+});
+
+it('matches each spoken cooking plan and daily meal card while keeping Village Station unlocked', () => {
+  const lesson = getLessonDefinition('tea-house-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['tea-house-1-1']);
+  expect(getLessonDefinition('village-station-1-1', 1)?.prerequisiteLessonIds).toEqual(lesson!.prerequisiteLessonIds);
+  const meals: Record<string, string> = { breakfast: '早饭', lunch: '午饭', dinner: '晚饭' };
+  const dishes = { eggs: '鸡蛋', rice: '米饭', 'cooked dishes': '菜' };
+  const stimuli = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a daily meals question');
+    expect(q.choices.map((c) => c.label).sort()).toEqual(['Breakfast', 'Dinner', 'Lunch']);
+    const mealForm = meals[q.correctChoiceId!];
+    const dishForm = Object.entries(dishes).find(([label]) => q.prompt.includes(label))![1];
+    if (q.audioId) {
+      const script = scripts['tea-meals']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const pairs = [...script.matchAll(/(早饭|午饭|晚饭)吃(鸡蛋|米饭|菜)/gu)];
+      expect(pairs).toHaveLength(2);
+      expect(new Set(pairs.map((m) => m[1])).size).toBe(2);
+      expect(new Set(pairs.map((m) => m[2])).size).toBe(2);
+      expect(pairs.find((m) => m[2] === dishForm)?.[1]).toBe(mealForm);
+      stimuli.add('hear/' + script);
+    } else {
+      const rows = q.notice!.detail.split('\n').map((line) => line.split('　'));
+      expect(rows.map(([m]) => m).sort()).toEqual(Object.values(meals).sort());
+      expect(rows.map(([, d]) => d).sort()).toEqual(Object.values(dishes).sort());
+      expect(rows.filter(([, d]) => d === dishForm)).toEqual([[mealForm, dishForm]]);
+      stimuli.add('read/' + q.notice!.detail);
+    }
+  }
+  expect(stimuli.size).toBe(8);
 });
 
 it('grades spoken and written guest requests and feelings while keeping Tea House unlocked', () => {

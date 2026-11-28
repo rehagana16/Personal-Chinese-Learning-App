@@ -1,5 +1,23 @@
 # Handover
 
+## November 28 Tea House daily meals and cooking
+
+**Plan daily meals** (`tea-house-1-2`) adds a second activity at the **Tea** landmark in chapter 8, bringing the catalog to 26 lessons across 18 landmarks.
+Pass **Serve a tea tray** and select **Plan daily meals** on the result screen or choose the second activity under **Tea** on the village map.
+The first Tea House result retains **Travel to the next chapter** to Village Station.
+
+A Blender daily meals table (`MealBreakfast`, `MealLunch`, `MealDinner`) and an ivory meal plan card (`MealMenu`) stand southwest of Tea House at `(-5.80, -6.40)`.
+Fourteen words in seven two-word steps precede the exchange 谁做饭？晚饭吃什么？妈妈做饭。吃米饭，吃鸡蛋，很好吃。
+Spoken plans name who is cooking and pair two meals with distinct dishes while written meal cards pair all three meals (`早饭`, `午饭`, `晚饭`) with `鸡蛋`, `米饭` and `菜`, with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 122 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 菜 (16), 好吃 (72), 鸡蛋 (84), 米饭 (125), 晚饭 (216), 午饭 (224), 早饭 (274) and 做饭 (300).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Village Station with travel destinations, companions and asking how to get there (8.1, 8.2, 8.3 and 8.4).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 41 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 121 web tests, production web build, and 4 Playwright Tea House journeys on desktop and 360-pixel mobile Chromium passed.
+All 20 new Kokoro recordings (`tea-meals-01.mp3` through `tea-meals-20.mp3`) decoded cleanly with FFmpeg.
+The exported 9,067,492-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four meal-table nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
 ## November 28 Welcome Pavilion requests and feelings
 
 **Make requests and share feelings** (`welcome-pavilion-1-2`) adds a second activity at the **Welcome** landmark in chapter 7, bringing the catalog to 25 lessons across 18 landmarks.
