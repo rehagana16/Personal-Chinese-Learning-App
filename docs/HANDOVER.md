@@ -1,5 +1,24 @@
 # Handover
 
+## November 28 Market stock and value
+
+**Ask about stock and value** (`market-1-2`) adds a second activity at the **Market** landmark in chapter 10, bringing the catalog to 28 lessons across 18 landmarks.
+Pass **Shop by price** and select **Ask about stock and value** on the result screen or choose the second activity under **Market** on the village map.
+The first Market result retains **Travel to the next chapter** to Clinic.
+
+A Blender shopping stall (`ShopClothes`, `ShopFruit`, `ShopPhone`) and an ivory store board (`ShopTag`) stand east of Market at `(11.30, 2.65)`.
+Sixteen words in eight two-word steps precede the exchange 有水果卖吗？我想买水果。有。水果不贵，很便宜。
+Spoken shopping clips contrast an unavailable or overpriced item (`没有…卖` or `太贵了，我不买`) against the item the shopper wants to buy (`我想买…`), while written store boards pair `衣服`, `水果` and `手机` with `有　很便宜`, `有　太贵了` and `没有卖`, with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 141 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 贵 (65), 了 (108), 买 (116), 卖 (117), 没有 (122), 便宜 (157), 手机 (189), 水果 (193), 太 (206), 衣服 (259) and 有 (263).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Clinic with medical advice, reassurance and visiting a sick friend (10.1, 10.2 and 10.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 43 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 123 web tests, production web build, and 4 Playwright Market journeys on desktop and 360-pixel mobile Chromium passed.
+A pre-existing Playwright race in the original Market journey (`apps/web/e2e/lesson.spec.ts`) was fixed by waiting for the listening choice radios to enable after `Play sound` before picking the `3 yuan` mesh.
+All 22 new Kokoro recordings (`market-shopping-01.mp3` through `market-shopping-22.mp3`) decoded cleanly with FFmpeg.
+The exported 9,464,860-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four shopping-stall nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
 ## November 28 Village Station routes and companions
 
 **Follow routes and companions** (`village-station-1-2`) adds a second activity at the **Station** landmark in chapter 9, bringing the catalog to 27 lessons across 18 landmarks.

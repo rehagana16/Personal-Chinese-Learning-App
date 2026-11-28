@@ -10,6 +10,9 @@ const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
 
 it('maps every word and scored listening prompt to its intended recording', () => {
   const expected: Record<string, string> = {
+    'market-shopping/quiz-hear': '手机太贵了，我不买。衣服不贵，我想买衣服。',
+    'market-shopping/correct-hear': '没有水果卖。手机不贵，很便宜，我想买手机。',
+    'market-shopping/review-hear': '没有衣服卖。水果很便宜，我想买水果。',
     'station-trips/quiz-hear': '朋友坐出租车来学校，她开车回家。',
     'station-trips/correct-hear': '他坐出租车去医院，朋友坐火车回家。',
     'station-trips/review-hear': '她开车来学校，朋友坐火车去医院。',
@@ -139,6 +142,42 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
     }
     for (const question of [...lesson.quiz, ...lesson.reviews]) checkQuestion(question);
   }
+});
+
+it('grades spoken purchase intentions and store-board stock status while keeping Clinic unlocked', () => {
+  const lesson = getLessonDefinition('market-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['market-1-1']);
+  expect(getLessonDefinition('clinic-1-1', 1)?.prerequisiteLessonIds).toEqual(lesson!.prerequisiteLessonIds);
+  const goods: Record<string, string> = { clothes: '衣服', fruit: '水果', phone: '手机' };
+  const statuses = { 'very cheap': '有　很便宜', 'too expensive': '有　太贵了', 'out of stock': '没有卖' };
+  const stimuli = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a market shopping question');
+    expect(q.choices.map((c) => c.label).sort()).toEqual(['Clothes', 'Fruit', 'Phone']);
+    const target = goods[q.correctChoiceId!];
+    if (q.audioId) {
+      const script = scripts['market-shopping']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const wanted = script.match(/我想买(衣服|水果|手机)/u)?.[1];
+      const rejected = script.match(/(?:(衣服|水果|手机)太贵了，我不买|没有(衣服|水果|手机)卖)/u);
+      const skipped = rejected?.[1] ?? rejected?.[2];
+      expect(wanted, script).toBe(target);
+      expect(skipped, script).toBeTruthy();
+      expect(skipped).not.toBe(wanted);
+      stimuli.add('hear/' + script);
+    } else {
+      const status = Object.entries(statuses).find(([label]) => q.prompt.includes(label))![1];
+      const rows = q.notice!.detail.split('\n').map((line) => {
+        const idx = line.indexOf('　');
+        return [line.slice(0, idx), line.slice(idx + 1)];
+      });
+      expect(rows.map(([item]) => item).sort()).toEqual(Object.values(goods).sort());
+      expect(rows.map(([, state]) => state).sort()).toEqual(Object.values(statuses).sort());
+      expect(rows.filter(([, state]) => state === status)).toEqual([[target, status]]);
+      stimuli.add('read/' + q.notice!.detail);
+    }
+  }
+  expect(stimuli.size).toBe(8);
 });
 
 it('matches each travel mode to its destination while keeping Market unlocked', () => {

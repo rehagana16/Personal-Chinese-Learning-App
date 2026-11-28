@@ -37,6 +37,7 @@ Use `--chapter festival-kitchen` for the guest exchange and four family food pre
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.
 Add `--vocabulary` for the ten isolated words.
+Use `--chapter market-shopping` for the stock-and-value exchange and four shopping-intent recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter village-station` for the departure-time exchange and four two-leg travel plans.
 Use `--chapter station-trips` for the route-and-companion exchange and four destination reports, and add `--vocabulary` for the fourteen isolated words.
 Add `--vocabulary` with any chapter to render its isolated words from the [vocabulary manifest](vocabulary.json).

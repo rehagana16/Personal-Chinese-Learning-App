@@ -36,7 +36,8 @@ Village Gate now also has a neighborhood stand with shop, restaurant and cinema 
 Welcome Pavilion now also has a guest desk with a telephone, happy plaque, busy ledger stack and guest note for polite phone requests and everyday feelings.
 Tea House now also has a daily meals table with breakfast, lunch and dinner models and a meal plan card for cooking exchanges and three-meal reading.
 Village Station now also has a route display with school, hospital and home models and a travel board for asking how friends travel and matching modes to destinations.
-The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Market with shopping intentions and buying exchanges next.
+Market now also has a shopping stall with clothes, fruit and mobile phone models and a store board for stock inquiries, price evaluations and purchase intentions.
+The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Clinic with medical advice, reassurance and visiting a sick friend next.
 The comparison below records the starting point before this increment.
 See the [latest handover](../../HANDOVER.md) for the playable preview, desktop and mobile checks, and the next HSK 1 destination.
 

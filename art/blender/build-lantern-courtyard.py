@@ -870,6 +870,31 @@ trip_board = prop_group('TripBoard', (trips_x, trips_y - .46, .89))
 box('Ivory travel board', (0, 0, 0), (.84, .07, .32), sand_light, .025, trip_board)
 for z, width in [(.075, .58), (0, .52), (-.075, .56)]:
     box('Travel board print', (0, -.039, z), (width, .012, .022), slate, .004, trip_board)
+# A shopping stall east of Market displays clothes, fruit, a mobile phone and a store board.
+shop_x, shop_y = 11.30, 2.65
+box('Shopping stall base', (shop_x, shop_y, .58), (2.88, .72, .80), dark_wood, .055)
+box('Shopping stall top', (shop_x, shop_y, 1.00), (3.02, .90, .10), sand_light, .035)
+shop_clothes = prop_group('ShopClothes', (shop_x - .96, shop_y, 1.05))
+box('Clothes stand base', (0, 0, .04), (.62, .38, .08), dark_wood, .02, shop_clothes)
+box('Clothes folded stack', (0, 0, .18), (.52, .34, .20), water_mark, .03, shop_clothes)
+box('Clothes collar fold', (0, -.04, .31), (.44, .28, .08), porcelain, .02, shop_clothes)
+for dx in (-.12, .12):
+    sphere('Clothes button', (dx, -.18, .22), (.03, .02, .03), gold, shop_clothes)
+shop_fruit = prop_group('ShopFruit', (shop_x, shop_y, 1.05))
+cylinder('Fruit basket', (0, 0, .12), .30, .20, rough_brass, vertices=24, bevel=.025, parent=shop_fruit)
+for pos, mat in [((-.10, -.04, .25), tile), ((.10, -.03, .25), amber), ((0, .09, .26), moss), ((0, -.02, .33), tile)]:
+    sphere('Market fruit piece', pos, (.095, .095, .09), mat, shop_fruit)
+shop_phone = prop_group('ShopPhone', (shop_x + .96, shop_y, 1.05))
+box('Phone display plinth', (0, 0, .05), (.44, .34, .10), dark_wood, .02, shop_phone)
+phone_body = box('Smartphone body', (0, .02, .32), (.30, .05, .48), slate, .02, shop_phone)
+phone_body.rotation_euler.x = -.18
+phone_screen = box('Smartphone screen', (0, -.005, .32), (.25, .016, .40), water_mark, .01, shop_phone)
+phone_screen.rotation_euler.x = -.18
+sphere('Smartphone camera ring', (0, -.02, .50), (.024, .015, .024), gold, shop_phone)
+shop_tag = prop_group('ShopTag', (shop_x, shop_y - .46, .89))
+box('Ivory store board', (0, 0, 0), (.84, .07, .32), sand_light, .025, shop_tag)
+for z, width in [(.075, .58), (0, .46), (-.075, .56)]:
+    box('Store board print', (0, -.039, z), (width, .012, .022), slate, .004, shop_tag)
 for x in [-.38, 3.14]:
     for y in [.85, 3.04]:
         box('Column plinth', (x, y, .42), (.43, .43, .2), slate, .035)

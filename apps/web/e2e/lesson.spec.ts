@@ -1992,6 +1992,7 @@ test('shops by spoken prices and printed shelf labels at Market', async ({ page,
   await next();
   await expect(scene.getByRole('radio').first()).toBeDisabled();
   await scene.getByRole('button', { name: 'Play sound' }).click();
+  await expect(scene.getByRole('radio').first()).toBeEnabled();
   for (const [label, x, y] of [['3 yuan', .29, .17], ['8 yuan', .75, .23], ['5 yuan', .52, .20]] as const) {
     await pick(x, y);
     await expect(scene.getByRole('radio', { name: label })).toBeChecked();
@@ -2060,6 +2061,94 @@ test('shops by spoken prices and printed shelf labels at Market', async ({ page,
     await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
+});
+
+test('checks stock and shopping value at Market and reviews both skills', async ({ page, db, harness }, info) => {
+  test.setTimeout(180_000);
+  const mobile = info.project.name === 'mobile';
+  const passed = await db.session.create({ data: { userId: browserUserId, goalReps: 40, lessonId: 'market-1-1',
+    lessonVersion: 1, lessonPhase: 'passed', completedAt: new Date() } });
+  await page.goto(harness.webUrl);
+  await page.getByRole('button', { name: /Market, Ask about stock and value, Ready/ }).click();
+  await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+  await page.goto(harness.webUrl + '/lesson-session/' + passed.id);
+  await expect(page.getByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ask about stock and value' }).click();
+  const scene = page.locator('.village-shopping');
+  const { next, check } = sceneControls(page, scene, mobile);
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  const board = scene.getByRole('group', { name: 'Store board', exact: true });
+  const open = scene.getByText('Read store board', { exact: true });
+  for (const [index, word] of ['衣服', '手机', '卖', '贵', '太', '很', '我', '吗'].entries()) {
+    const sound = scene.getByRole('button', { name: 'Hear ' + word, exact: true });
+    await expect(sound).toBeVisible();
+    await sound.click();
+    const audio = sound.locator('..').locator('audio');
+    await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(0);
+    expect(await audio.evaluate((a: HTMLAudioElement) => [a.playbackRate, a.preservesPitch])).toEqual([.65, true]);
+    expect(decodeURIComponent(await audio.getAttribute('src') ?? '')).toContain('dialogue:market-shopping:' + ['07', '09', '11', '13', '15', '17', '19', '21'][index]);
+    await next();
+  }
+  await scene.getByRole('button', { name: 'Play line 1' }).click();
+  await next();
+  await expect(page.getByRole('heading', { name: 'Read the store board' })).toBeVisible();
+  await page.reload();
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  await expect(board).toBeHidden();
+  await open.click();
+  await expect(board).toContainText('衣服　有　很便宜');
+  await verifyLayout(page);
+  await page.screenshot({ path: info.outputPath('market-shopping-board.png'), fullPage: true });
+  async function practice(hearing: boolean) {
+    if (hearing) await scene.getByRole('button', { name: 'Play sound' }).click();
+    else await open.click();
+    await scene.getByRole('radio', { name: 'Fruit', exact: true }).check();
+    await check();
+  }
+  await next();
+  await practice(true);
+  await next();
+  await practice(false);
+  await next();
+  await page.getByRole('button', { name: 'Start group quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Group quiz', exact: true })).toBeVisible();
+  await answer(page, harness.apiUrl, mobile ? 'Clothes' : 'Phone', mobile, mobile);
+  await open.focus();
+  await page.keyboard.press('Enter');
+  await expect(board).toContainText('手机　有　很便宜');
+  await answer(page, harness.apiUrl, mobile ? 'Clothes' : 'Phone', mobile, !mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: mobile ? 'Read the store board' : 'Ask about stock and value' })).toBeVisible();
+  if (mobile) {
+    await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }));
+    await page.reload();
+    await expect(scene).toHaveAttribute('data-world', 'fallback');
+  }
+  await next();
+  await practice(!mobile);
+  await page.getByRole('button', { name: 'Start corrective quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Corrective quiz', exact: true })).toBeVisible();
+  if (mobile) await open.click();
+  await answer(page, harness.apiUrl, mobile ? 'Clothes' : 'Phone', mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: 'Chapter passed' })).toBeVisible();
+  const reviews = await db.reviewState.findMany({ where: { userId: browserUserId } });
+  expect(reviews.map((r) => r.atomId).sort()).toEqual(['objective:market-shopping:hear-purchase-intent', 'objective:market-shopping:read-store-board']);
+  harness.setNow(new Date(Math.max(...reviews.map((r) => r.dueAt!.getTime())) + 1000));
+  await page.getByRole('link', { name: 'Back to Today' }).click();
+  await openDueReview(page);
+  for (let i = 0; i < 2; i++) {
+    await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
+    const sound = page.getByRole('button', { name: 'Play sound', exact: true });
+    const hearing = await sound.count() > 0;
+    if (hearing) await sound.click();
+    else await expect(page.getByRole('group', { name: 'Store board', exact: true })).toContainText('衣服　没有卖');
+    await page.getByRole('radio', { name: hearing ? 'Fruit' : 'Clothes', exact: true }).check();
+    await page.getByRole('button', { name: 'Submit answer' }).click();
+    await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  expect(await db.session.findUnique({ where: { id: passed.id } })).toEqual(passed);
 });
 
 test('hears a patient’s wish and reads the daily plan at Clinic', async ({ page, db, harness }, info) => {

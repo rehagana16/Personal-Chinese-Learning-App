@@ -1,4 +1,22 @@
 {
+  "market-shopping": [
+    {"id":"07","text":"衣服","pinyin":"yīfu","meaning":"clothes"},
+    {"id":"08","text":"水果","pinyin":"shuǐguǒ","meaning":"fruit"},
+    {"id":"09","text":"手机","pinyin":"shǒujī","meaning":"mobile phone"},
+    {"id":"10","text":"买","pinyin":"mǎi","meaning":"to buy"},
+    {"id":"11","text":"卖","pinyin":"mài","meaning":"to sell"},
+    {"id":"12","text":"有","pinyin":"yǒu","meaning":"to have, in stock"},
+    {"id":"13","text":"贵","pinyin":"guì","meaning":"expensive"},
+    {"id":"14","text":"便宜","pinyin":"piányi","meaning":"cheap, inexpensive"},
+    {"id":"15","text":"太","pinyin":"tài","meaning":"too, excessively"},
+    {"id":"16","text":"了","pinyin":"le","meaning":"modal particle (as in 太贵了)"},
+    {"id":"17","text":"很","pinyin":"hěn","meaning":"very"},
+    {"id":"18","text":"不","pinyin":"bù","meaning":"not"},
+    {"id":"19","text":"我","pinyin":"wǒ","meaning":"I, me"},
+    {"id":"20","text":"想","pinyin":"xiǎng","meaning":"to want to"},
+    {"id":"21","text":"吗","pinyin":"ma","meaning":"turns a statement into a yes-no question"},
+    {"id":"22","text":"没有","pinyin":"méiyǒu","meaning":"not have, out of stock"}
+  ],
   "station-trips": [
     {"id":"07","text":"去","pinyin":"qù","meaning":"to go"},
     {"id":"08","text":"回","pinyin":"huí","meaning":"to return, go back"},

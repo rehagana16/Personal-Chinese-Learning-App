@@ -52,11 +52,11 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 8.3 | Introduce one's own, a relative's or a friend's travel. | Models describe one's own departure and a friend's or companion's route with 他/她 and 朋友. Independent spoken descriptions remain open. |
 | 8.4 | Ask for or confirm directions. | Village Gate rehearses a location question and Village Station rehearses asking 怎么去医院. Spoken turn-by-turn directions remain open. |
 | 8.5 | Read basic train, plane or other transport information. | Quizzes identify a service's departure hour on a board and match transport modes to destinations on a three-row station travel board. |
-| **9** | **Shopping, p. 7** | [Market](../../apps/api/src/lesson/market.ts) |
-| 9.1 | Understand product descriptions and questions about buying. | Quiz identifies a price in a seller's spoken quote. Purchase-intent questions are open. |
-| 9.2 | Ask and answer about products. | Private practice asks for a price and answers as the seller. Stock inquiries are open. |
-| 9.3 | Express a purchase intention and describe a purchase. | Supply Stall models ordering. A spoken purchase description is open. |
-| 9.4 | Read product labels. | Quiz uses the product name and price. Dates are open. |
+| **9** | **Shopping, p. 7** | [Prices](../../apps/api/src/lesson/market.ts) and [stock and value](../../apps/api/src/lesson/market-shopping.ts) |
+| 9.1 | Understand product descriptions and questions about buying. | Quizzes identify a price in a seller's spoken quote and identify which product a shopper wants to buy after contrasting price (太贵了 / 很便宜) and stock (没有卖). |
+| 9.2 | Ask and answer about products. | Private practice asks for a price and asks 有水果卖吗？ with seller replies on availability and value. Assessed speaking remains open. |
+| 9.3 | Express a purchase intention and describe a purchase. | Supply Stall models ordering and Market models 我想买水果 plus price evaluations. Independent spoken purchase descriptions remain open. |
+| 9.4 | Read product labels. | Quizzes read product names and prices on shelf labels and match stock and value status on a three-row store board. Production and expiry dates remain open. |
 | **10** | **Illness and visiting, p. 7** | [Clinic](../../apps/api/src/lesson/clinic.ts) |
 | 10.1 | Understand illness, medical wishes, simple advice and reassurance. | Quiz identifies what the speaker wants when ill. Advice and reassurance are open. |
 | 10.2 | Tell someone one is ill and express a wish for care. | Private practice reports illness and asks for a doctor. Spoken assessment is open. |
@@ -86,5 +86,5 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity extends Market with shopping intentions, buying and product evaluations (9.1, 9.2, 9.3 and 9.4).
+The next proposed activity extends Clinic with medical advice, reassurance and visiting a sick friend (10.1, 10.2 and 10.3).
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

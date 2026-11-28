@@ -216,3 +216,31 @@ it('offers the optional routes-and-companions lesson alongside next-chapter trav
     expect.objectContaining({ method: 'POST' }),
   ));
 });
+
+it('offers the optional stock-and-value lesson alongside next-chapter travel after Market', async () => {
+  const passed: LessonSessionView = {
+    ...lesson, lessonId: 'market-1-1', title: 'Shop by price', phase: 'passed',
+    question: null, answered: 2, total: 2, completedAt: '2026-11-28T06:00:00Z',
+    nextLessonId: 'clinic-1-1', chapterComplete: true,
+  };
+  const fetchMock = vi.fn(async (path: string) => {
+    if (path === '/api/lessons/market-1-2/start') {
+      return new Response(JSON.stringify({ ...lesson, id: 'shopping-session', lessonId: 'market-1-2' }), { status: 201 });
+    }
+    return new Response(JSON.stringify(passed));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
+    <Routes>
+      <Route path="/lesson-session/:id" element={<LessonPage />} />
+    </Routes>
+  </MemoryRouter>);
+  expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  const shoppingButton = screen.getByRole('button', { name: 'Ask about stock and value' });
+  expect(shoppingButton).toBeVisible();
+  fireEvent.click(shoppingButton);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+    '/api/lessons/market-1-2/start',
+    expect.objectContaining({ method: 'POST' }),
+  ));
+});
