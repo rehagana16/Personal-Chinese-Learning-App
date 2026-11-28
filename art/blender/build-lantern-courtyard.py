@@ -842,6 +842,34 @@ meal_menu = prop_group('MealMenu', (meals_x, meals_y - .46, .89))
 box('Ivory meal plan', (0, 0, 0), (.84, .07, .32), sand_light, .025, meal_menu)
 for z, width in [(.075, .56), (0, .48), (-.075, .52)]:
     box('Meal plan print', (0, -.039, z), (width, .012, .022), slate, .004, meal_menu)
+# A route display east of Village Station shows model school, hospital, home and travel board.
+trips_x, trips_y = 11.10, -1.45
+box('Trips display base', (trips_x, trips_y, .58), (2.88, .72, .80), dark_wood, .055)
+box('Trips display shelf', (trips_x, trips_y, 1.00), (3.02, .90, .10), sand_light, .035)
+trip_school = prop_group('TripSchool', (trips_x - .96, trips_y, 1.05))
+box('Trip school walls', (0, 0, .26), (.72, .48, .52), porcelain, .03, trip_school)
+box('Trip school door', (0, -.25, .15), (.20, .03, .28), dark_wood, .01, trip_school)
+for side in (-1, 1):
+    slope = box('Trip school roof', (0, side * .14, .58), (.80, .32, .08), roof_tiles, .015, trip_school)
+    slope.rotation_euler.x = -side * .42
+cylinder('Trip school bell', (0, 0, .70), .09, .14, gold, vertices=20, bevel=.015, parent=trip_school)
+trip_hospital = prop_group('TripHospital', (trips_x, trips_y, 1.05))
+box('Trip hospital walls', (0, 0, .30), (.74, .50, .60), sand_light, .03, trip_hospital)
+box('Trip hospital cross upright', (0, -.26, .42), (.07, .03, .22), edge, .008, trip_hospital)
+box('Trip hospital cross arms', (0, -.26, .42), (.22, .03, .07), edge, .008, trip_hospital)
+box('Trip hospital entry', (0, -.26, .14), (.26, .03, .24), water_mark, .01, trip_hospital)
+box('Trip hospital cornice', (0, 0, .62), (.78, .54, .06), slate, .015, trip_hospital)
+trip_home = prop_group('TripHome', (trips_x + .96, trips_y, 1.05))
+box('Trip home walls', (0, 0, .25), (.70, .48, .50), tile, .03, trip_home)
+box('Trip home door', (0, -.25, .15), (.20, .03, .26), dark_wood, .01, trip_home)
+sphere('Trip home lantern', (.22, -.28, .36), (.065, .06, .08), amber, trip_home)
+for side in (-1, 1):
+    slope = box('Trip home roof', (0, side * .15, .57), (.80, .34, .08), roof_tiles, .015, trip_home)
+    slope.rotation_euler.x = -side * .45
+trip_board = prop_group('TripBoard', (trips_x, trips_y - .46, .89))
+box('Ivory travel board', (0, 0, 0), (.84, .07, .32), sand_light, .025, trip_board)
+for z, width in [(.075, .58), (0, .52), (-.075, .56)]:
+    box('Travel board print', (0, -.039, z), (width, .012, .022), slate, .004, trip_board)
 for x in [-.38, 3.14]:
     for y in [.85, 3.04]:
         box('Column plinth', (x, y, .42), (.43, .43, .2), slate, .035)

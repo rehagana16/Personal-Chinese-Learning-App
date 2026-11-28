@@ -1,5 +1,23 @@
 # Handover
 
+## November 28 Village Station routes and companions
+
+**Follow routes and companions** (`village-station-1-2`) adds a second activity at the **Station** landmark in chapter 9, bringing the catalog to 27 lessons across 18 landmarks.
+Pass **Find your departure** and select **Practice routes and companions** on the result screen or choose the second activity under **Station** on the village map.
+The first Village Station result retains **Travel to the next chapter** to Market.
+
+A Blender route display (`TripSchool`, `TripHospital`, `TripHome`) and an ivory travel board (`TripBoard`) stand east of Village Station at `(11.10, -1.45)`.
+Fourteen words in seven two-word steps precede the exchange 朋友怎么去医院？他开车去医院，她坐出租车回家。
+Spoken plans describe two travelers using distinct transport modes (`开车`, `坐出租车`, `坐火车`) to distinct destinations (`学校`, `医院`, `家`) without relying on spoken `他`/`她` homophony, while written travel boards pair all three modes with all three destinations, with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 130 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 回 (81), 开车 (98), 来 (106), 朋友 (156), 去 (167), 他 (200), 她 (204) and 怎么 (276).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Market with shopping intentions, buying and product evaluations (9.1, 9.2, 9.3 and 9.4).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 42 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 122 web tests, production web build, and 4 Playwright Village Station journeys on desktop and 360-pixel mobile Chromium passed.
+All 20 new Kokoro recordings (`station-trips-01.mp3` through `station-trips-20.mp3`) decoded cleanly with FFmpeg.
+The exported 9,279,100-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four route-display nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
 ## November 28 Tea House daily meals and cooking
 
 **Plan daily meals** (`tea-house-1-2`) adds a second activity at the **Tea** landmark in chapter 8, bringing the catalog to 26 lessons across 18 landmarks.

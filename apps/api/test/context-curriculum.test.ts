@@ -10,6 +10,9 @@ const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
 
 it('maps every word and scored listening prompt to its intended recording', () => {
   const expected: Record<string, string> = {
+    'station-trips/quiz-hear': '朋友坐出租车来学校，她开车回家。',
+    'station-trips/correct-hear': '他坐出租车去医院，朋友坐火车回家。',
+    'station-trips/review-hear': '她开车来学校，朋友坐火车去医院。',
     'tea-meals/quiz-hear': '爸爸做饭。午饭吃米饭，晚饭吃菜，很好吃。',
     'tea-meals/correct-hear': '妈妈做饭。早饭吃鸡蛋，午饭吃米饭，很好吃。',
     'tea-meals/review-hear': '爸爸做饭。早饭吃鸡蛋，午饭吃菜，很好吃。',
@@ -73,7 +76,7 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
         for (const word of step.vocabulary ?? []) taught.add(word.text);
       }
     }
-    if (lesson.chapterId === 'village-station') {
+    if (lesson.id === 'village-station-1-1') {
       const previous = courseLessons.find((item) => lesson.prerequisiteLessonIds.includes(item.id));
       expect(previous?.chapterId).toBe('tea-house');
       const pronouns = previous!.learningSteps.find((step) => step.id === 'tea-people')!.vocabulary!;
@@ -136,6 +139,38 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
     }
     for (const question of [...lesson.quiz, ...lesson.reviews]) checkQuestion(question);
   }
+});
+
+it('matches each travel mode to its destination while keeping Market unlocked', () => {
+  const lesson = getLessonDefinition('village-station-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['village-station-1-1']);
+  expect(getLessonDefinition('market-1-1', 1)?.prerequisiteLessonIds).toEqual(lesson!.prerequisiteLessonIds);
+  const destinations: Record<string, string> = { school: '学校', hospital: '医院', home: '家' };
+  const modes = { 'by car': '开车', 'by taxi': '坐出租车', 'by train': '坐火车' };
+  const stimuli = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a station trips question');
+    expect(q.choices.map((c) => c.label).sort()).toEqual(['Home', 'Hospital', 'School']);
+    const destForm = destinations[q.correctChoiceId!];
+    const modeForm = Object.entries(modes).find(([label]) => q.prompt.includes(label))![1];
+    if (q.audioId) {
+      const script = scripts['station-trips']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const legs = [...script.matchAll(/(开车|坐出租车|坐火车)[去来回](学校|医院|家)/gu)];
+      expect(legs).toHaveLength(2);
+      expect(new Set(legs.map((m) => m[1])).size).toBe(2);
+      expect(new Set(legs.map((m) => m[2])).size).toBe(2);
+      expect(legs.find((m) => m[1] === modeForm)?.[2]).toBe(destForm);
+      stimuli.add('hear/' + script);
+    } else {
+      const rows = q.notice!.detail.split('\n').map((line) => line.split('　'));
+      expect(rows.map(([m]) => m).sort()).toEqual(Object.values(modes).sort());
+      expect(rows.map(([, d]) => d!.slice(1)).sort()).toEqual(Object.values(destinations).sort());
+      expect(rows.filter(([m]) => m === modeForm).map(([, d]) => d!.slice(1))).toEqual([destForm]);
+      stimuli.add('read/' + q.notice!.detail);
+    }
+  }
+  expect(stimuli.size).toBe(8);
 });
 
 it('matches each spoken cooking plan and daily meal card while keeping Village Station unlocked', () => {

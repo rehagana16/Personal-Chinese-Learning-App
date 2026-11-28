@@ -46,12 +46,12 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 7.2 | Ask and answer about eating and cooking. | Private practice covers food and drink questions plus asking 谁做饭？晚饭吃什么？ and answering with rice, eggs and 很好吃. Assessed speaking remains open. |
 | 7.3 | Describe personal eating preferences and cooking. | Learners give food preferences and a dinner cooking answer privately across both activities. Assessed spoken descriptions remain open. |
 | 7.4 | Recognize common food names in dining or shopping settings. | Quizzes read food and drink names on tray slips and pair breakfast, lunch and dinner with eggs, rice and cooked dishes on daily meal plan cards. Festival Kitchen adds set-menu reading. |
-| **8** | **Travel, pp. 6-7** | [Village Station](../../apps/api/src/lesson/village-station.ts) |
-| 8.1 | Understand questions or descriptions about travel plans. | Quiz matches transport to the requested time of day. Destinations and purposes are open. |
-| 8.2 | Ask and answer about travel modes and arrangements. | Private practice asks and answers about departure time. A wider exchange is open. |
-| 8.3 | Introduce one's own, a relative's or a friend's travel. | Model gives a travel plan. Independent descriptions are open. |
-| 8.4 | Ask for or confirm directions. | Village Gate rehearses a location question. An independent travel exchange is open. |
-| 8.5 | Read basic train, plane or other transport information. | Quiz identifies a service's departure hour on a board. |
+| **8** | **Travel, pp. 6-7** | [Departures](../../apps/api/src/lesson/village-station.ts) and [routes and companions](../../apps/api/src/lesson/station-trips.ts) |
+| 8.1 | Understand questions or descriptions about travel plans. | Quizzes match transport to time of day and match driving, taxi or train to school, hospital or home across two-traveler spoken plans. Travel purposes remain open. |
+| 8.2 | Ask and answer about travel modes and arrangements. | Private practice asks about departure times and asks 朋友怎么去医院？ with answers naming two travelers' modes and destinations. Assessed speaking remains open. |
+| 8.3 | Introduce one's own, a relative's or a friend's travel. | Models describe one's own departure and a friend's or companion's route with 他/她 and 朋友. Independent spoken descriptions remain open. |
+| 8.4 | Ask for or confirm directions. | Village Gate rehearses a location question and Village Station rehearses asking 怎么去医院. Spoken turn-by-turn directions remain open. |
+| 8.5 | Read basic train, plane or other transport information. | Quizzes identify a service's departure hour on a board and match transport modes to destinations on a three-row station travel board. |
 | **9** | **Shopping, p. 7** | [Market](../../apps/api/src/lesson/market.ts) |
 | 9.1 | Understand product descriptions and questions about buying. | Quiz identifies a price in a seller's spoken quote. Purchase-intent questions are open. |
 | 9.2 | Ask and answer about products. | Private practice asks for a price and answers as the seller. Stock inquiries are open. |
@@ -86,5 +86,5 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity extends Village Station with travel destinations, companions and asking how to get there (8.1, 8.2, 8.3 and 8.4).
+The next proposed activity extends Market with shopping intentions, buying and product evaluations (9.1, 9.2, 9.3 and 9.4).
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

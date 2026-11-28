@@ -26,5 +26,37 @@ The hour expressions combine previously encountered words and are counted by the
 | Review | Identify an afternoon train trip by ear and locate a two o'clock flight in writing. |
 
 The [lesson definition](../../apps/api/src/lesson/village-station.ts) schedules the listening and reading objectives independently.
-Destinations, asking for directions, describing other people's travel and scored speaking remain open within this task group.
-The synthesized recordings await review by a Mandarin speaker.
+
+## Activity 2 - Follow routes and companions
+
+Passing **Find your departure** unlocks **Follow routes and companions** (`village-station-1-2`) on the Station map pin and result screen while keeping Market unlocked.
+The [routes lesson](../../apps/api/src/lesson/station-trips.ts) teaches 14 words in seven two-word steps before the exchange 朋友怎么去医院？他开车去医院，她坐出租车回家。
+
+| Spoken or written word | Level 1 row | PDF page | Use |
+| --- | --- | --- | --- |
+| 去 qù | 167 | 84 | Say where someone goes. |
+| 回 huí | 81 | 82 | Say someone returns home. |
+| 来 lái | 106 | 82 | Say someone comes to a place. |
+| 怎么 zěnme | 276 | 86 | Ask how someone gets somewhere. |
+| 开车 kāichē | 98 | 82 | Say someone drives a car. |
+| 坐 zuò | 298 | 87 | Say someone rides a taxi or train. |
+| 朋友 péngyou | 156 | 83 | Talk about a friend's trip. |
+| 他 tā | 200 | 84 | Refer to a male traveler. |
+| 她 tā | 204 | 85 | Refer to a female traveler. |
+| 家 jiā | 86 | 82 | Name home as a destination. |
+| 学校 xuéxiào | 250 | 86 | Name school as a destination. |
+| 医院 yīyuàn | 261 | 86 | Name the hospital as a destination. |
+| 出租车 chūzūchē | 22 | 80 | Identify taxi travel. |
+| 火车 huǒchē | 83 | 82 | Identify train travel. |
+
+| Phase | What the learner does |
+| --- | --- |
+| Learn | Tap the model school, hospital, home and travel board to hear 14 words in seven pairs. |
+| Example | Listen to the exchange asking how a friend gets to the hospital, then open the ivory travel board. |
+| Practice | Match a transport mode to its destination by ear and on a three-route travel board. |
+| Speaking | Ask how a friend goes to the hospital and describe two travelers' routes aloud privately. |
+| Quiz | Independently identify a destination by transport mode in speech and on a station travel board. |
+| Correction | Revisit the missed exchange or travel board with support and answer a fresh prompt. |
+| Review | Match a spoken route and a written route on the travel board when each skill falls due. |
+
+Spoken turn-by-turn directions, travel purposes, scored speaking and Mandarin-speaker audio review remain open.

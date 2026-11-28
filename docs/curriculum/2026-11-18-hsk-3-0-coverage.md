@@ -10,7 +10,7 @@ The [Weather Pavilion chapter](2026-11-19-hsk-1-weather-pavilion.md) adds hot an
 The [Village Gate chapter](2026-11-19-hsk-1-village-gate.md) adds spoken locations and directional signs, then spoken place preferences and written place descriptions for the shop, restaurant and cinema.
 The [Welcome Pavilion chapter](2026-11-19-hsk-1-welcome-pavilion.md) adds greetings and polite replies to a visitor, then polite phone requests and everyday feelings in speech and short guest notes.
 The [Tea House chapter](2026-11-19-hsk-1-tea-house.md) assesses a guest's spoken food and drink preferences and tray items, then adds cooking exchanges and daily breakfast, lunch and dinner plans in speech and print.
-The [Village Station chapter](2026-11-20-hsk-1-village-station.md) assesses a spoken travel plan and reading departure hours for two services.
+The [Village Station chapter](2026-11-20-hsk-1-village-station.md) assesses spoken travel legs and departure hours, then adds asking how a friend gets somewhere and matching transport modes to destinations in speech and on a travel board.
 The [Market chapter](2026-11-20-hsk-1-market.md) assesses listening for a product's price and reading written shelf labels.
 The [Clinic chapter](2026-11-20-hsk-1-clinic.md) assesses the speaker's wish when ill and adds supplementary reading of a patient's plan.
 The [Garden chapter](2026-11-20-hsk-1-garden.md) assesses family leisure preferences and reading activity times and places.
@@ -49,8 +49,8 @@ Follow the official HSK 3.0 sample papers when selecting the skills, interaction
 
 The [Level 1 descriptor audit](2026-11-22-hsk-1-task-descriptors.md) maps all 59 syllabus bullets to existing lesson evidence and open work.
 The [Level 1 vocabulary inventory](2026-11-21-hsk-1-vocabulary.csv) lists all 300 source rows, readings, page numbers and matching lesson references.
-One hundred twenty-two rows match the written form of an isolated word card or a First Numbers word.
-The other 178 need checking against phrases, dialogue and assessments before assigning new teaching.
+One hundred thirty rows match the written form of an isolated word card or a First Numbers word.
+The other 170 need checking against phrases, dialogue and assessments before assigning new teaching.
 For example, 写 appears inside 写字, so its row has an empty direct-match field.
 An individual word card establishes teaching evidence only. Independent recall, contextual understanding and the relevant sense need separate evidence.
 To reproduce the CSV, run the source-check command above with `--level-one-vocabulary` and capture UTF-8 standard output.

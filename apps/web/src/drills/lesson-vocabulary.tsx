@@ -60,6 +60,13 @@ export function WordCards({ words, stepId, inScene = false }: { words: Words; st
     'market-amounts': ['MarketPrice5', 'MarketPrice8'],
     'station-vehicles': ['StationTrain', 'StationPlane'], 'station-taxi': ['StationTaxi'],
     'station-early': ['StationClock1', 'StationClock2'], 'station-late': ['StationClock3', 'StationTicket'],
+    'trips-move': ['TripHospital', 'TripHome'],
+    'trips-come': ['TripSchool', 'TripBoard'],
+    'trips-drive': ['TripHome', 'TripBoard'],
+    'trips-people': ['TripSchool', 'TripHospital'],
+    'trips-she': ['TripBoard', 'TripHome'],
+    'trips-places': ['TripSchool', 'TripHospital'],
+    'trips-rides': ['TripHospital', 'TripBoard'],
   };
   return <div className={inScene ? 'scene-words' : undefined}>
     {inScene && stepId === 'two' && <label className="word-clock"><ClockFace hour={hour} />

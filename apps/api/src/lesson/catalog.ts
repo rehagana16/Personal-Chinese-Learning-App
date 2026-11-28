@@ -16,6 +16,7 @@ import { welcomeRequests, welcomeRequestsReviewAtoms } from './welcome-requests.
 import { teaHouse, teaReviewAtoms } from './tea-house.js';
 import { teaMeals, teaMealsReviewAtoms } from './tea-meals.js';
 import { stationReviewAtoms, villageStation } from './village-station.js';
+import { stationTrips, stationTripsReviewAtoms } from './station-trips.js';
 import { market, marketReviewAtoms } from './market.js';
 import { garden, gardenReviewAtoms } from './garden.js';
 import { clinic, clinicReviewAtoms } from './clinic.js';
@@ -24,9 +25,9 @@ import { schoolYard, schoolYardReviewAtoms } from './school-yard.js';
 import { workshop, workshopReviewAtoms } from './workshop.js';
 import { festivalKitchen, kitchenReviewAtoms } from './festival-kitchen.js';
 
-export const courseLessons: readonly LessonDefinition[] = [...pilotChapter.lessons, introductionsV2, noticeBoardV2, supplyStall, weatherPavilion, villageGate, welcomePavilion, teaHouse, villageStation, market, clinic, garden, classroom, schoolYard, workshop, festivalKitchen, schoolAge, schoolCountry, schoolFamily, classLocation, stallSizes, weatherRain, gatePlaces, welcomeRequests, teaMeals];
+export const courseLessons: readonly LessonDefinition[] = [...pilotChapter.lessons, introductionsV2, noticeBoardV2, supplyStall, weatherPavilion, villageGate, welcomePavilion, teaHouse, villageStation, market, clinic, garden, classroom, schoolYard, workshop, festivalKitchen, schoolAge, schoolCountry, schoolFamily, classLocation, stallSizes, weatherRain, gatePlaces, welcomeRequests, teaMeals, stationTrips];
 const allVersions = [introductions, noticeBoard, ...courseLessons];
-export const courseReviewAtoms = new Map([...introductionReviewAtoms, ...ageReviewAtoms, ...countryReviewAtoms, ...familyReviewAtoms, ...noticeReviewAtoms, ...classLocationReviewAtoms, ...supplyReviewAtoms, ...sizeReviewAtoms, ...weatherReviewAtoms, ...rainReviewAtoms, ...gateReviewAtoms, ...gatePlacesReviewAtoms, ...welcomeReviewAtoms, ...welcomeRequestsReviewAtoms, ...teaReviewAtoms, ...teaMealsReviewAtoms, ...stationReviewAtoms, ...marketReviewAtoms, ...clinicReviewAtoms, ...gardenReviewAtoms, ...classroomReviewAtoms, ...schoolYardReviewAtoms, ...workshopReviewAtoms, ...kitchenReviewAtoms].map((atom) => [atom.id as string, atom]));
+export const courseReviewAtoms = new Map([...introductionReviewAtoms, ...ageReviewAtoms, ...countryReviewAtoms, ...familyReviewAtoms, ...noticeReviewAtoms, ...classLocationReviewAtoms, ...supplyReviewAtoms, ...sizeReviewAtoms, ...weatherReviewAtoms, ...rainReviewAtoms, ...gateReviewAtoms, ...gatePlacesReviewAtoms, ...welcomeReviewAtoms, ...welcomeRequestsReviewAtoms, ...teaReviewAtoms, ...teaMealsReviewAtoms, ...stationReviewAtoms, ...stationTripsReviewAtoms, ...marketReviewAtoms, ...clinicReviewAtoms, ...gardenReviewAtoms, ...classroomReviewAtoms, ...schoolYardReviewAtoms, ...workshopReviewAtoms, ...kitchenReviewAtoms].map((atom) => [atom.id as string, atom]));
 
 export function getLessonDefinition(lessonId: string, version: number): LessonDefinition | null {
   return allVersions.find((lesson) => lesson.id === lessonId && lesson.version === version) ?? null;

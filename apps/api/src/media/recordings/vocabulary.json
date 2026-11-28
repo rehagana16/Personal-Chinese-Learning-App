@@ -1,4 +1,20 @@
 {
+  "station-trips": [
+    {"id":"07","text":"去","pinyin":"qù","meaning":"to go"},
+    {"id":"08","text":"回","pinyin":"huí","meaning":"to return, go back"},
+    {"id":"09","text":"来","pinyin":"lái","meaning":"to come"},
+    {"id":"10","text":"怎么","pinyin":"zěnme","meaning":"how"},
+    {"id":"11","text":"开车","pinyin":"kāichē","meaning":"to drive a car"},
+    {"id":"12","text":"坐","pinyin":"zuò","meaning":"to ride, take (transport)"},
+    {"id":"13","text":"朋友","pinyin":"péngyou","meaning":"friend"},
+    {"id":"14","text":"他","pinyin":"tā","meaning":"he, him"},
+    {"id":"15","text":"她","pinyin":"tā","meaning":"she, her"},
+    {"id":"16","text":"家","pinyin":"jiā","meaning":"home, family"},
+    {"id":"17","text":"学校","pinyin":"xuéxiào","meaning":"school"},
+    {"id":"18","text":"医院","pinyin":"yīyuàn","meaning":"hospital"},
+    {"id":"19","text":"出租车","pinyin":"chūzūchē","meaning":"taxi"},
+    {"id":"20","text":"火车","pinyin":"huǒchē","meaning":"train"}
+  ],
   "tea-meals": [
     {"id":"07","text":"早饭","pinyin":"zǎofàn","meaning":"breakfast"},
     {"id":"08","text":"午饭","pinyin":"wǔfàn","meaning":"lunch"},

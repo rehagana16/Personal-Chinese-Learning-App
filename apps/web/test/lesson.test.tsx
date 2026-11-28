@@ -188,3 +188,31 @@ it('offers the optional daily-meals lesson alongside next-chapter travel after T
     expect.objectContaining({ method: 'POST' }),
   ));
 });
+
+it('offers the optional routes-and-companions lesson alongside next-chapter travel after Village Station', async () => {
+  const passed: LessonSessionView = {
+    ...lesson, lessonId: 'village-station-1-1', title: 'Find your departure', phase: 'passed',
+    question: null, answered: 2, total: 2, completedAt: '2026-11-28T05:00:00Z',
+    nextLessonId: 'market-1-1', chapterComplete: true,
+  };
+  const fetchMock = vi.fn(async (path: string) => {
+    if (path === '/api/lessons/village-station-1-2/start') {
+      return new Response(JSON.stringify({ ...lesson, id: 'trips-session', lessonId: 'village-station-1-2' }), { status: 201 });
+    }
+    return new Response(JSON.stringify(passed));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
+    <Routes>
+      <Route path="/lesson-session/:id" element={<LessonPage />} />
+    </Routes>
+  </MemoryRouter>);
+  expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  const tripsButton = screen.getByRole('button', { name: 'Practice routes and companions' });
+  expect(tripsButton).toBeVisible();
+  fireEvent.click(tripsButton);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+    '/api/lessons/village-station-1-2/start',
+    expect.objectContaining({ method: 'POST' }),
+  ));
+});
