@@ -11,6 +11,12 @@ The [pinned HSK 3.0 syllabus](2026-11-18-hsk-3-0-coverage.md) includes familiar 
 | 那里 nàlǐ | 139 | 83 | Locate something there. |
 | 在 zài | 272 | 86 | Say where something is. |
 | 哪儿 nǎr | 134 | 83 | Ask where something is. |
+| 商店 shāngdiàn | 174 | 84 | Identify and describe the shop. |
+| 饭店 fàndiàn | 51 | 81 | Identify and describe the restaurant. |
+| 电影院 diànyǐngyuàn | 38 | 80 | Identify and describe the cinema. |
+| 漂亮 piàoliang | 158 | 83 | Describe a place as pretty. |
+| 新 xīn | 242 | 86 | Describe a place as new. |
+| 好 hǎo | 71 | 81 | Describe a place as good. |
 
 | Phase | What the learner does |
 | --- | --- |
@@ -22,6 +28,6 @@ The [pinned HSK 3.0 syllabus](2026-11-18-hsk-3-0-coverage.md) includes familiar 
 | Correction | Revisit distance words after a listening miss or destination names after a sign-reading miss, then try another item. |
 | Review | Identify the school’s location by ear and find it on a sign with the routes reversed from supported practice. |
 
-The [lesson](../../apps/api/src/lesson/village-gate.ts) schedules listening and reading as separate skills.
-The arrows carry the route directions visually, so this chapter assesses reading the place name and following its arrow.
-Spoken compass or turn directions, describing a place’s size or quality, expressing likes and dislikes, assessed speaking, and Mandarin-speaker review remain open.
+The [location lesson](../../apps/api/src/lesson/village-gate.ts) and [place-descriptions lesson](../../apps/api/src/lesson/gate-places.ts) schedule listening and reading as separate skills.
+The arrows carry the route directions visually, so the first lesson assesses reading the place name and following its arrow, while the second assesses spoken place likes/dislikes and matching written descriptions on a village guide.
+Spoken compass or turn directions, assessed speaking, and Mandarin-speaker review remain open.

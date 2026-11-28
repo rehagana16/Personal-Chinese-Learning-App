@@ -18,6 +18,7 @@ type Feedback = { correct: boolean; expected?: string; recovered?: boolean };
 const choiceMeshes: Record<string, Record<string, string> | undefined> = {
   stock: { largeBag: 'SizeLargeBag', smallBag: 'SizeSmallBag', largeCup: 'SizeLargeCup', smallCup: 'SizeSmallCup' },
   rain: { todayRain: 'RainTodayRain', todaySnow: 'RainTodaySnow', tomorrowRain: 'RainTomorrowRain', tomorrowSnow: 'RainTomorrowSnow' },
+  places: { shop: 'GatePlaceShop', restaurant: 'GatePlaceRestaurant', cinema: 'GatePlaceCinema' },
   gate: { left: 'GateLeftArrow', right: 'GateRightArrow' },
   tea: { 'apple-tea': 'TrayAppleTea', 'apple-water': 'TrayAppleWater', 'bread-tea': 'TrayBreadTea', 'bread-water': 'TrayBreadWater' },
   garden: { book: 'GardenBook', song: 'GardenMic', tv: 'GardenTV' },
@@ -34,6 +35,7 @@ const choiceMeshes: Record<string, Record<string, string> | undefined> = {
 const messageObjects: Record<string, NoticeObject | undefined> = {
   stock: { mesh: 'SizeShelfLabel', label: 'Read shelf label' },
   rain: { mesh: 'RainWeatherSlip', label: 'Read forecast slip' },
+  places: { mesh: 'GatePlaceBoard', label: 'Read village guide' },
   welcome: { mesh: 'WelcomeLetter', label: 'Read visitor’s message' },
   tea: { mesh: 'TeaSlip', label: 'Read tray slip' },
   garden: { mesh: 'GardenProgram', label: 'Read the activity program' },
@@ -254,7 +256,7 @@ function LessonRunner({ id, viewingResult }: { id: string; viewingResult: boolea
   const gateSign = location === 'gate' && !!question?.notice;
   const schoolDesk = location === 'school' && view.lessonId !== 'introductions-1-1';
   const scheduleBoard = view.lessonId === 'notice-board-1-2';
-  const inspectNotice = schoolDesk || scheduleBoard || location === 'stock' || location === 'rain';
+  const inspectNotice = schoolDesk || scheduleBoard || location === 'stock' || location === 'rain' || location === 'places';
   let messageObject = messageObjects[location];
   if (scheduleBoard) messageObject = { mesh: 'Notice board paper|Notice board walnut frame|Notice board awning', label: 'Open class posting' };
   if (schoolDesk && (step?.notice || question?.notice)) messageObject = { mesh: 'Student card|Student desk', label: 'Open family note' };
@@ -354,6 +356,8 @@ function LessonRunner({ id, viewingResult }: { id: string; viewingResult: boolea
         onClick={() => continueChapter('supply-stall-1-2')}>Practice item sizes</button>}
       {view.lessonId === 'weather-pavilion-1-1' && !viewingResult && <button className="study-button" disabled={pending}
         onClick={() => continueChapter('weather-pavilion-1-2')}>Practice rain and snow</button>}
+      {view.lessonId === 'village-gate-1-1' && !viewingResult && <button className="study-button" disabled={pending}
+        onClick={() => continueChapter('village-gate-1-2')}>Describe village places</button>}
     </section> : <section className="session-drill" aria-label="Lesson activity">
       {progress && <div className="lesson-position">
         <p className="study-note">{progress}</p>

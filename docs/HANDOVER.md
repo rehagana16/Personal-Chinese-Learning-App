@@ -1,5 +1,23 @@
 # Handover
 
+## November 28 Village Gate place descriptions
+
+**Describe village places** (`village-gate-1-2`) adds a second activity at the **Gate** landmark in chapter 6, bringing the catalog to 24 lessons across 18 landmarks.
+Pass **Find your way through the gate** and select **Describe village places** on the result screen or choose the second activity under **Gate** on the village map.
+The first Village Gate result retains **Travel to the next chapter** to Welcome Pavilion.
+
+Three miniature Blender models (`GatePlaceShop`, `GatePlaceRestaurant`, `GatePlaceCinema`) and an ivory guide board (`GatePlaceBoard`) stand west of Village Gate at `(-9.75, 3.20)`.
+Twelve words in six two-word steps precede the exchange 你喜欢商店吗？我喜欢，商店很新，很漂亮。
+Spoken prompts contrast a liked and disliked place while written guide cards pair all three places with three distinct qualities (很新, 很漂亮, 很好), with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 108 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 电影院 (38), 饭店 (51), 好 (71), 漂亮 (158), 商店 (174) and 新 (242).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Welcome Pavilion with simple inquiries, requests and expressing needs or feelings (6.2 and 6.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 39 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 119 web tests, production web build, and 4 Playwright Village Gate journeys on desktop and 360-pixel mobile Chromium passed.
+All 18 new Kokoro recordings (`gate-places-01.mp3` through `gate-places-18.mp3`) decoded cleanly with FFmpeg.
+The exported 8,413,460-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four neighborhood-stand nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
 ## November 28 Weather Pavilion rain and snow
 
 Earlier uncommitted work on `codex/curated-first-numbers` was committed first as `f3eb1bb` (excluding `artifacts/`).

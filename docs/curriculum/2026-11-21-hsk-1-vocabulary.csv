@@ -11,7 +11,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 10,80,1,本1,běn,supply-stall/09
 11,80,1,边,biān,
 12,80,1,病,bìng,
-13,80,1,不,bù,festival-kitchen/16 | school-country/10 | weather-rain/15
+13,80,1,不,bù,festival-kitchen/16 | gate-places/15 | school-country/10 | weather-rain/15
 14,80,1,不客气,bú kèqi,welcome-pavilion/10
 15,80,1,不要,búyào,
 16,80,1,菜,cài,
@@ -36,7 +36,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 35,80,1,电脑,diànnǎo,
 36,80,1,电视,diànshì,
 37,80,1,电影,diànyǐng,
-38,80,1,电影院,diànyǐngyuàn,
+38,80,1,电影院,diànyǐngyuàn,gate-places/09
 39,80,1,店,diàn,
 40,80,1,东西,dōngxi,
 41,81,1,都,dōu,
@@ -49,7 +49,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 48,81,1,儿子,érzi,
 49,81,1,二,èr,first-numbers/syllable:er4
 50,81,1,饭,fàn,
-51,81,1,饭店,fàndiàn,
+51,81,1,饭店,fàndiàn,gate-places/08
 52,81,1,房间,fángjiān,
 53,81,1,飞机,fēijī,village-station/08
 54,81,1,非常,fēicháng,
@@ -69,7 +69,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 68,81,1,孩子,háizi,
 69,81,1,汉语,Hànyǔ,
 70,81,1,汉字,Hànzì,
-71,81,1（2）（4）,好,hǎo,
+71,81,1（2）（4）,好,hǎo,gate-places/12
 72,81,1,好吃,hǎochī,
 73,81,1,好看,hǎokàn,
 74,81,1,好听,hǎotīng,
@@ -77,7 +77,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 76,81,1,号,hào,
 77,81,1,喝,hē,festival-kitchen/14 | tea-house/12
 78,81,1,和1,hé,school-yard/14
-79,81,1,很,hěn,weather-pavilion/08
+79,81,1,很,hěn,gate-places/13 | weather-pavilion/08
 80,81,1,后,hòu,
 81,82,1（3）,回,huí,
 82,82,1,会1,huì,
@@ -113,7 +113,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 112,82,1,零,líng,
 113,82,1,六,liù,school-age/11
 114,82,1,妈妈,māma,festival-kitchen/19 | garden/11 | school-family/14 | workshop/17
-115,82,1,吗,ma,clinic/14
+115,82,1,吗,ma,clinic/14 | gate-places/18
 116,82,1,买,mǎi,
 117,82,1,卖,mài,
 118,82,1,忙,máng,
@@ -144,7 +144,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 143,83,1,男朋友,nánpéngyou,
 144,83,1,呢,ne,
 145,83,1,能,néng,
-146,83,1,你,nǐ,classroom/15 | clinic/12 | festival-kitchen/18 | school-age/07 | school-country/07 | school-yard/15 | stall-sizes/11 | tea-house/13 | workshop/13
+146,83,1,你,nǐ,classroom/15 | clinic/12 | festival-kitchen/18 | gate-places/16 | school-age/07 | school-country/07 | school-yard/15 | stall-sizes/11 | tea-house/13 | workshop/13
 147,83,1,你好,nǐ hǎo,introductions/07 | welcome-pavilion/07
 148,83,1,你们,nǐmen,
 149,83,1,年,nián,
@@ -156,7 +156,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 155,83,1,女士,nǚshì,
 156,83,1,朋友,péngyou,
 157,83,1,便宜,piányi,
-158,83,1,漂亮,piàoliang,
+158,83,1,漂亮,piàoliang,gate-places/10
 159,83,1,苹果,píngguǒ,tea-house/07
 160,83,1,七,qī,school-age/12
 161,84,1,起床,qǐchuáng,
@@ -172,7 +172,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 171,84,1,认识,rènshi,
 172,84,1（4）,日,rì,
 173,84,1,三,sān,first-numbers/syllable:san1 | market/10
-174,84,1,商店,shāngdiàn,
+174,84,1,商店,shāngdiàn,gate-places/07
 175,84,1,上,shàng,classroom/10
 176,84,1,上班,shàngbān,
 177,84,1,上课,shàngkè,class-location/08 | notice-board/12
@@ -219,11 +219,11 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 218,85,1,喂1,wèi,
 219,85,1,问,wèn,
 220,85,1,问题,wèntí,
-221,85,1,我,wǒ,classroom/16 | clinic/11 | festival-kitchen/17 | garden/13 | school-age/08 | school-country/08 | school-family/11 | school-yard/13 | stall-sizes/12 | tea-house/14 | workshop/14
+221,85,1,我,wǒ,classroom/16 | clinic/11 | festival-kitchen/17 | garden/13 | gate-places/17 | school-age/08 | school-country/08 | school-family/11 | school-yard/13 | stall-sizes/12 | tea-house/14 | workshop/14
 222,85,1,我们,wǒmen,
 223,85,1,五,wǔ,market/11
 224,85,1,午饭,wǔfàn,
-225,85,1,喜欢,xǐhuan,festival-kitchen/15 | garden/10 | tea-house/15
+225,85,1,喜欢,xǐhuan,festival-kitchen/15 | garden/10 | gate-places/14 | tea-house/15
 226,85,1,下,xià,weather-rain/09
 227,85,1,下班,xiàbān,
 228,85,1,下课,xiàkè,
@@ -240,7 +240,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 239,85,1,些,xiē,
 240,85,1,写,xiě,
 241,86,1,谢谢,xièxie,welcome-pavilion/09
-242,86,1,新,xīn,
+242,86,1,新,xīn,gate-places/11
 243,86,1,星期,xīngqī,
 244,86,1,星期日,xīngqīrì,
 245,86,1,星期天,xīngqītiān,

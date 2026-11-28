@@ -10,6 +10,9 @@ const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
 
 it('maps every word and scored listening prompt to its intended recording', () => {
   const expected: Record<string, string> = {
+    'gate-places/quiz-hear': '我不喜欢商店，喜欢电影院。电影院很漂亮。',
+    'gate-places/correct-hear': '我喜欢饭店，不喜欢电影院。饭店很好。',
+    'gate-places/review-hear': '我喜欢商店，不喜欢饭店。商店很好。',
     'weather-rain/quiz-hear': '明天下雪，不下雨。', 'weather-rain/correct-hear': '今天下雪，不下雨。', 'weather-rain/review-hear': '明天下雨，不下雪。',
     'stall-sizes/quiz-hear': '我要大杯子。', 'stall-sizes/correct-hear': '我要大书包。', 'stall-sizes/review-hear': '我要小杯子。',
     'class-location/quiz-hear': '下午两点在学校上课。', 'class-location/correct-hear': '下午三点在书店上课。', 'class-location/review-hear': '在学校上课，下午一点。',
@@ -127,6 +130,38 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
     }
     for (const question of [...lesson.quiz, ...lesson.reviews]) checkQuestion(question);
   }
+});
+
+it('grades the liked place in speech and the requested quality on each village guide card', () => {
+  const lesson = getLessonDefinition('village-gate-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['village-gate-1-1']);
+  expect(getLessonDefinition('welcome-pavilion-1-1', 1)?.prerequisiteLessonIds).toEqual(lesson!.prerequisiteLessonIds);
+  const places: Record<string, string> = { shop: '商店', restaurant: '饭店', cinema: '电影院' };
+  const qualities = { pretty: '很漂亮', new: '很新', good: '很好' };
+  const stimuli = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a village places question');
+    const target = places[q.correctChoiceId!];
+    expect(q.choices.map((c) => c.label).sort()).toEqual(['Cinema', 'Restaurant', 'Shop']);
+    if (q.audioId) {
+      const script = scripts['gate-places']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const liked = script.match(/(?<!不)喜欢(商店|饭店|电影院)/u)?.[1];
+      const disliked = script.match(/不喜欢(商店|饭店|电影院)/u)?.[1];
+      expect(liked, script).toBe(target);
+      expect(disliked, script).toBeTruthy();
+      expect(disliked).not.toBe(liked);
+      stimuli.add(script);
+    } else {
+      const feature = Object.entries(qualities).find(([word]) => q.prompt.includes(word))![1];
+      const rows = q.notice!.detail.split('\n').map((line) => line.split('　'));
+      expect(rows.map(([place]) => place).sort()).toEqual(Object.values(places).sort());
+      expect(rows.map(([, desc]) => desc).sort()).toEqual(Object.values(qualities).sort());
+      expect(rows.filter(([, desc]) => desc === feature)).toEqual([[target, feature]]);
+      stimuli.add(q.prompt + '/' + q.notice!.detail);
+    }
+  }
+  expect(stimuli.size).toBe(8);
 });
 
 it('requires both day and precipitation across all eight rain and snow forecasts', () => {

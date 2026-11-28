@@ -68,6 +68,7 @@ Use server-owned stable objective IDs for vocabulary and contextual skills that 
 - [x] Author Weather Pavilion using the vocabulary-first sequence and record its partial [task 4 coverage](../../curriculum/2026-11-19-hsk-1-weather-pavilion.md).
 - [x] Add a rain-and-snow activity at Weather Pavilion with four selectable forecast plaques, a forecast slip, private weather Q&A and separate listening and reading reviews.
 - [x] Author [Village Gate](../../curriculum/2026-11-19-hsk-1-village-gate.md) for Level 1 task 5, including understanding a spoken location and reading names and arrows on signs.
+- [x] Add a place-descriptions activity at Village Gate with three selectable miniature places, a village guide board, spoken preferences and separate listening and reading reviews.
 - [x] Author [Welcome Pavilion](../../curriculum/2026-11-19-hsk-1-welcome-pavilion.md) for Level 1 task 6, including polite spoken exchanges and short social messages.
 - [x] Author [Tea House](../../curriculum/2026-11-19-hsk-1-tea-house.md) for Level 1 task 7, including spoken food and drink preferences and reading a tray slip.
 - [x] Author [Village Station](../../curriculum/2026-11-20-hsk-1-village-station.md) for Level 1 task 8, including spoken travel arrangements and reading a departure detail.

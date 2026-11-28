@@ -31,11 +31,11 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 4.2 | Ask and answer about the weather in a place. | Learners rehearse asking 明天天气怎么样？ and answering with rain or snow privately. Place-specific exchanges and speaking assessment remain open. |
 | 4.3 | Describe the weather and express a preference. | Learners state a day, temperature, rain or snow privately. Preferences remain open. |
 | 4.4 | Read a short weather description. | Quizzes read day and temperature on a board and day and rain or snow on a forecast slip. Other weather details remain open. |
-| **5** | **Places, p. 6** | [Village Gate](../../apps/api/src/lesson/village-gate.ts) |
-| 5.1 | Understand a question or introduction about a familiar place. | Quiz checks a spoken place name and location. Descriptive features remain open. |
-| 5.2 | Ask and answer about a place and express likes or dislikes. | Private practice asks and answers where the supermarket is. Size, quality and preferences are open. |
-| 5.3 | Give a short description of a place. | Private practice gives a location. A broader spoken description is open. |
-| 5.4 | Recognize place names and direction information on signs. | Quiz reads the destination and arrow. |
+| **5** | **Places, p. 6** | [Directions](../../apps/api/src/lesson/village-gate.ts) and [descriptions](../../apps/api/src/lesson/gate-places.ts) |
+| 5.1 | Understand a question or introduction about a familiar place. | Quizzes check a spoken place name and location, then which place a speaker likes and how it is described. |
+| 5.2 | Ask and answer about a place and express likes or dislikes. | Private practice asks where a place is and whether someone likes a shop, restaurant or cinema, with spoken preferences assessed by ear. Assessed speaking remains open. |
+| 5.3 | Give a short description of a place. | Private practice gives a location and describes a place as new, pretty or good, paired with a reading quiz on written descriptions. Independent spoken assessment remains open. |
+| 5.4 | Recognize place names and direction information on signs. | Quiz reads the destination and arrow, and the second activity reads place descriptions on a village guide. |
 | **6** | **Everyday social exchanges, p. 6** | [Welcome Pavilion](../../apps/api/src/lesson/welcome-pavilion.ts) |
 | 6.1 | Understand and exchange polite expressions. | Quiz selects a reply to a spoken expression. Learners rehearse the reply privately. Spoken delivery is open. |
 | 6.2 | Understand and make simple inquiries or requests. | Asking for help, making choices and telephone exchanges need a task. |
@@ -86,5 +86,5 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity extends Village Gate with place descriptions and likes or dislikes in a spoken exchange and short reading (5.1, 5.2 and 5.3).
+The next proposed activity extends Welcome Pavilion with simple inquiries, requests and expressing needs or feelings (6.2 and 6.3).
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

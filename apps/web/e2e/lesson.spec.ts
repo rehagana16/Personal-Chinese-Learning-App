@@ -1251,6 +1251,94 @@ test('follows the gate guide and signposts, corrects a wrong turn and reviews bo
   }
 });
 
+test('describes village places at Village Gate and reviews both skills', async ({ page, db, harness }, info) => {
+  test.setTimeout(180_000);
+  const mobile = info.project.name === 'mobile';
+  const passed = await db.session.create({ data: { userId: browserUserId, goalReps: 40, lessonId: 'village-gate-1-1',
+    lessonVersion: 1, lessonPhase: 'passed', completedAt: new Date() } });
+  await page.goto(harness.webUrl);
+  await page.getByRole('button', { name: /Gate, Describe village places, Ready/ }).click();
+  await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+  await page.goto(harness.webUrl + '/lesson-session/' + passed.id);
+  await expect(page.getByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  await page.getByRole('button', { name: 'Describe village places' }).click();
+  const scene = page.locator('.village-places');
+  const { next, check } = sceneControls(page, scene, mobile);
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  const guide = scene.getByRole('group', { name: 'Village guide', exact: true });
+  const open = scene.getByText('Read village guide', { exact: true });
+  for (const [index, word] of ['商店', '电影院', '新', '很', '不', '我'].entries()) {
+    const sound = scene.getByRole('button', { name: 'Hear ' + word, exact: true });
+    await expect(sound).toBeVisible();
+    await sound.click();
+    const audio = sound.locator('..').locator('audio');
+    await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(0);
+    expect(await audio.evaluate((a: HTMLAudioElement) => [a.playbackRate, a.preservesPitch])).toEqual([.65, true]);
+    expect(decodeURIComponent(await audio.getAttribute('src') ?? '')).toContain('dialogue:gate-places:' + ['07', '09', '11', '13', '15', '17'][index]);
+    await next();
+  }
+  await scene.getByRole('button', { name: 'Play line 1' }).click();
+  await next();
+  await expect(page.getByRole('heading', { name: 'Inspect the village guide' })).toBeVisible();
+  await page.reload();
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  await expect(guide).toBeHidden();
+  await open.click();
+  await expect(guide).toContainText('商店　很新');
+  await verifyLayout(page);
+  await page.screenshot({ path: info.outputPath('gate-places-guide.png'), fullPage: true });
+  async function practice(hearing: boolean) {
+    if (hearing) await scene.getByRole('button', { name: 'Play sound' }).click();
+    else await open.click();
+    await scene.getByRole('radio', { name: hearing ? 'Shop' : 'Restaurant', exact: true }).check();
+    await check();
+  }
+  await next();
+  await practice(true);
+  await next();
+  await practice(false);
+  await next();
+  await page.getByRole('button', { name: 'Start group quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Group quiz', exact: true })).toBeVisible();
+  await answer(page, harness.apiUrl, mobile ? 'Cinema' : 'Shop', mobile, mobile);
+  await open.focus();
+  await page.keyboard.press('Enter');
+  await expect(guide).toContainText('电影院　很新');
+  await answer(page, harness.apiUrl, mobile ? 'Shop' : 'Cinema', mobile, !mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: mobile ? 'Inspect the village guide' : 'Ask about a village place' })).toBeVisible();
+  if (mobile) {
+    await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }));
+    await page.reload();
+    await expect(scene).toHaveAttribute('data-world', 'fallback');
+  }
+  await next();
+  await practice(!mobile);
+  await page.getByRole('button', { name: 'Start corrective quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Corrective quiz', exact: true })).toBeVisible();
+  if (mobile) await open.click();
+  await answer(page, harness.apiUrl, mobile ? 'Shop' : 'Restaurant', mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: 'Chapter passed' })).toBeVisible();
+  const reviews = await db.reviewState.findMany({ where: { userId: browserUserId } });
+  expect(reviews.map((r) => r.atomId).sort()).toEqual(['objective:gate-places:hear-preference', 'objective:gate-places:read-description']);
+  harness.setNow(new Date(Math.max(...reviews.map((r) => r.dueAt!.getTime())) + 1000));
+  await page.getByRole('link', { name: 'Back to Today' }).click();
+  await openDueReview(page);
+  for (let i = 0; i < 2; i++) {
+    await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
+    const sound = page.getByRole('button', { name: 'Play sound', exact: true });
+    const hearing = await sound.count() > 0;
+    if (hearing) await sound.click();
+    else await expect(page.getByRole('group', { name: 'Village guide', exact: true })).toContainText('电影院　很漂亮');
+    await page.getByRole('radio', { name: hearing ? 'Shop' : 'Cinema', exact: true }).check();
+    await page.getByRole('button', { name: 'Submit answer' }).click();
+    await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  expect(await db.session.findUnique({ where: { id: passed.id } })).toEqual(passed);
+});
+
 test('welcomes a visitor by voice and message, then reviews both exchanges', async ({ page, db, harness }, info) => {
   test.setTimeout(120_000);
   const mobile = info.project.name === 'mobile';

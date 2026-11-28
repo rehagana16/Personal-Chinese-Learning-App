@@ -1,4 +1,18 @@
 {
+  "gate-places": [
+    {"id":"07","text":"商店","pinyin":"shāngdiàn","meaning":"shop, store"},
+    {"id":"08","text":"饭店","pinyin":"fàndiàn","meaning":"restaurant"},
+    {"id":"09","text":"电影院","pinyin":"diànyǐngyuàn","meaning":"cinema"},
+    {"id":"10","text":"漂亮","pinyin":"piàoliang","meaning":"pretty, nice-looking"},
+    {"id":"11","text":"新","pinyin":"xīn","meaning":"new"},
+    {"id":"12","text":"好","pinyin":"hǎo","meaning":"good"},
+    {"id":"13","text":"很","pinyin":"hěn","meaning":"very"},
+    {"id":"14","text":"喜欢","pinyin":"xǐhuan","meaning":"to like"},
+    {"id":"15","text":"不","pinyin":"bù","meaning":"not"},
+    {"id":"16","text":"你","pinyin":"nǐ","meaning":"you"},
+    {"id":"17","text":"我","pinyin":"wǒ","meaning":"I, me"},
+    {"id":"18","text":"吗","pinyin":"ma","meaning":"turns a statement into a yes-no question"}
+  ],
   "weather-rain": [
     {"id":"07","text":"天气","pinyin":"tiānqì","meaning":"weather"},
     {"id":"08","text":"怎么样","pinyin":"zěnmeyàng","meaning":"how is it?"},

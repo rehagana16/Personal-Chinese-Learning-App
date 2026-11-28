@@ -32,7 +32,8 @@ Notice Board now offers a second activity on the same map pin.
 Learners hear six pairs of words, open the physical board and identify both time and place in announcements and notices.
 Supply Stall now also has a shelf with four selectable models for listening to size requests and matching shelf labels.
 Weather Pavilion now also has a rain-and-snow stand with four selectable forecast plaques, a weather question, spoken reports and written forecast slips.
-The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Village Gate with place descriptions and preferences next.
+Village Gate now also has a neighborhood stand with shop, restaurant and cinema models for spoken preferences and written place descriptions.
+The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Welcome Pavilion with simple inquiries, requests and feelings next.
 The comparison below records the starting point before this increment.
 See the [latest handover](../../HANDOVER.md) for the playable preview, desktop and mobile checks, and the next HSK 1 destination.
 

@@ -760,6 +760,31 @@ rain_slip = prop_group('RainWeatherSlip', (rain_x, rain_y - .46, .89))
 box('Ivory forecast slip', (0, 0, 0), (.80, .07, .28), sand_light, .025, rain_slip)
 for z, width in [(.046, .55), (-.047, .38)]:
     box('Forecast slip print', (0, -.039, z), (width, .012, .024), slate, .004, rain_slip)
+# A neighborhood display sits west of Village Gate with three miniature places and a guide board.
+places_x, places_y = -9.75, 3.20
+box('Places display base', (places_x, places_y, .58), (2.88, .72, .80), dark_wood, .055)
+box('Places display shelf', (places_x, places_y, 1.00), (3.02, .90, .10), sand_light, .035)
+shop = prop_group('GatePlaceShop', (places_x - .96, places_y, 1.05))
+box('Shop walls', (0, 0, .28), (.72, .50, .56), sand_light, .03, shop)
+box('Shop window', (0, -.26, .28), (.44, .03, .22), water_mark, .01, shop)
+box('Shop awning', (0, -.29, .49), (.78, .22, .08), porcelain, .02, shop).rotation_euler.x = .28
+box('Shop cornice', (0, 0, .58), (.78, .56, .08), roof_tiles, .02, shop)
+restaurant = prop_group('GatePlaceRestaurant', (places_x, places_y, 1.05))
+box('Restaurant walls', (0, 0, .29), (.74, .52, .58), tile, .03, restaurant)
+box('Restaurant door', (0, -.27, .17), (.22, .03, .30), dark_wood, .01, restaurant)
+for side in (-1, 1):
+    sphere('Restaurant lamp', (side * .23, -.29, .42), (.07, .06, .09), amber, restaurant)
+    slope = box('Restaurant roof slope', (0, side * .15, .64), (.84, .34, .08), roof_tiles, .015, restaurant)
+    slope.rotation_euler.x = -side * .42
+cinema = prop_group('GatePlaceCinema', (places_x + .96, places_y, 1.05))
+box('Cinema hall', (0, 0, .34), (.74, .50, .68), porcelain, .035, cinema)
+box('Cinema marquee', (0, -.28, .44), (.62, .12, .18), gold, .02, cinema)
+box('Cinema entrance', (0, -.26, .16), (.34, .03, .28), slate, .01, cinema)
+box('Cinema crown', (0, 0, .72), (.56, .42, .12), rough_brass, .02, cinema)
+place_board = prop_group('GatePlaceBoard', (places_x, places_y - .46, .89))
+box('Ivory village guide', (0, 0, 0), (.84, .07, .32), sand_light, .025, place_board)
+for z, width in [(.075, .56), (0, .48), (-.075, .60)]:
+    box('Guide board print', (0, -.039, z), (width, .012, .022), slate, .004, place_board)
 for x in [-.38, 3.14]:
     for y in [.85, 3.04]:
         box('Column plinth', (x, y, .42), (.43, .43, .2), slate, .035)

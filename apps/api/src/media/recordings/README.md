@@ -24,6 +24,7 @@ Use `--chapter supply-stall` for those clips.
 Use `--chapter weather-pavilion` for the six forecasts.
 Use `--chapter weather-rain` for the rain-and-snow exchange and four precipitation forecasts, and add `--vocabulary` for the nine isolated words.
 Use `--chapter village-gate` for the gate exchange and four location reports.
+Use `--chapter gate-places` for the place-description exchange and four preference reports, and add `--vocabulary` for the twelve isolated words.
 Use `--chapter welcome-pavilion` for the visitor and host exchange and four visitor prompts.
 Use `--chapter tea-house` for the host and guest exchange and four spoken food and drink preferences.
 Use `--chapter garden` for the family preference exchange and four listening prompts, and add `--vocabulary` for the twelve isolated chunks.
