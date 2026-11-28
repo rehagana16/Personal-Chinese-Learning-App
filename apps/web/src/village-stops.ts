@@ -8,6 +8,7 @@ const teaHouse = { label: 'Tea', name: 'Tea House', anchor: 'Stop_Tea', mesh: 'T
 const villageStation = { label: 'Station', name: 'Village Station', anchor: 'Stop_Station', mesh: 'StationBoard', scene: 'station' } as const;
 const market = { label: 'Market', name: 'Market', anchor: 'Stop_Market', mesh: 'MarketAwning', scene: 'market' } as const;
 const clinic = { label: 'Clinic', name: 'Clinic', anchor: 'Stop_Clinic', mesh: 'ClinicSign', scene: 'clinic' } as const;
+const garden = { label: 'Garden', name: 'Garden', anchor: 'Stop_Garden', mesh: 'GardenPergola', scene: 'garden' } as const;
 
 export const villageStops = {
   'first-numbers-1-1': { label: 'Listen', name: 'Lantern Courtyard', anchor: 'Stop_Listening', mesh: 'Lantern_02', scene: 'listen' },
@@ -35,7 +36,8 @@ export const villageStops = {
   'market-1-2': { ...market, scene: 'shopping' },
   'clinic-1-1': clinic,
   'clinic-1-2': { ...clinic, scene: 'care' },
-  'garden-1-1': { label: 'Garden', name: 'Garden', anchor: 'Stop_Garden', mesh: 'GardenPergola', scene: 'garden' },
+  'garden-1-1': garden,
+  'garden-1-2': { ...garden, scene: 'plans' },
   'classroom-1-1': { label: 'Class', name: 'Classroom', anchor: 'Stop_Classroom', mesh: 'ClassTimetable', scene: 'classroom' },
   'school-yard-1-1': { label: 'Yard', name: 'School Yard', anchor: 'Stop_SchoolYard', mesh: 'YardRack', scene: 'yard' },
   'workshop-1-1': { label: 'Work', name: 'Workshop', anchor: 'Stop_Workshop', mesh: 'WorkRoster', scene: 'workshop' },

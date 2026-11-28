@@ -10,6 +10,9 @@ const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
 
 it('maps every word and scored listening prompt to its intended recording', () => {
   const expected: Record<string, string> = {
+    'garden-plans/quiz-hear': '电影很好看，我们都看电影。星期天我们去玩吧，很好玩儿。',
+    'garden-plans/correct-hear': '电影很好看。星期天我们听歌、唱歌吧，歌很好听。',
+    'garden-plans/review-hear': '我们都去玩，很好玩儿。星期天我们去看电影吧，电影也很好看。',
     'clinic-care/quiz-hear': '你生病了，不要工作，多喝水吧。晚上我去看你。',
     'clinic-care/correct-hear': '你生病了，不要工作，去看病吧。晚上我去看你。',
     'clinic-care/review-hear': '没事，晚上不要工作，多睡觉吧。我去看你。',
@@ -145,6 +148,33 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
     }
     for (const question of [...lesson.quiz, ...lesson.reviews]) checkQuestion(question);
   }
+});
+
+it('grades spoken weekend plans and written invitations while keeping Classroom unlocked', () => {
+  const lesson = getLessonDefinition('garden-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['garden-1-1']);
+  expect(getLessonDefinition('classroom-1-1', 1)?.prerequisiteLessonIds).toEqual(lesson!.prerequisiteLessonIds);
+  const actions: Record<string, RegExp> = { movie: /去看电影/u, music: /听歌/u, play: /去玩/u };
+  const stimuli = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a garden plans question');
+    expect(q.choices.map((c) => c.label).sort()).toEqual(['Go play', 'Listen to songs', 'Watch a movie']);
+    if (q.audioId) {
+      const script = scripts['garden-plans']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const sundayInvite = script.match(/星期天我们([^，。！？]+)吧/u)?.[1];
+      expect(sundayInvite, script).toBeTruthy();
+      const matched = Object.entries(actions).filter(([, re]) => re.test(sundayInvite!));
+      expect(matched.map(([id]) => id), script).toEqual([q.correctChoiceId]);
+      stimuli.add('hear/' + script);
+    } else {
+      const text = q.notice!.detail;
+      const matched = Object.entries(actions).filter(([, re]) => re.test(text));
+      expect(matched.map(([id]) => id), text).toEqual([q.correctChoiceId]);
+      stimuli.add('read/' + text);
+    }
+  }
+  expect(stimuli.size).toBe(8);
 });
 
 it('grades spoken medical advice and care notes while keeping Garden unlocked', () => {

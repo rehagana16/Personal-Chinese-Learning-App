@@ -1,5 +1,24 @@
 # Handover
 
+## November 28 Garden weekend plans
+
+**Make weekend plans** (`garden-1-2`) adds a second activity at the **Garden** landmark in chapter 12, bringing the catalog to 30 lessons across 18 landmarks.
+Pass **Choose a garden activity** and select **Make weekend plans** on the result screen or choose the second activity under **Garden** on the village map.
+The first Garden result retains **Travel to the next chapter** to Classroom.
+
+A Blender weekend plans bench (`PlanMovie`, `PlanMusic`, `PlanPlay`) and an ivory invitation card (`PlanInvite`) stand north of Garden at `(0.05, 11.15)`.
+Sixteen words in eight two-word steps precede the exchange 星期天我们去看电影吧！电影很好看，我们也听歌吧，歌很好听。
+Spoken recordings contrast a general shared hobby with the Sunday invitation (`星期天我们…吧`) while written Sunday invitation cards invite friends to a movie, music or playing with `好看`, `好听` and `好玩儿`, with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 162 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 唱 (18), 电影 (37), 都 (41), 歌 (59), 好看 (73), 好听 (74), 好玩儿 (75), 听 (209), 玩 (214), 我们 (222), 星期天 (245) and 也 (253).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Classroom with school identity and language-study skills (12.1, 12.2 and 12.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 45 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 125 web tests, production web build, and 4 Playwright Garden journeys on desktop and 360-pixel mobile Chromium passed.
+Also guarded the original Garden journey in `apps/web/e2e/lesson.spec.ts` to wait for listening choice radios to enable after `Play sound` before mesh picking.
+All 22 new Kokoro recordings (`garden-plans-01.mp3` through `garden-plans-22.mp3`) decoded cleanly with FFmpeg.
+The exported 9,887,240-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four weekend-plans bench nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
 ## November 28 Clinic advice and visiting
 
 **Give advice and comfort a friend** (`clinic-1-2`) adds a second activity at the **Clinic** landmark in chapter 11, bringing the catalog to 29 lessons across 18 landmarks.

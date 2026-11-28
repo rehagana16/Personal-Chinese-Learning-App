@@ -2367,6 +2367,7 @@ test('matches family hobbies and finds a time and place at Garden', async ({ pag
   await next();
   await expect(scene.getByRole('radio').first()).toBeDisabled();
   await scene.getByRole('button', { name: 'Play sound' }).click();
+  await expect(scene.getByRole('radio').first()).toBeEnabled();
   for (const [label, x, y] of [['Sing', .5, .48], ['Watch TV', .74, .54], ['Read a book', .26, .53]] as const) {
     await pick(x, y);
     await expect(scene.getByRole('radio', { name: label })).toBeChecked();
@@ -2432,6 +2433,94 @@ test('matches family hobbies and finds a time and place at Garden', async ({ pag
     await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
+});
+
+test('makes weekend plans and reads invitations at Garden and reviews both skills', async ({ page, db, harness }, info) => {
+  test.setTimeout(180_000);
+  const mobile = info.project.name === 'mobile';
+  const passed = await db.session.create({ data: { userId: browserUserId, goalReps: 40, lessonId: 'garden-1-1',
+    lessonVersion: 1, lessonPhase: 'passed', completedAt: new Date() } });
+  await page.goto(harness.webUrl);
+  await page.getByRole('button', { name: /Garden, Make weekend plans, Ready/ }).click();
+  await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+  await page.goto(harness.webUrl + '/lesson-session/' + passed.id);
+  await expect(page.getByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  await page.getByRole('button', { name: 'Make weekend plans' }).click();
+  const scene = page.locator('.village-plans');
+  const { next, check } = sceneControls(page, scene, mobile);
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  const invite = scene.getByRole('group', { name: 'Sunday plan', exact: true });
+  const open = scene.getByText('Read Sunday plan', { exact: true });
+  for (const [index, word] of ['电影', '歌', '玩', '听', '星期天', '也', '去', '很'].entries()) {
+    const sound = scene.getByRole('button', { name: 'Hear ' + word, exact: true });
+    await expect(sound).toBeVisible();
+    await sound.click();
+    const audio = sound.locator('..').locator('audio');
+    await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(0);
+    expect(await audio.evaluate((a: HTMLAudioElement) => [a.playbackRate, a.preservesPitch])).toEqual([.65, true]);
+    expect(decodeURIComponent(await audio.getAttribute('src') ?? '')).toContain('dialogue:garden-plans:' + ['07', '09', '11', '13', '15', '17', '19', '21'][index]);
+    await next();
+  }
+  await scene.getByRole('button', { name: 'Play line 1' }).click();
+  await next();
+  await expect(page.getByRole('heading', { name: 'Read a Sunday plan' })).toBeVisible();
+  await page.reload();
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  await expect(invite).toBeHidden();
+  await open.click();
+  await expect(invite).toContainText('星期天我们去看电影吧！电影很好看。');
+  await verifyLayout(page);
+  await page.screenshot({ path: info.outputPath('garden-plans-invite.png'), fullPage: true });
+  async function practice(hearing: boolean) {
+    if (hearing) await scene.getByRole('button', { name: 'Play sound' }).click();
+    else await open.click();
+    await scene.getByRole('radio', { name: hearing ? 'Watch a movie' : 'Listen to songs', exact: true }).check();
+    await check();
+  }
+  await next();
+  await practice(true);
+  await next();
+  await practice(false);
+  await next();
+  await page.getByRole('button', { name: 'Start group quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Group quiz', exact: true })).toBeVisible();
+  await answer(page, harness.apiUrl, mobile ? 'Go play' : 'Watch a movie', mobile, mobile);
+  await open.focus();
+  await page.keyboard.press('Enter');
+  await expect(invite).toContainText('我们都去看电影吧！星期天电影很好看。');
+  await answer(page, harness.apiUrl, mobile ? 'Go play' : 'Watch a movie', mobile, !mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: mobile ? 'Read a Sunday plan' : 'Make a Sunday plan' })).toBeVisible();
+  if (mobile) {
+    await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }));
+    await page.reload();
+    await expect(scene).toHaveAttribute('data-world', 'fallback');
+  }
+  await next();
+  await practice(!mobile);
+  await page.getByRole('button', { name: 'Start corrective quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Corrective quiz', exact: true })).toBeVisible();
+  if (mobile) await open.click();
+  await answer(page, harness.apiUrl, mobile ? 'Go play' : 'Listen to songs', mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: 'Chapter passed' })).toBeVisible();
+  const reviews = await db.reviewState.findMany({ where: { userId: browserUserId } });
+  expect(reviews.map((r) => r.atomId).sort()).toEqual(['objective:garden-plans:hear-plan', 'objective:garden-plans:read-invitation']);
+  harness.setNow(new Date(Math.max(...reviews.map((r) => r.dueAt!.getTime())) + 1000));
+  await page.getByRole('link', { name: 'Back to Today' }).click();
+  await openDueReview(page);
+  for (let i = 0; i < 2; i++) {
+    await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
+    const sound = page.getByRole('button', { name: 'Play sound', exact: true });
+    const hearing = await sound.count() > 0;
+    if (hearing) await sound.click();
+    else await expect(page.getByRole('group', { name: 'Sunday plan', exact: true })).toContainText('我们都听歌、唱歌吧！星期天歌很好听。');
+    await page.getByRole('radio', { name: hearing ? 'Watch a movie' : 'Listen to songs', exact: true }).check();
+    await page.getByRole('button', { name: 'Submit answer' }).click();
+    await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  expect(await db.session.findUnique({ where: { id: passed.id } })).toEqual(passed);
 });
 
 test('follows a student and reads the weekly timetable at Classroom', async ({ page, db, harness }, info) => {

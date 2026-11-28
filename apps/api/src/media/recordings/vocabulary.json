@@ -1,4 +1,22 @@
 {
+  "garden-plans": [
+    {"id":"07","text":"电影","pinyin":"diànyǐng","meaning":"movie, film"},
+    {"id":"08","text":"好看","pinyin":"hǎokàn","meaning":"good-looking, great to watch"},
+    {"id":"09","text":"歌","pinyin":"gē","meaning":"song"},
+    {"id":"10","text":"好听","pinyin":"hǎotīng","meaning":"pleasant to listen to"},
+    {"id":"11","text":"玩","pinyin":"wán","meaning":"to play, hang out"},
+    {"id":"12","text":"好玩儿","pinyin":"hǎowánr","meaning":"fun, interesting"},
+    {"id":"13","text":"听","pinyin":"tīng","meaning":"to listen"},
+    {"id":"14","text":"唱","pinyin":"chàng","meaning":"to sing"},
+    {"id":"15","text":"星期天","pinyin":"xīngqītiān","meaning":"Sunday"},
+    {"id":"16","text":"我们","pinyin":"wǒmen","meaning":"we, us"},
+    {"id":"17","text":"也","pinyin":"yě","meaning":"also, too"},
+    {"id":"18","text":"都","pinyin":"dōu","meaning":"both, all"},
+    {"id":"19","text":"去","pinyin":"qù","meaning":"to go"},
+    {"id":"20","text":"看","pinyin":"kàn","meaning":"to watch, see"},
+    {"id":"21","text":"很","pinyin":"hěn","meaning":"very"},
+    {"id":"22","text":"吧","pinyin":"ba","meaning":"softens a suggestion or invitation"}
+  ],
   "clinic-care": [
     {"id":"07","text":"生病","pinyin":"shēngbìng","meaning":"to fall ill, be sick"},
     {"id":"08","text":"看病","pinyin":"kànbìng","meaning":"to see a doctor"},

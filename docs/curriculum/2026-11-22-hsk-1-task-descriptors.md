@@ -61,11 +61,11 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 10.1 | Understand illness, medical wishes, simple advice and reassurance. | Quizzes identify what a speaker wants when ill and identify advised recovery actions (去看病, 多睡觉, 多喝水) alongside reassurance (没事) and prohibitions (不要工作). |
 | 10.2 | Tell someone one is ill and express a wish for care. | Private practice reports illness (我生病了) and asks for a doctor. Assessed speaking remains open. |
 | 10.3 | Offer to visit and comfort a sick person. | Private practice models offering to visit (晚上我去看你), reassuring (没事) and giving recovery advice, paired with listening checks and supplementary care-note reading. Assessed speaking remains open. |
-| **11** | **Leisure, p. 7** | [Garden](../../apps/api/src/lesson/garden.ts) |
-| 11.1 | Understand questions or descriptions about leisure preferences. | Quiz identifies a family member's favorite activity. |
-| 11.2 | Ask and answer about preferences and arrangements. | Private practice asks about Dad and answers for oneself. Spoken arrangements are open. |
-| 11.3 | Describe one's own preferences and plans. | Learners state a favorite privately. Making a plan is open. |
-| 11.4 | Read activity information such as time and place. | Quiz finds an activity using both details on a program. |
+| **11** | **Leisure, p. 7** | [Family hobbies](../../apps/api/src/lesson/garden.ts) and [weekend plans](../../apps/api/src/lesson/garden-plans.ts) |
+| 11.1 | Understand questions or descriptions about leisure preferences. | Quizzes identify a family member's favorite activity and distinguish a Sunday invitation from a general preference in speech. |
+| 11.2 | Ask and answer about preferences and arrangements. | Private practice asks about Dad's hobby, invites a friend with 星期天我们去看电影吧！ and replies with evaluations and a second plan. Assessed speaking remains open. |
+| 11.3 | Describe one's own preferences and plans. | Learners privately state a favorite and propose Sunday plans using 我们, 也, 都, 好看, 好听 and 好玩儿. Assessed speaking remains open. |
+| 11.4 | Read activity information such as time and place. | Quizzes find an activity using time and place on a program and read a friend's written Sunday invitation card. |
 | **12** | **Studies, pp. 7-8** | [Classroom](../../apps/api/src/lesson/classroom.ts) |
 | 12.1 | Understand questions or descriptions about school, subjects and class times. | Quiz identifies a subject by time of day. School identity is open. |
 | 12.2 | Ask and answer about one's studies. | Private practice asks about an afternoon class and gives a subject. Speaking assessment is open. |
@@ -86,5 +86,5 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity extends Garden with leisure plans and invitations with friends (11.2 and 11.3).
+The next proposed activity extends Classroom with school identity and language-study skills (12.1, 12.2 and 12.3).
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

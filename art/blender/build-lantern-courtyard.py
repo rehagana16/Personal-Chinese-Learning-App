@@ -919,6 +919,31 @@ care_card = prop_group('CareCard', (care_x, care_y - .46, .89))
 box('Ivory care note', (0, 0, 0), (.84, .07, .32), sand_light, .025, care_card)
 for z, width in [(.075, .58), (0, .48), (-.075, .54)]:
     box('Care note print', (0, -.039, z), (width, .012, .022), slate, .004, care_card)
+# A weekend plans bench north of Garden holds a movie reel, music gramophone, garden kite and invitation card.
+plans_x, plans_y = .05, 11.15
+box('Plans bench base', (plans_x, plans_y, .58), (2.88, .72, .80), dark_wood, .055)
+box('Plans bench top', (plans_x, plans_y, 1.00), (3.02, .90, .10), sand_light, .035)
+plan_movie = prop_group('PlanMovie', (plans_x - .96, plans_y, 1.05))
+box('Clapperboard base', (0, -.06, .18), (.56, .12, .34), slate, .02, plan_movie)
+box('Clapperboard top bar', (0, -.06, .39), (.56, .12, .08), sand_light, .01, plan_movie).rotation_euler.y = .14
+cylinder('Film reel disc', (0, .12, .32), .22, .06, rough_brass, vertices=24, bevel=.01, parent=plan_movie).rotation_euler.x = pi / 2
+torus('Film reel rim', (0, .12, .32), .22, .022, gold, plan_movie).rotation_euler.x = pi / 2
+plan_music = prop_group('PlanMusic', (plans_x, plans_y, 1.05))
+box('Music player box', (0, 0, .11), (.52, .44, .20), dark_wood, .025, plan_music)
+cylinder('Vinyl record', (0, 0, .23), .20, .02, slate, vertices=24, parent=plan_music)
+cylinder('Record label', (0, 0, .245), .07, .01, amber, vertices=20, parent=plan_music)
+cylinder('Gramophone neck', (.16, .12, .34), .04, .24, rough_brass, vertices=16, parent=plan_music)
+cylinder('Gramophone horn', (.04, -.02, .47), .17, .18, gold, vertices=24, bevel=.02, parent=plan_music).rotation_euler.x = .85
+plan_play = prop_group('PlanPlay', (plans_x + .96, plans_y, 1.05))
+kite = box('Garden kite body', (0, 0, .34), (.42, .06, .42), tile, .02, plan_play)
+kite.rotation_euler.y = pi / 4
+box('Kite trim band', (0, -.035, .34), (.24, .015, .24), amber, .01, plan_play).rotation_euler.y = pi / 4
+cylinder('Kite spool', (.22, -.12, .12), .08, .18, dark_wood, vertices=18, bevel=.01, parent=plan_play)
+sphere('Play ball', (-.20, -.12, .11), (.11, .11, .11), water_mark, plan_play)
+plan_invite = prop_group('PlanInvite', (plans_x, plans_y - .46, .89))
+box('Ivory Sunday plan', (0, 0, 0), (.84, .07, .32), sand_light, .025, plan_invite)
+for z, width in [(.075, .58), (0, .50), (-.075, .48)]:
+    box('Sunday plan print', (0, -.039, z), (width, .012, .022), slate, .004, plan_invite)
 for x in [-.38, 3.14]:
     for y in [.85, 3.04]:
         box('Column plinth', (x, y, .42), (.43, .43, .2), slate, .035)

@@ -38,7 +38,8 @@ Tea House now also has a daily meals table with breakfast, lunch and dinner mode
 Village Station now also has a route display with school, hospital and home models and a travel board for asking how friends travel and matching modes to destinations.
 Market now also has a shopping stall with clothes, fruit and mobile phone models and a store board for stock inquiries, price evaluations and purchase intentions.
 Clinic now also has a care table with a medical kit, evening pillow, water pitcher and care note for medical advice, reassurance and visiting a sick friend.
-The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Garden with leisure plans and invitations next.
+Garden now also has a weekend plans bench with a film reel, gramophone, garden kite and Sunday invitation card for leisure plans and evaluations.
+The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Classroom with school identity and language-study skills next.
 The comparison below records the starting point before this increment.
 See the [latest handover](../../HANDOVER.md) for the playable preview, desktop and mobile checks, and the next HSK 1 destination.
 
