@@ -1,4 +1,18 @@
 {
+  "welcome-requests": [
+    {"id":"07","text":"请问","pinyin":"qǐngwèn","meaning":"excuse me, may I ask"},
+    {"id":"08","text":"可以","pinyin":"kěyǐ","meaning":"may, can"},
+    {"id":"09","text":"打电话","pinyin":"dǎ diànhuà","meaning":"to make a phone call"},
+    {"id":"10","text":"请","pinyin":"qǐng","meaning":"please"},
+    {"id":"11","text":"坐","pinyin":"zuò","meaning":"to sit"},
+    {"id":"12","text":"吗","pinyin":"ma","meaning":"turns a statement into a yes-no question"},
+    {"id":"13","text":"高兴","pinyin":"gāoxìng","meaning":"happy, glad"},
+    {"id":"14","text":"忙","pinyin":"máng","meaning":"busy"},
+    {"id":"15","text":"很","pinyin":"hěn","meaning":"very"},
+    {"id":"16","text":"不","pinyin":"bù","meaning":"not"},
+    {"id":"17","text":"你","pinyin":"nǐ","meaning":"you"},
+    {"id":"18","text":"我","pinyin":"wǒ","meaning":"I, me"}
+  ],
   "gate-places": [
     {"id":"07","text":"商店","pinyin":"shāngdiàn","meaning":"shop, store"},
     {"id":"08","text":"饭店","pinyin":"fàndiàn","meaning":"restaurant"},

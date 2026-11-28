@@ -10,6 +10,9 @@ const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
 
 it('maps every word and scored listening prompt to its intended recording', () => {
   const expected: Record<string, string> = {
+    'welcome-requests/quiz-hear': '我不忙，很高兴。',
+    'welcome-requests/correct-hear': '我很忙，不打电话。',
+    'welcome-requests/review-hear': '我不忙，请问，我可以打电话吗？',
     'gate-places/quiz-hear': '我不喜欢商店，喜欢电影院。电影院很漂亮。',
     'gate-places/correct-hear': '我喜欢饭店，不喜欢电影院。饭店很好。',
     'gate-places/review-hear': '我喜欢商店，不喜欢饭店。商店很好。',
@@ -130,6 +133,32 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
     }
     for (const question of [...lesson.quiz, ...lesson.reviews]) checkQuestion(question);
   }
+});
+
+it('grades spoken and written guest requests and feelings while keeping Tea House unlocked', () => {
+  const lesson = getLessonDefinition('welcome-pavilion-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['welcome-pavilion-1-1']);
+  expect(getLessonDefinition('tea-house-1-1', 1)?.prerequisiteLessonIds).toEqual(lesson!.prerequisiteLessonIds);
+  const stimuli = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a guest request question');
+    expect(q.choices.map((c) => c.label).sort()).toEqual(['Feels happy', 'Is busy', 'Make a phone call']);
+    const source = q.notice?.detail ?? scripts['welcome-requests']![Number(q.audioId!.split(':').at(-1)) - 1]![1];
+    if (q.correctChoiceId === 'call') {
+      expect(source).toContain('可以打电话');
+      expect(source).not.toContain('不打电话');
+    } else if (q.correctChoiceId === 'happy') {
+      expect(source).toContain('很高兴');
+    } else if (q.correctChoiceId === 'busy') {
+      expect(source).toContain('很忙');
+      expect(source).not.toContain('不忙');
+    } else {
+      throw new Error('Unexpected choice: ' + q.correctChoiceId);
+    }
+    stimuli.add(q.skill + '/' + source);
+  }
+  expect(stimuli.size).toBe(8);
 });
 
 it('grades the liked place in speech and the requested quality on each village guide card', () => {

@@ -1,5 +1,23 @@
 # Handover
 
+## November 28 Welcome Pavilion requests and feelings
+
+**Make requests and share feelings** (`welcome-pavilion-1-2`) adds a second activity at the **Welcome** landmark in chapter 7, bringing the catalog to 25 lessons across 18 landmarks.
+Pass **Welcome a visitor** and select **Practice requests and feelings** on the result screen or choose the second activity under **Welcome** on the village map.
+The first Welcome Pavilion result retains **Travel to the next chapter** to Tea House.
+
+A Blender guest desk (`GuestPhone`, `GuestHappy`, `GuestBusy`) and an ivory guest note (`GuestNote`) stand east of Welcome Pavilion at `(7.80, -4.55)`.
+Twelve words in six two-word steps precede the exchange 请问，我可以打电话吗？可以，请坐。
+Spoken prompts and guest notes distinguish polite phone requests (`可以打电话`), happy (`很高兴`) and busy (`很忙`), including negated distractors (`不忙`, `不打电话`), with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 114 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 打电话 (24), 高兴 (57), 可以 (102), 忙 (118), 请 (165) and 请问 (166).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Tea House with daily meals, meal times and cooking exchanges (7.1, 7.2 and 7.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 40 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 120 web tests, production web build, and 4 Playwright Welcome Pavilion journeys on desktop and 360-pixel mobile Chromium passed.
+All 18 new Kokoro recordings (`welcome-requests-01.mp3` through `welcome-requests-18.mp3`) decoded cleanly with FFmpeg.
+The exported 8,725,412-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four guest-desk nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
 ## November 28 Village Gate place descriptions
 
 **Describe village places** (`village-gate-1-2`) adds a second activity at the **Gate** landmark in chapter 6, bringing the catalog to 24 lessons across 18 landmarks.

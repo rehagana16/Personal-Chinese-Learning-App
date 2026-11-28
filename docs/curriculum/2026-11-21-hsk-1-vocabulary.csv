@@ -11,7 +11,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 10,80,1,本1,běn,supply-stall/09
 11,80,1,边,biān,
 12,80,1,病,bìng,
-13,80,1,不,bù,festival-kitchen/16 | gate-places/15 | school-country/10 | weather-rain/15
+13,80,1,不,bù,festival-kitchen/16 | gate-places/15 | school-country/10 | weather-rain/15 | welcome-requests/16
 14,80,1,不客气,bú kèqi,welcome-pavilion/10
 15,80,1,不要,búyào,
 16,80,1,菜,cài,
@@ -22,7 +22,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 21,80,1,吃,chī,festival-kitchen/13 | tea-house/11
 22,80,1,出租车,chūzūchē,village-station/09
 23,80,1,穿,chuān,
-24,80,1,打电话,dǎ diànhuà,
+24,80,1,打电话,dǎ diànhuà,welcome-requests/09
 25,80,1,大,dà,stall-sizes/09
 26,80,1,大家,dàjiā,
 27,80,1,大学,dàxué,
@@ -55,7 +55,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 54,81,1,非常,fēicháng,
 55,81,1（3）,分,fēn,
 56,81,1,分钟,fēnzhōng,
-57,81,1,高兴,gāoxìng,
+57,81,1,高兴,gāoxìng,welcome-requests/13
 58,81,1,哥哥,gēge,school-family/15
 59,81,1,歌,gē,
 60,81,1,个,gè,
@@ -77,7 +77,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 76,81,1,号,hào,
 77,81,1,喝,hē,festival-kitchen/14 | tea-house/12
 78,81,1,和1,hé,school-yard/14
-79,81,1,很,hěn,gate-places/13 | weather-pavilion/08
+79,81,1,很,hěn,gate-places/13 | weather-pavilion/08 | welcome-requests/15
 80,81,1,后,hòu,
 81,82,1（3）,回,huí,
 82,82,1,会1,huì,
@@ -100,7 +100,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 99,82,1,看,kàn,
 100,82,1,看病,kànbìng,
 101,82,1,看见,kànjiàn,
-102,82,1,可以,kěyǐ,
+102,82,1,可以,kěyǐ,welcome-requests/08
 103,82,1,课,kè,
 104,82,1,口,kǒu,
 105,82,1,块,kuài,market/15
@@ -113,10 +113,10 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 112,82,1,零,líng,
 113,82,1,六,liù,school-age/11
 114,82,1,妈妈,māma,festival-kitchen/19 | garden/11 | school-family/14 | workshop/17
-115,82,1,吗,ma,clinic/14 | gate-places/18
+115,82,1,吗,ma,clinic/14 | gate-places/18 | welcome-requests/12
 116,82,1,买,mǎi,
 117,82,1,卖,mài,
-118,82,1,忙,máng,
+118,82,1,忙,máng,welcome-requests/14
 119,82,1,猫,māo,
 120,82,1,没关系,méi guānxi,welcome-pavilion/12
 121,83,1,没事,méishì,
@@ -144,7 +144,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 143,83,1,男朋友,nánpéngyou,
 144,83,1,呢,ne,
 145,83,1,能,néng,
-146,83,1,你,nǐ,classroom/15 | clinic/12 | festival-kitchen/18 | gate-places/16 | school-age/07 | school-country/07 | school-yard/15 | stall-sizes/11 | tea-house/13 | workshop/13
+146,83,1,你,nǐ,classroom/15 | clinic/12 | festival-kitchen/18 | gate-places/16 | school-age/07 | school-country/07 | school-yard/15 | stall-sizes/11 | tea-house/13 | welcome-requests/17 | workshop/13
 147,83,1,你好,nǐ hǎo,introductions/07 | welcome-pavilion/07
 148,83,1,你们,nǐmen,
 149,83,1,年,nián,
@@ -163,8 +163,8 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 162,84,1,千,qiān,
 163,84,1,前,qián,
 164,84,1,钱,qián,market/14
-165,84,1,请,qǐng,
-166,84,1,请问,qǐngwèn,
+165,84,1,请,qǐng,welcome-requests/10
+166,84,1,请问,qǐngwèn,welcome-requests/07
 167,84,1,去,qù,
 168,84,1,去年,qùnián,
 169,84,1,热,rè,weather-pavilion/10
@@ -219,7 +219,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 218,85,1,喂1,wèi,
 219,85,1,问,wèn,
 220,85,1,问题,wèntí,
-221,85,1,我,wǒ,classroom/16 | clinic/11 | festival-kitchen/17 | garden/13 | gate-places/17 | school-age/08 | school-country/08 | school-family/11 | school-yard/13 | stall-sizes/12 | tea-house/14 | workshop/14
+221,85,1,我,wǒ,classroom/16 | clinic/11 | festival-kitchen/17 | garden/13 | gate-places/17 | school-age/08 | school-country/08 | school-family/11 | school-yard/13 | stall-sizes/12 | tea-house/14 | welcome-requests/18 | workshop/14
 222,85,1,我们,wǒmen,
 223,85,1,五,wǔ,market/11
 224,85,1,午饭,wǔfàn,
@@ -296,6 +296,6 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 295,87,1,桌子,zhuōzi,
 296,87,1,字,zì,
 297,87,1,昨天,zuótiān,
-298,87,1,坐,zuò,village-station/10
+298,87,1,坐,zuò,village-station/10 | welcome-requests/11
 299,87,1,做,zuò,
 300,87,1,做饭,zuò fàn,

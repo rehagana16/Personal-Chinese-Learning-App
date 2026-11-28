@@ -785,6 +785,34 @@ place_board = prop_group('GatePlaceBoard', (places_x, places_y - .46, .89))
 box('Ivory village guide', (0, 0, 0), (.84, .07, .32), sand_light, .025, place_board)
 for z, width in [(.075, .56), (0, .48), (-.075, .60)]:
     box('Guide board print', (0, -.039, z), (width, .012, .022), slate, .004, place_board)
+# A guest desk east of Welcome Pavilion holds a desk phone, warm medallion, busy ledger stack and note.
+guest_x, guest_y = 7.80, -4.55
+box('Guest desk base', (guest_x, guest_y, .58), (2.88, .72, .80), dark_wood, .055)
+box('Guest desk shelf', (guest_x, guest_y, 1.00), (3.02, .90, .10), sand_light, .035)
+guest_phone = prop_group('GuestPhone', (guest_x - .96, guest_y, 1.05))
+box('Phone body', (0, 0, .16), (.56, .46, .30), slate, .03, guest_phone)
+cylinder('Phone dial', (0, -.22, .18), .14, .05, gold, vertices=24, bevel=.01, parent=guest_phone).rotation_euler.x = pi / 2
+for side in (-1, 1):
+    box('Phone cradle post', (side * .18, 0, .34), (.08, .12, .10), rough_brass, .01, guest_phone)
+    sphere('Phone earpiece', (side * .28, 0, .42), (.11, .11, .09), dark_wood, guest_phone)
+cylinder('Phone handset', (0, 0, .42), .055, .52, dark_wood, bevel=.01, parent=guest_phone).rotation_euler.y = pi / 2
+guest_happy = prop_group('GuestHappy', (guest_x, guest_y, 1.05))
+box('Happy stand base', (0, 0, .06), (.58, .36, .12), dark_wood, .02, guest_happy)
+cylinder('Happy plaque', (0, 0, .38), .28, .09, amber, vertices=28, bevel=.02, parent=guest_happy).rotation_euler.x = pi / 2
+torus('Happy plaque rim', (0, 0, .38), .28, .028, gold, guest_happy).rotation_euler.x = pi / 2
+for side in (-1, 1):
+    sphere('Happy lantern bead', (side * .10, -.06, .43), (.035, .03, .035), dark_wood, guest_happy)
+box('Happy smile bar', (0, -.06, .30), (.20, .03, .04), dark_wood, .01, guest_happy)
+guest_busy = prop_group('GuestBusy', (guest_x + .96, guest_y, 1.05))
+box('Busy tray base', (0, 0, .08), (.68, .50, .14), dark_wood, .02, guest_busy)
+for idx, (mat, rot) in enumerate([(porcelain, .06), (sand_light, -.05), (tile, .04), (porcelain, -.03)]):
+    ledger = box('Busy ledger', (0, 0, .19 + idx * .10), (.56, .40, .08), mat, .015, guest_busy)
+    ledger.rotation_euler.z = rot
+cylinder('Busy stamp seal', (.18, -.16, .62), .06, .14, rough_brass, bevel=.01, parent=guest_busy)
+guest_note = prop_group('GuestNote', (guest_x, guest_y - .46, .89))
+box('Ivory guest note', (0, 0, 0), (.84, .07, .32), sand_light, .025, guest_note)
+for z, width in [(.075, .58), (0, .44), (-.075, .52)]:
+    box('Guest note print', (0, -.039, z), (width, .012, .022), slate, .004, guest_note)
 for x in [-.38, 3.14]:
     for y in [.85, 3.04]:
         box('Column plinth', (x, y, .42), (.43, .43, .2), slate, .035)

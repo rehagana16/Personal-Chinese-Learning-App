@@ -36,11 +36,11 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 5.2 | Ask and answer about a place and express likes or dislikes. | Private practice asks where a place is and whether someone likes a shop, restaurant or cinema, with spoken preferences assessed by ear. Assessed speaking remains open. |
 | 5.3 | Give a short description of a place. | Private practice gives a location and describes a place as new, pretty or good, paired with a reading quiz on written descriptions. Independent spoken assessment remains open. |
 | 5.4 | Recognize place names and direction information on signs. | Quiz reads the destination and arrow, and the second activity reads place descriptions on a village guide. |
-| **6** | **Everyday social exchanges, p. 6** | [Welcome Pavilion](../../apps/api/src/lesson/welcome-pavilion.ts) |
+| **6** | **Everyday social exchanges, p. 6** | [Polite replies](../../apps/api/src/lesson/welcome-pavilion.ts) and [requests and feelings](../../apps/api/src/lesson/welcome-requests.ts) |
 | 6.1 | Understand and exchange polite expressions. | Quiz selects a reply to a spoken expression. Learners rehearse the reply privately. Spoken delivery is open. |
-| 6.2 | Understand and make simple inquiries or requests. | Asking for help, making choices and telephone exchanges need a task. |
-| 6.3 | Understand and express a need or feeling. | Expressing needs and feelings in a social exchange remains open. |
-| 6.4 | Read politeness and intentions in short messages. | Quiz reads polite messages. Written intentions remain open. |
+| 6.2 | Understand and make simple inquiries or requests. | Quizzes identify a polite phone request by ear and in a guest note, and learners rehearse asking 请问，我可以打电话吗？ and granting permission privately. Broader help inquiries and assessed speaking remain open. |
+| 6.3 | Understand and express a need or feeling. | Quizzes distinguish happy, busy and a phone request in spoken prompts and guest notes, including negated states like 不忙. Spoken expression of wider needs and feelings remains open. |
+| 6.4 | Read politeness and intentions in short messages. | Quizzes read polite replies in visitor messages and distinguish phone requests and feelings in short guest notes. |
 | **7** | **Everyday meals, p. 6** | [Tea House](../../apps/api/src/lesson/tea-house.ts) |
 | 7.1 | Understand simple statements about meals. | Quiz matches a guest's food and drink preferences. Who is eating, where and when are open. |
 | 7.2 | Ask and answer about eating and cooking. | Private practice covers food and drink questions. Cooking and meal arrangements are open. |
@@ -86,5 +86,5 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity extends Welcome Pavilion with simple inquiries, requests and expressing needs or feelings (6.2 and 6.3).
+The next proposed activity extends Tea House with daily meals, meal times and cooking exchanges (7.1, 7.2 and 7.3).
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

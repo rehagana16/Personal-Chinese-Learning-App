@@ -33,7 +33,8 @@ Learners hear six pairs of words, open the physical board and identify both time
 Supply Stall now also has a shelf with four selectable models for listening to size requests and matching shelf labels.
 Weather Pavilion now also has a rain-and-snow stand with four selectable forecast plaques, a weather question, spoken reports and written forecast slips.
 Village Gate now also has a neighborhood stand with shop, restaurant and cinema models for spoken preferences and written place descriptions.
-The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Welcome Pavilion with simple inquiries, requests and feelings next.
+Welcome Pavilion now also has a guest desk with a telephone, happy plaque, busy ledger stack and guest note for polite phone requests and everyday feelings.
+The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Tea House with daily meals and cooking exchanges next.
 The comparison below records the starting point before this increment.
 See the [latest handover](../../HANDOVER.md) for the playable preview, desktop and mobile checks, and the next HSK 1 destination.
 

@@ -21,6 +21,7 @@ const views = {
   gate: { target: [-6.42, .80, -2.98], span: 4.9 },
   places: { target: [-9.75, 1.29, -3.20], span: 3.8 },
   welcome: { target: [3.85, 1.0, 4.75], span: 4.55 },
+  guest: { target: [7.80, 1.29, 4.55], span: 3.8 },
   tea: { target: [-1.65, 1.12, 5.22], span: 4.5 },
   garden: { target: [.05, .97, -7.35], span: 4.5 },
   classroom: { target: [4.2, 1.18, 8.2], span: 4.6 },
@@ -208,7 +209,7 @@ export async function mountVillage(
       if (next === 'weather') offset.set(5, 8, -16);
       if (next === 'notice') offset.set(14, 7, 9);
       if (next === 'tea') offset.set(3, 15, 15);
-      const closeUp = ['market', 'clinic', 'garden', 'classroom', 'yard', 'workshop', 'kitchen', 'stock', 'rain', 'places'].includes(next);
+      const closeUp = ['market', 'clinic', 'garden', 'classroom', 'yard', 'workshop', 'kitchen', 'stock', 'rain', 'places', 'guest'].includes(next);
       if (next === 'station' || closeUp) offset.set(2.6, 9.4, 16);
       // Keep neighboring buildings in front of the counter out of its close-up.
       camera.near = closeUp ? offset.length() - 1.9 : .1;

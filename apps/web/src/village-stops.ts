@@ -3,6 +3,7 @@ const noticeBoard = { label: 'Notice', name: 'School Notice Board', anchor: 'Sto
 const supplyStall = { label: 'Shop', name: 'Supply Stall', anchor: 'Stop_SupplyStall', mesh: 'SupplyCounter', scene: 'stall' } as const;
 const weatherPavilion = { label: 'Weather', name: 'Weather Pavilion', anchor: 'Stop_Weather', mesh: 'WeatherCanopy', scene: 'weather' } as const;
 const villageGate = { label: 'Gate', name: 'Village Gate', anchor: 'Stop_Gate', mesh: 'GateRoof', scene: 'gate' } as const;
+const welcomePavilion = { label: 'Welcome', name: 'Welcome Pavilion', anchor: 'Stop_Welcome', mesh: 'WelcomeRoof', scene: 'welcome' } as const;
 
 export const villageStops = {
   'first-numbers-1-1': { label: 'Listen', name: 'Lantern Courtyard', anchor: 'Stop_Listening', mesh: 'Lantern_02', scene: 'listen' },
@@ -20,7 +21,8 @@ export const villageStops = {
   'weather-pavilion-1-2': { ...weatherPavilion, scene: 'rain' },
   'village-gate-1-1': villageGate,
   'village-gate-1-2': { ...villageGate, scene: 'places' },
-  'welcome-pavilion-1-1': { label: 'Welcome', name: 'Welcome Pavilion', anchor: 'Stop_Welcome', mesh: 'WelcomeRoof', scene: 'welcome' },
+  'welcome-pavilion-1-1': welcomePavilion,
+  'welcome-pavilion-1-2': { ...welcomePavilion, scene: 'guest' },
   'tea-house-1-1': { label: 'Tea', name: 'Tea House', anchor: 'Stop_Tea', mesh: 'TeaRoof', scene: 'tea' },
   'village-station-1-1': { label: 'Station', name: 'Village Station', anchor: 'Stop_Station', mesh: 'StationBoard', scene: 'station' },
   'market-1-1': { label: 'Market', name: 'Market', anchor: 'Stop_Market', mesh: 'MarketAwning', scene: 'market' },
