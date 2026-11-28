@@ -895,6 +895,30 @@ shop_tag = prop_group('ShopTag', (shop_x, shop_y - .46, .89))
 box('Ivory store board', (0, 0, 0), (.84, .07, .32), sand_light, .025, shop_tag)
 for z, width in [(.075, .58), (0, .46), (-.075, .56)]:
     box('Store board print', (0, -.039, z), (width, .012, .022), slate, .004, shop_tag)
+# A care table west of Clinic holds a doctor's kit, evening pillow, warm water pitcher and care note.
+care_x, care_y = -9.80, 6.80
+box('Care table base', (care_x, care_y, .58), (2.88, .72, .80), dark_wood, .055)
+box('Care table top', (care_x, care_y, 1.00), (3.02, .90, .10), sand_light, .035)
+care_doctor = prop_group('CareDoctor', (care_x - .96, care_y, 1.05))
+box('Medical kit box', (0, 0, .20), (.62, .38, .38), porcelain, .03, care_doctor)
+box('Medical kit handle', (0, 0, .43), (.26, .08, .08), dark_wood, .015, care_doctor)
+box('Kit cross upright', (0, -.20, .20), (.07, .03, .22), edge, .008, care_doctor)
+box('Kit cross arms', (0, -.20, .20), (.22, .03, .07), edge, .008, care_doctor)
+for side in (-1, 1):
+    box('Kit latch', (side * .18, -.20, .34), (.06, .03, .05), gold, .006, care_doctor)
+care_sleep = prop_group('CareSleep', (care_x, care_y, 1.05))
+box('Sleep blanket fold', (0, 0, .11), (.72, .50, .18), water_mark, .04, care_sleep)
+box('Sleep pillow', (0, -.03, .24), (.54, .34, .14), sand_light, .05, care_sleep)
+sphere('Evening bedside glow', (.28, .18, .25), (.08, .08, .10), amber, care_sleep)
+care_water = prop_group('CareWater', (care_x + .96, care_y, 1.05))
+cylinder('Water pitcher', (-.10, 0, .24), .18, .44, porcelain, vertices=24, bevel=.025, parent=care_water)
+torus('Pitcher handle', (.09, 0, .26), .11, .025, rough_brass, care_water).rotation_euler.x = pi / 2
+cylinder('Care tumbler', (.22, -.06, .14), .10, .24, water_mark, vertices=20, bevel=.015, parent=care_water)
+cylinder('Care water top', (.22, -.06, .26), .085, .012, water, vertices=20, parent=care_water)
+care_card = prop_group('CareCard', (care_x, care_y - .46, .89))
+box('Ivory care note', (0, 0, 0), (.84, .07, .32), sand_light, .025, care_card)
+for z, width in [(.075, .58), (0, .48), (-.075, .54)]:
+    box('Care note print', (0, -.039, z), (width, .012, .022), slate, .004, care_card)
 for x in [-.38, 3.14]:
     for y in [.85, 3.04]:
         box('Column plinth', (x, y, .42), (.43, .43, .2), slate, .035)

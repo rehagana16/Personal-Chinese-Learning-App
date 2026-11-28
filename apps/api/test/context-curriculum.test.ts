@@ -10,6 +10,9 @@ const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
 
 it('maps every word and scored listening prompt to its intended recording', () => {
   const expected: Record<string, string> = {
+    'clinic-care/quiz-hear': '你生病了，不要工作，多喝水吧。晚上我去看你。',
+    'clinic-care/correct-hear': '你生病了，不要工作，去看病吧。晚上我去看你。',
+    'clinic-care/review-hear': '没事，晚上不要工作，多睡觉吧。我去看你。',
     'market-shopping/quiz-hear': '手机太贵了，我不买。衣服不贵，我想买衣服。',
     'market-shopping/correct-hear': '没有水果卖。手机不贵，很便宜，我想买手机。',
     'market-shopping/review-hear': '没有衣服卖。水果很便宜，我想买水果。',
@@ -142,6 +145,24 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
     }
     for (const question of [...lesson.quiz, ...lesson.reviews]) checkQuestion(question);
   }
+});
+
+it('grades spoken medical advice and care notes while keeping Garden unlocked', () => {
+  const lesson = getLessonDefinition('clinic-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['clinic-1-1']);
+  expect(getLessonDefinition('garden-1-1', 1)?.prerequisiteLessonIds).toEqual(lesson!.prerequisiteLessonIds);
+  const advice: Record<string, string> = { doctor: '去看病', sleep: '多睡觉', water: '多喝水' };
+  const stimuli = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a clinic care question');
+    expect(q.choices.map((c) => c.label).sort()).toEqual(['Drink more water', 'Get more sleep', 'See a doctor']);
+    const source = q.notice?.detail ?? scripts['clinic-care']![Number(q.audioId!.split(':').at(-1)) - 1]![1];
+    const matches = Object.entries(advice).filter(([, phrase]) => source.includes(phrase));
+    expect(matches.map(([id]) => id), source).toEqual([q.correctChoiceId]);
+    stimuli.add(q.skill + '/' + source);
+  }
+  expect(stimuli.size).toBe(8);
 });
 
 it('grades spoken purchase intentions and store-board stock status while keeping Clinic unlocked', () => {

@@ -1,4 +1,22 @@
 {
+  "clinic-care": [
+    {"id":"07","text":"生病","pinyin":"shēngbìng","meaning":"to fall ill, be sick"},
+    {"id":"08","text":"看病","pinyin":"kànbìng","meaning":"to see a doctor"},
+    {"id":"09","text":"没事","pinyin":"méishì","meaning":"it is all right, nothing serious"},
+    {"id":"10","text":"不要","pinyin":"búyào","meaning":"do not, should not"},
+    {"id":"11","text":"多","pinyin":"duō","meaning":"more, much"},
+    {"id":"12","text":"吧","pinyin":"ba","meaning":"softens a suggestion or piece of advice"},
+    {"id":"13","text":"睡觉","pinyin":"shuìjiào","meaning":"to sleep"},
+    {"id":"14","text":"看","pinyin":"kàn","meaning":"to visit, see"},
+    {"id":"15","text":"晚上","pinyin":"wǎnshang","meaning":"evening, night"},
+    {"id":"16","text":"工作","pinyin":"gōngzuò","meaning":"to work"},
+    {"id":"17","text":"喝","pinyin":"hē","meaning":"to drink"},
+    {"id":"18","text":"水","pinyin":"shuǐ","meaning":"water"},
+    {"id":"19","text":"去","pinyin":"qù","meaning":"to go"},
+    {"id":"20","text":"了","pinyin":"le","meaning":"marks a new state (as in 生病了)"},
+    {"id":"21","text":"我","pinyin":"wǒ","meaning":"I, me"},
+    {"id":"22","text":"你","pinyin":"nǐ","meaning":"you"}
+  ],
   "market-shopping": [
     {"id":"07","text":"衣服","pinyin":"yīfu","meaning":"clothes"},
     {"id":"08","text":"水果","pinyin":"shuǐguǒ","meaning":"fruit"},

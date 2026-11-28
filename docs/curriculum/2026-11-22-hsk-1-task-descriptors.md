@@ -57,10 +57,10 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 9.2 | Ask and answer about products. | Private practice asks for a price and asks 有水果卖吗？ with seller replies on availability and value. Assessed speaking remains open. |
 | 9.3 | Express a purchase intention and describe a purchase. | Supply Stall models ordering and Market models 我想买水果 plus price evaluations. Independent spoken purchase descriptions remain open. |
 | 9.4 | Read product labels. | Quizzes read product names and prices on shelf labels and match stock and value status on a three-row store board. Production and expiry dates remain open. |
-| **10** | **Illness and visiting, p. 7** | [Clinic](../../apps/api/src/lesson/clinic.ts) |
-| 10.1 | Understand illness, medical wishes, simple advice and reassurance. | Quiz identifies what the speaker wants when ill. Advice and reassurance are open. |
-| 10.2 | Tell someone one is ill and express a wish for care. | Private practice reports illness and asks for a doctor. Spoken assessment is open. |
-| 10.3 | Offer to visit and comfort a sick person. | Offers to visit and words of comfort need teaching and assessment. The clinic's reading quiz is supplementary. |
+| **10** | **Illness and visiting, p. 7** | [Patient wishes](../../apps/api/src/lesson/clinic.ts) and [advice and visits](../../apps/api/src/lesson/clinic-care.ts) |
+| 10.1 | Understand illness, medical wishes, simple advice and reassurance. | Quizzes identify what a speaker wants when ill and identify advised recovery actions (去看病, 多睡觉, 多喝水) alongside reassurance (没事) and prohibitions (不要工作). |
+| 10.2 | Tell someone one is ill and express a wish for care. | Private practice reports illness (我生病了) and asks for a doctor. Assessed speaking remains open. |
+| 10.3 | Offer to visit and comfort a sick person. | Private practice models offering to visit (晚上我去看你), reassuring (没事) and giving recovery advice, paired with listening checks and supplementary care-note reading. Assessed speaking remains open. |
 | **11** | **Leisure, p. 7** | [Garden](../../apps/api/src/lesson/garden.ts) |
 | 11.1 | Understand questions or descriptions about leisure preferences. | Quiz identifies a family member's favorite activity. |
 | 11.2 | Ask and answer about preferences and arrangements. | Private practice asks about Dad and answers for oneself. Spoken arrangements are open. |
@@ -86,5 +86,5 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity extends Clinic with medical advice, reassurance and visiting a sick friend (10.1, 10.2 and 10.3).
+The next proposed activity extends Garden with leisure plans and invitations with friends (11.2 and 11.3).
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

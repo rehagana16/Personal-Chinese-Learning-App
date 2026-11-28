@@ -1,5 +1,24 @@
 # Handover
 
+## November 28 Clinic advice and visiting
+
+**Give advice and comfort a friend** (`clinic-1-2`) adds a second activity at the **Clinic** landmark in chapter 11, bringing the catalog to 29 lessons across 18 landmarks.
+Pass **Visit the clinic** and select **Give advice and comfort a friend** on the result screen or choose the second activity under **Clinic** on the village map.
+The first Clinic result retains **Travel to the next chapter** to Garden.
+
+A Blender care table (`CareDoctor`, `CareSleep`, `CareWater`) and an ivory care note (`CareCard`) stand west of Clinic at `(-9.80, 6.80)`.
+Sixteen words in eight two-word steps precede the exchange 你生病了，晚上我去看你。没事，不要工作，多喝水，多睡觉吧。
+Spoken recordings and supplementary care notes combine reassurance (`没事`), prohibitions (`不要工作`), visit offers (`晚上我去看你`) and recovery recommendations (`去看病`, `多睡觉`, `多喝水`), with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 150 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 吧 (4), 不要 (15), 多 (46), 看 (99), 看病 (100), 没事 (121), 生病 (183), 睡觉 (195) and 晚上 (217).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Garden with leisure plans and invitations with friends (11.2 and 11.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 44 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 124 web tests, production web build, and 4 Playwright Clinic journeys on desktop and 360-pixel mobile Chromium passed.
+Also guarded the original Clinic journey in `apps/web/e2e/lesson.spec.ts` to wait for listening choice radios to enable after `Play sound` before mesh picking.
+All 22 new Kokoro recordings (`clinic-care-01.mp3` through `clinic-care-22.mp3`) decoded cleanly with FFmpeg.
+The exported 9,677,204-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four care-table nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
 ## November 28 Market stock and value
 
 **Ask about stock and value** (`market-1-2`) adds a second activity at the **Market** landmark in chapter 10, bringing the catalog to 28 lessons across 18 landmarks.

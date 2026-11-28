@@ -2181,6 +2181,7 @@ test('hears a patient’s wish and reads the daily plan at Clinic', async ({ pag
   await next();
   await expect(scene.getByRole('radio').first()).toBeDisabled();
   await scene.getByRole('button', { name: 'Play sound' }).click();
+  await expect(scene.getByRole('radio').first()).toBeEnabled();
   for (const [label, x, y] of [['See a doctor', .27, .40], ['Drink water', .73, .54], ['Rest', .50, .51]] as const) {
     await pick(x, y);
     await expect(scene.getByRole('radio', { name: label, exact: true })).toBeChecked();
@@ -2246,6 +2247,94 @@ test('hears a patient’s wish and reads the daily plan at Clinic', async ({ pag
     await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
+});
+
+test('gives care advice and visits a sick friend at Clinic and reviews both skills', async ({ page, db, harness }, info) => {
+  test.setTimeout(180_000);
+  const mobile = info.project.name === 'mobile';
+  const passed = await db.session.create({ data: { userId: browserUserId, goalReps: 40, lessonId: 'clinic-1-1',
+    lessonVersion: 1, lessonPhase: 'passed', completedAt: new Date() } });
+  await page.goto(harness.webUrl);
+  await page.getByRole('button', { name: /Clinic, Give advice and comfort a friend, Ready/ }).click();
+  await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+  await page.goto(harness.webUrl + '/lesson-session/' + passed.id);
+  await expect(page.getByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  await page.getByRole('button', { name: 'Give advice and comfort a friend' }).click();
+  const scene = page.locator('.village-care');
+  const { next, check } = sceneControls(page, scene, mobile);
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  const note = scene.getByRole('group', { name: 'Care note', exact: true });
+  const open = scene.getByText('Read care note', { exact: true });
+  for (const [index, word] of ['生病', '没事', '多', '睡觉', '晚上', '喝', '去', '我'].entries()) {
+    const sound = scene.getByRole('button', { name: 'Hear ' + word, exact: true });
+    await expect(sound).toBeVisible();
+    await sound.click();
+    const audio = sound.locator('..').locator('audio');
+    await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(0);
+    expect(await audio.evaluate((a: HTMLAudioElement) => [a.playbackRate, a.preservesPitch])).toEqual([.65, true]);
+    expect(decodeURIComponent(await audio.getAttribute('src') ?? '')).toContain('dialogue:clinic-care:' + ['07', '09', '11', '13', '15', '17', '19', '21'][index]);
+    await next();
+  }
+  await scene.getByRole('button', { name: 'Play line 1' }).click();
+  await next();
+  await expect(page.getByRole('heading', { name: 'Read a care note' })).toBeVisible();
+  await page.reload();
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  await expect(note).toBeHidden();
+  await open.click();
+  await expect(note).toContainText('没事，不要工作，多喝水吧。');
+  await verifyLayout(page);
+  await page.screenshot({ path: info.outputPath('clinic-care-note.png'), fullPage: true });
+  async function practice(hearing: boolean) {
+    if (hearing) await scene.getByRole('button', { name: 'Play sound' }).click();
+    else await open.click();
+    await scene.getByRole('radio', { name: hearing ? 'Get more sleep' : 'See a doctor', exact: true }).check();
+    await check();
+  }
+  await next();
+  await practice(true);
+  await next();
+  await practice(false);
+  await next();
+  await page.getByRole('button', { name: 'Start group quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Group quiz', exact: true })).toBeVisible();
+  await answer(page, harness.apiUrl, mobile ? 'Drink more water' : 'See a doctor', mobile, mobile);
+  await open.focus();
+  await page.keyboard.press('Enter');
+  await expect(note).toContainText('没事，晚上不要工作，多睡觉吧。');
+  await answer(page, harness.apiUrl, mobile ? 'See a doctor' : 'Get more sleep', mobile, !mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: mobile ? 'Read a care note' : 'Comfort a sick friend' })).toBeVisible();
+  if (mobile) {
+    await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }));
+    await page.reload();
+    await expect(scene).toHaveAttribute('data-world', 'fallback');
+  }
+  await next();
+  await practice(!mobile);
+  await page.getByRole('button', { name: 'Start corrective quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Corrective quiz', exact: true })).toBeVisible();
+  if (mobile) await open.click();
+  await answer(page, harness.apiUrl, mobile ? 'Drink more water' : 'See a doctor', mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: 'Chapter passed' })).toBeVisible();
+  const reviews = await db.reviewState.findMany({ where: { userId: browserUserId } });
+  expect(reviews.map((r) => r.atomId).sort()).toEqual(['objective:clinic-care:hear-advice', 'objective:clinic-care:read-care-note']);
+  harness.setNow(new Date(Math.max(...reviews.map((r) => r.dueAt!.getTime())) + 1000));
+  await page.getByRole('link', { name: 'Back to Today' }).click();
+  await openDueReview(page);
+  for (let i = 0; i < 2; i++) {
+    await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
+    const sound = page.getByRole('button', { name: 'Play sound', exact: true });
+    const hearing = await sound.count() > 0;
+    if (hearing) await sound.click();
+    else await expect(page.getByRole('group', { name: 'Care note', exact: true })).toContainText('你生病了，去看病吧。晚上我去看你。');
+    await page.getByRole('radio', { name: hearing ? 'Get more sleep' : 'See a doctor', exact: true }).check();
+    await page.getByRole('button', { name: 'Submit answer' }).click();
+    await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  expect(await db.session.findUnique({ where: { id: passed.id } })).toEqual(passed);
 });
 
 test('matches family hobbies and finds a time and place at Garden', async ({ page, db, harness }, info) => {
