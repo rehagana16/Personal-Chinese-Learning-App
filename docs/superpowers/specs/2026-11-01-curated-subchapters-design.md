@@ -1,7 +1,9 @@
 # Curated chapters and grouped quizzes
 
 Date: 2026-11-01.
-Status: Pilot content and lesson pacing approved for implementation planning on 2026-11-03; pronunciation review is a required pending release check.
+Status: Pilot content and pacing approved on 2026-11-03.
+Local implementation began on 2026-11-18 from merged PR #7.
+Mandarin-speaker pronunciation review remains required before release.
 
 ## Approval recorded on 2026-11-03
 
@@ -16,6 +18,14 @@ Give learning a meaningful chapter and subchapter structure.
 Teach a small related group before assessing it, then allow immediate progression after the group and any necessary correction are completed.
 Keep spaced repetition responsible for long-term retention.
 This changes curriculum organization and progression, not only the timing of quiz screens.
+
+## Adventure map follow-up (2026-11-18)
+
+Today presents the first-numbers chapter as an illustrated trail with selectable stops for listening, recognition, and writing.
+The current stop is selected on arrival, and selecting another stop previews its goal, quiz length, and unlock status.
+An available stop starts the lesson, an active stop resumes its saved session, and a passed stop opens its saved result.
+Inside a stop, the stage indicator reflects the current learning, practice, quiz, or corrective activity.
+The existing catalog and session API remain the source of truth for unlocks, completion, and resume position.
 
 ## Agreed requirements
 
@@ -102,7 +112,7 @@ Subchapter 1.3 teaches all three writing patterns before three writing and two m
 The supporting horizontal stroke is taught in context, without a separate scored stroke-name quiz.
 This supersedes the earlier writing-first illustrative example; the complete sound-part inventory is not a prerequisite for the beginner's whole-word listening tasks.
 
-## Current implementation constraints
+## Implementation baseline before the pilot
 
 - `apps/api/src/session/session-service.ts:174` currently assigns a teaching phase per new atom-skill pair.
 - `apps/api/src/session/rep-service.ts:119` currently appends one later retry per initially incorrect guided quiz rep.

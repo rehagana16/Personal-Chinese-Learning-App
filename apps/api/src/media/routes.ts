@@ -2,10 +2,12 @@ import { lstat, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { audioBasenameSchema } from '@app/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
+import { lessonWords } from './lesson-words.js';
 
 const MAX_MP3_BYTES = 256 * 1024;
 const MAX_PCM_BYTES = 4 * 1024 * 1024;
@@ -13,6 +15,26 @@ const MAX_STDERR_BYTES = 16 * 1024;
 const DECODE_TIMEOUT_MS = 5_000;
 const DECODE_CACHE_LIMIT = 256;
 const MAX_CONCURRENT_DECODES = 4;
+// Replace these exact pinned Piper clips for every atom that references them.
+const piperVoice = '820d64ac16048fbcf38dd0823d37fab5f5e0c2bd71b01ca5a50f553fac19e746';
+const recordedClips = new Map(['yi1', 'er4', 'san1'].map((reading) => [
+  `syllable_${reading}_${piperVoice}`,
+  fileURLToPath(new URL(`./recordings/${reading}.mp3`, import.meta.url)),
+]));
+const dialogueClips = new Set(
+  Object.entries(lessonWords).flatMap(([chapter, words]) =>
+    ['01', '02', '03', '04', '05', '06', ...words.map((word) => word.id)].map((line) => chapter + '-' + line)),
+);
+export function lessonDialogueBasename(id: string): string | null {
+  const match = /^dialogue:([a-z-]+):([0-9]{2})$/.exec(id);
+  if (!match) return null;
+  const basename = match[1] + '-' + match[2];
+  return dialogueClips.has(basename) ? basename : null;
+}
+
+for (const basename of dialogueClips) {
+  recordedClips.set(basename, fileURLToPath(new URL(`./recordings/${basename}.mp3`, import.meta.url)));
+}
 const decodeCache = new Map<string, Promise<boolean>>();
 const decodeWaiters: Array<() => void> = [];
 let activeDecodes = 0;
@@ -140,10 +162,9 @@ export async function readUsableAudio(
   audioBasename: string | null,
   audioDir: string | undefined,
 ): Promise<Buffer | null> {
-  if (audioDir === undefined || !audioDir || !audioBasenameSchema.safeParse(audioBasename).success) {
-    return null;
-  }
-  const path = join(audioDir, `${audioBasename}.mp3`);
+  if (audioBasename === null || !audioBasenameSchema.safeParse(audioBasename).success) return null;
+  const path = recordedClips.get(audioBasename) ?? (audioDir ? join(audioDir, `${audioBasename}.mp3`) : null);
+  if (path === null) return null;
   try {
     const file = await lstat(path);
     if (!file.isFile() || file.size < 64 || file.size > MAX_MP3_BYTES) return null;
@@ -168,8 +189,9 @@ export async function hasUsableAudio(
 export function registerMediaRoutes(app: FastifyInstance, db: Db, audioDir: string | undefined): void {
   app.get('/media/:atomId', async (request, reply) => {
     const { atomId } = request.params as { atomId: string };
-    const atom = await db.atom.findUnique({ where: { id: atomId }, select: { audioBasename: true } });
-    const bytes = await readUsableAudio(atom?.audioBasename ?? null, audioDir);
+    const basename = atomId.startsWith('dialogue:') ? lessonDialogueBasename(atomId)
+      : (await db.atom.findUnique({ where: { id: atomId }, select: { audioBasename: true } }))?.audioBasename ?? null;
+    const bytes = await readUsableAudio(basename, audioDir);
     if (bytes === null) return reply.code(404).send({ error: 'media_not_found' });
     return reply.type('audio/mpeg').send(Readable.from(bytes));
   });

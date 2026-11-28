@@ -29,7 +29,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 it('shows structural frontier and every required occurrence', async () => {
   vi.stubGlobal('fetch', vi.fn(async (path: string) => json(path.includes('/progress/') ? neighborhood : page)));
   mount();
-  expect(await screen.findByRole('heading', { name: 'Map' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Notebook' })).toBeVisible();
   expect(await screen.findByText('New skills available', { selector: 'strong' })).toBeVisible();
   expect(screen.getByText(/daily limits, backlog, and usable media/i)).toBeVisible();
   expect(screen.getByText(/write: started/i)).toBeVisible();

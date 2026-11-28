@@ -5,19 +5,13 @@ import { guidedSummarySchema, repReceiptSchema, repResultSchema, sessionViewSche
 import { apiGet, apiPost, ApiError } from '../api.js';
 import { initialSessionState, reduceSession } from '../session/session-machine.js';
 import { DrillInput, supportsDrill } from '../drills/drill.js';
+import { writingAvailable } from '../drills/writing-capability.js';
 import { SoundButton } from '../sound-button.js';
+import { VillageWorld } from '../village-world.js';
 
 const completionSchema = z.object({ status: z.literal('completed'), summary: guidedSummarySchema.optional() });
 const guidedResultSchema = z.object({ phase: z.enum(['example', 'practice', 'quiz']) });
 const practiceResultSchema = z.object({ correct: z.boolean(), expected: z.string() });
-
-function writingAvailable(): boolean {
-  return typeof PointerEvent !== 'undefined' && typeof SVGSVGElement !== 'undefined'
-    && typeof SVGElement !== 'undefined' && typeof SVGGraphicsElement !== 'undefined'
-    && typeof SVGSVGElement.prototype.createSVGPoint === 'function'
-    && typeof SVGGraphicsElement.prototype.getScreenCTM === 'function'
-    && typeof SVGElement.prototype.setPointerCapture === 'function';
-}
 
 export function SessionPage(): React.JSX.Element {
   const [state, dispatch] = useReducer(reduceSession, initialSessionState);
@@ -26,6 +20,7 @@ export function SessionPage(): React.JSX.Element {
   const [effort, setEffort] = useState<Effort | undefined>();
   const effortRef = useRef<Effort | undefined>(undefined);
   const [drawing, setDrawing] = useState(false);
+  const [audioPlayed, setAudioPlayed] = useState(false);
   const [practiceResult, setPracticeResult] = useState<z.infer<typeof practiceResultSchema> | null>(null);
   const [guidedError, setGuidedError] = useState<string | null>(null);
   const [summary, setSummary] = useState<z.infer<typeof guidedSummarySchema> | null>(null);
@@ -55,7 +50,7 @@ export function SessionPage(): React.JSX.Element {
     return () => { generation.current++; read.current?.abort(); };
   }, []);
 
-  useLayoutEffect(() => { effortRef.current = undefined; setEffort(undefined); setDrawing(false); setPracticeResult(null); setGuidedError(null); }, [state.rep?.id]);
+  useLayoutEffect(() => { effortRef.current = undefined; setEffort(undefined); setDrawing(false); setAudioPlayed(false); setPracticeResult(null); setGuidedError(null); }, [state.rep?.id]);
 
   // A guided step or the summary replaces the button that had focus, so move focus to the new heading.
   useEffect(() => {
@@ -87,7 +82,7 @@ export function SessionPage(): React.JSX.Element {
   }
 
   async function submit(value: number): Promise<void> {
-    if (!state.session || !state.rep || !state.submission || !['answering', 'retry'].includes(state.phase)) return;
+    if (!state.session || !state.rep || !state.submission || !lessonAudioReady || !['answering', 'retry'].includes(state.phase)) return;
     dispatch({ type: state.phase === 'retry' ? 'retry' : 'submit' });
     try {
       const result = await apiPost(`/sessions/${encodeURIComponent(state.session.id)}/reps/${encodeURIComponent(state.rep.id)}`, state.submission, repResultSchema);
@@ -141,7 +136,8 @@ export function SessionPage(): React.JSX.Element {
   const canAnswer = state.phase === 'answering' && !unsupported && guidedPhase === 'quiz';
   const feedback = state.result ?? (state.receipt?.status === 'answered' ? state.receipt : null);
   const answer = state.submission?.answer;
-  const validAnswer = answer && (answer.kind === 'text' ? answer.text.trim().length > 0 : answer.kind === 'strokes' ? answer.strokes.length > 0 && !drawing : answer.kind === 'assembly' ? answer.slots.length === state.rep?.slots.length && answer.slots.every((slot) => state.rep?.slots.some((expected) => expected.slotIndex === slot.slotIndex)) : true);
+  const lessonAudioReady = !state.rep?.lessonQuestion?.presentation.startsWith('audio-') || audioPlayed;
+  const validAnswer = lessonAudioReady && answer && (answer.kind === 'text' ? answer.text.trim().length > 0 : answer.kind === 'strokes' ? answer.strokes.length > 0 && !drawing : answer.kind === 'assembly' ? answer.slots.length === state.rep?.slots.length && answer.slots.every((slot) => state.rep?.slots.some((expected) => expected.slotIndex === slot.slotIndex)) : true);
   const pendingWork = busy || ['loading', 'submitting', 'reconciling', 'completing'].includes(state.phase);
   const safeReturn = !state.submission || feedback !== null || state.receipt?.status === 'skipped'
     || (state.session?.completedAt ?? null) !== null || (state.receipt?.sessionCompletedAt ?? null) !== null;
@@ -152,12 +148,15 @@ export function SessionPage(): React.JSX.Element {
     dispatch({ type: 'input', submission });
   }
 
-  return <div className="study-page session-page">
-    <p className="eyebrow">Practice</p><h1>Session</h1>
+  return <div className="study-page session-page village-practice">
+    <p className="eyebrow">Practice Courtyard</p><h1>Session</h1>
     {state.session && <p className="study-note">{state.session.counts.answered} answered · {state.session.counts.skipped} skipped · {state.session.counts.pending} pending</p>}
     {state.phase === 'loading' && <p role="status">Loading session...</p>}
     {state.message && <p role={['blocked', 'error'].includes(state.phase) ? 'alert' : 'status'}>{state.message}</p>}
     {guidedError && <p role="alert">{guidedError}</p>}
+    <div className="village-lesson-layout">
+    <VillageWorld scene="practice" />
+    <div className="village-practice-panel">
     {summary && <section className="session-drill" aria-label="Session summary">
       <h2 ref={heading} tabIndex={-1}>Session complete</h2>
       <h3>Introduced</h3>
@@ -168,7 +167,7 @@ export function SessionPage(): React.JSX.Element {
       <Link className="page-back-link" to="/">Back to Today</Link> <Link className="page-back-link" to="/map">View progress map</Link>
     </section>}
     {state.rep && !summary && <section className="session-drill" aria-label="Current practice rep">
-      <h2 ref={heading} tabIndex={-1}>{guidedPhase === 'learn' ? 'Learn' : guidedPhase === 'example' ? 'Example' : guidedPhase === 'practice' ? 'Practice with help' : state.rep.skill === 'hear' && !feedback ? 'Listen and answer' : writingRep && state.rep.writing?.mode === 'recall' && !feedback ? 'Write from memory' : state.rep.atom.kind === 'stroke' && state.rep.skill === 'recognize' ? 'Identify the stroke' : state.rep.atom.form}</h2>
+      <h2 ref={heading} tabIndex={-1}>{guidedPhase === 'learn' ? 'Learn' : guidedPhase === 'example' ? 'Example' : guidedPhase === 'practice' ? 'Practice with help' : state.rep.lessonQuestion && !feedback ? 'Review' : state.rep.skill === 'hear' && !feedback ? 'Listen and answer' : writingRep && state.rep.writing?.mode === 'recall' && !feedback ? 'Write from memory' : state.rep.atom.kind === 'stroke' && state.rep.skill === 'recognize' ? 'Identify the stroke' : state.rep.atom.form}</h2>
       {state.phase === 'answering' && guidedPhase === 'learn' && <>
         <p className="guided-caption">{state.rep.atom.kind === 'stroke' ? 'Stroke' : 'New item'}</p>
         <p className="guided-glyph" lang="zh">{state.rep.atom.form}</p>
@@ -197,14 +196,16 @@ export function SessionPage(): React.JSX.Element {
       </>}
       {state.phase === 'answering' && guidedPhase === 'practice' && !unsupported && <>
         <p>Practice does not affect your score or review schedule.</p>
-        <DrillInput rep={state.rep} disabled={pendingWork || confirmEnd} answer={answer ?? null} onAnswer={input} feedback={false} onDrawingChange={setDrawing} />
+        <DrillInput rep={state.rep} disabled={pendingWork || confirmEnd} answer={answer ?? null} onAnswer={input} feedback={false} onDrawingChange={setDrawing}
+          audioReady={lessonAudioReady} onPlayback={setAudioPlayed} />
         <button className="study-button" disabled={!validAnswer || pendingWork || confirmEnd} onClick={() => void run(checkPractice)}>Check practice</button>
         {practiceResult && <p role="status">{practiceResult.correct ? 'Correct. This practice is not scored.' : `Not quite. Expected: ${state.rep.choices.find((choice) => choice.id === practiceResult.expected)?.label ?? practiceResult.expected}. Try again.`}</p>}
         {practiceResult?.correct && <button className="study-button primary" disabled={pendingWork || confirmEnd} onClick={() => void run(advance)}>Start quiz</button>}
       </>}
       {unsupported && !feedback && <p>{state.rep.skill === 'write' && !writingAvailable() ? 'Writing input is unavailable. Continue on a compatible device, or end this session explicitly.' : 'This drill is not available in this client yet. Continue on a compatible device, or end this session explicitly.'}</p>}
       {canAnswer && <>
-        <DrillInput rep={state.rep} disabled={pendingWork || confirmEnd} answer={answer ?? null} onAnswer={input} feedback={false} onDrawingChange={setDrawing} />
+        <DrillInput rep={state.rep} disabled={pendingWork || confirmEnd} answer={answer ?? null} onAnswer={input} feedback={false} onDrawingChange={setDrawing}
+          audioReady={lessonAudioReady} onPlayback={setAudioPlayed} />
         <label className="session-effort">Effort<select aria-label="Effort" disabled={pendingWork || confirmEnd} value={effort ?? 'default'} onChange={(event) => {
           const effort = event.target.value === 'default' ? undefined : event.target.value as Effort;
           effortRef.current = effort;
@@ -214,18 +215,20 @@ export function SessionPage(): React.JSX.Element {
         <p className="study-note">Default gives Good for a correct answer. Incorrect answers receive Again.</p>
         <button className="study-button primary" disabled={!validAnswer || pendingWork || confirmEnd} onClick={() => void run(submit)}>Submit answer</button>
       </>}
-      {feedback && <div className="session-feedback"><h3>{feedback.correct ? 'Correct' : 'Not quite'}</h3><p>Rating: {feedback.rating}</p><p>Evidence: {feedback.provenance}</p>{state.rep.skill === 'hear' && <p>Reference: {state.rep.atom.form}{state.rep.atom.pinyin ? ` (${state.rep.atom.pinyin})` : ''}</p>}{state.rep.skill === 'recognize' && state.rep.atom.kind === 'character' && state.rep.audioUrl && <p><SoundButton src={state.rep.audioUrl} /></p>}{state.result && <><p>Expected: {state.result.expected}</p>{state.result.newlyUnlocked.length > 0 && <p>Unlocked: {state.result.newlyUnlocked.map((atom) => atom.label).join(', ')}</p>}</>}
+      {feedback && <div className="session-feedback"><h3>{feedback.correct ? 'Correct' : 'Not quite'}</h3><p>Rating: {feedback.rating}</p><p>Evidence: {feedback.provenance}</p>{state.rep.skill === 'hear' && <p>Reference: {state.rep.atom.form}{state.rep.atom.pinyin ? ` (${state.rep.atom.pinyin})` : ''}</p>}{state.rep.skill === 'recognize' && state.rep.atom.kind === 'character' && state.rep.audioUrl && <p><SoundButton src={state.rep.audioUrl} slow={!!state.rep.lessonQuestion} /></p>}{state.result && <><p>Expected: {state.result.expected}</p>{state.result.newlyUnlocked.length > 0 && <p>Unlocked: {state.result.newlyUnlocked.map((atom) => atom.label).join(', ')}</p>}</>}
         {state.receipt?.status === 'answered' && !state.message?.includes('Detailed expected-answer') && <p>Detailed expected-answer and unlock feedback is unavailable for this recovered answer.</p>}
         <button className="study-button primary" disabled={pendingWork || confirmEnd} onClick={() => void run(async (value) => { dispatch({ type: 'next' }); await load(value); })}>Next</button>
       </div>}
     </section>}
     {state.phase === 'submitting' && <p role="status">Submitting answer...</p>}
-    {state.phase === 'retry' && <button className="study-button primary" disabled={pendingWork || confirmEnd} onClick={() => void run(submit)}>Retry same answer</button>}
+    {state.phase === 'retry' && <button className="study-button primary" disabled={pendingWork || confirmEnd || !lessonAudioReady} onClick={() => void run(submit)}>Retry same answer</button>}
     {state.phase === 'blocked' && state.rep && <button className="study-button" disabled={pendingWork || confirmEnd} onClick={() => void run(reconcile)}>Check answer outcome</button>}
     {state.phase === 'blocked' && state.session?.completedAt == null && state.receipt?.sessionCompletedAt == null && (state.receipt?.status === 'skipped' || state.message?.includes('Availability changed')) && <button className="study-button" disabled={pendingWork || confirmEnd} onClick={() => void run(async (value) => { dispatch({ type: 'next' }); await load(value); })}>Continue available reps</button>}
     {state.phase === 'error' && <button className="study-button" disabled={busy} onClick={() => void run(load)}>Reload session</button>}
     {state.session && !summary && <button className="study-button session-end" disabled={pendingWork || confirmEnd} onClick={() => setConfirmEnd(true)}>{state.phase === 'empty' ? 'Finish session' : 'End session'}</button>}
     {confirmEnd && <section className="session-confirm" role="region" aria-label="End session confirmation"><p>Answered progress is saved. Unanswered new pairs still count toward today's allowance.</p><button className="study-button primary" disabled={pendingWork} onClick={() => void run(complete)}>Confirm end session</button><button className="study-button" disabled={pendingWork} onClick={() => setConfirmEnd(false)}>Keep practicing</button></section>}
     {['error', 'blocked'].includes(state.phase) && safeReturn && !pendingWork && <Link className="page-back-link" to="/">Back to Today</Link>}
+    </div>
+    </div>
   </div>;
 }

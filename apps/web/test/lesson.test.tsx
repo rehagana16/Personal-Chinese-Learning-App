@@ -1,0 +1,78 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { LessonSessionView } from '@app/contracts';
+import { LessonPage } from '../src/pages/lesson.js';
+
+const lesson: LessonSessionView = {
+  id: 'lesson-a', lessonId: 'first-numbers-1-2', version: 1, title: 'Recognize their characters',
+  objective: 'Match form to meaning.', phase: 'quiz', round: 0, stepIndex: 0, learningTotal: 0,
+  step: null, answered: 0, total: 1, unresolvedObjectiveIds: [], completedAt: null, nextLessonId: null, unavailable: null,
+  question: {
+    id: 'quiz-one', repId: 'rep-a', presentation: 'character-quantity', prompt: 'What number does this character mean?',
+    glyph: '一', choices: [{ id: 'n1', label: '1' }, { id: 'n2', label: '2' }], audioUrl: null, writing: null,
+  },
+};
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it('opens a historical result with a return link instead of a next-lesson action', async () => {
+  const passed: LessonSessionView = { ...lesson, phase: 'passed', question: null, answered: 1,
+    completedAt: '2026-11-18T01:00:00Z', nextLessonId: 'first-numbers-1-3' };
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(passed))));
+  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a?view=result']}>
+    <Routes><Route path="/lesson-session/:id" element={<LessonPage />} /></Routes>
+  </MemoryRouter>);
+  expect(await screen.findByRole('heading', { name: 'Subchapter passed' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Start next subchapter' })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/');
+});
+
+it('keeps required recap audio at the current step after browser playback fails', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play')
+    .mockRejectedValueOnce(new Error('unavailable'))
+    .mockResolvedValueOnce(undefined);
+  const view = { ...lesson, phase: 'learn', question: null, answered: 0, total: 0, learningTotal: 2, step: {
+    id: 'recap', kind: 'teach', title: 'Recall the three sounds', text: 'Listen again.', practice: null,
+    demonstration: null, practicePassed: false, references: [
+      { label: 'one', quantity: 1, audioUrl: '/media/syllable%3Ayi1', pinyin: 'yī', character: null },
+    ],
+  } };
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify(view)));
+  vi.stubGlobal('fetch', fetchMock);
+  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
+    <Routes><Route path="/lesson-session/:id" element={<LessonPage />} /></Routes>
+  </MemoryRouter>);
+  const resume = await screen.findByRole('button', { name: 'Continue' });
+  const replay = screen.getByRole('button', { name: 'Play one' });
+  fireEvent.click(replay);
+  expect(await screen.findByText('Sound could not play.')).toBeVisible();
+  expect(resume).toBeDisabled();
+  expect(screen.getByRole('link', { name: 'Pause and return to Today' })).toBeVisible();
+  fireEvent.click(replay);
+  await waitFor(() => expect(resume).toBeEnabled());
+  expect(play).toHaveBeenCalledTimes(2);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it('does not show a saved outcome as feedback for a different choice made in this tab', async () => {
+  const response = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options?: RequestInit) => {
+    if (options?.method === 'POST') return response({ error: 'rep_answered' }, 409);
+    if (path.endsWith('/rep-a')) return response({
+      sessionId: 'lesson-a', repId: 'rep-a', status: 'answered', correct: true, rating: 'good', provenance: 'verified',
+      answeredAt: '2026-11-18T01:00:00Z', sessionCompletedAt: null,
+    });
+    return response(lesson);
+  }));
+  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
+    <Routes><Route path="/lesson-session/:id" element={<LessonPage />} /></Routes>
+  </MemoryRouter>);
+  const localChoice = await screen.findByRole('radio', { name: '2' });
+  fireEvent.click(localChoice);
+  expect(localChoice).toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: 'Check answer' }));
+  await waitFor(() => expect(localChoice).not.toBeChecked());
+  expect(screen.getByText('Correct', { exact: true })).toBeVisible();
+  expect(screen.getByText('Result from the saved answer.')).toBeVisible();
+});

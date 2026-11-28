@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { SoundButton } from '../src/sound-button.js';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -21,4 +21,24 @@ it('clears the playback message once the sound plays', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Play sound' }));
   await vi.waitFor(() => expect(screen.queryByText('Sound could not play.')).toBeNull());
   expect(play).toHaveBeenCalledTimes(2);
+});
+
+it('plays and replays at a single pitch-preserving slow speed when requested', async () => {
+  const speeds: number[] = [];
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+    speeds.push(this.playbackRate);
+    return Promise.resolve();
+  });
+  const { container } = render(<SoundButton src="/media/syllable%3Ayi1" label="Play one" slow />);
+  const audio = container.querySelector('audio')!;
+  const play = screen.getByRole('button', { name: 'Play one' });
+  expect(screen.getAllByRole('button')).toHaveLength(1);
+  audio.currentTime = 0.2;
+  await act(async () => { fireEvent.click(play); });
+  expect(audio.currentTime).toBe(0);
+  expect(audio.preservesPitch).toBe(true);
+  audio.currentTime = 0.2;
+  await act(async () => { fireEvent.click(play); });
+  expect(audio.currentTime).toBe(0);
+  expect(speeds).toEqual([0.65, 0.65]);
 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { atomSchema, layoutSchema, skillSchema } from './atom.js';
-import { sampledStrokesSchema, writingPromptSchema } from './writing.js';
+import { sampledStrokesSchema, writingPromptSchema, writingSelfCheckSchema } from './writing.js';
 
 /** Which drill a rep presents. */
 export const drillSchema = z.enum(['recognize-choice', 'recall-text', 'assemble', 'say-speech', 'write-strokes']);
@@ -27,6 +27,7 @@ export const answerSchema = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('speech'), transcript: z.string().min(1).max(200) }),
   z.object({ kind: z.literal('strokes'), strokes: sampledStrokesSchema }).strict(),
+  writingSelfCheckSchema,
 ]);
 export type Answer = z.infer<typeof answerSchema>;
 
@@ -41,12 +42,14 @@ export type SessionCapabilities = { writing: boolean; guided?: boolean };
 
 export const startSessionSchema = z.object({
   capabilities: sessionCapabilitiesSchema.default({}),
+  reviewOnly: z.boolean().optional(),
 }).strict();
 export type StartSession = z.infer<typeof startSessionSchema>;
 
 export const currentSessionSummarySchema = z.object({
   id: z.string().min(1),
   pendingReps: z.number().int().min(0),
+  lessonId: z.string().min(1).optional(),
 }).strict();
 export type CurrentSessionSummary = z.infer<typeof currentSessionSummarySchema>;
 
@@ -80,6 +83,38 @@ export const audioUrlSchema = z.string().refine((value) => {
   }
 });
 
+export const lessonPresentationSchema = z.enum([
+  'audio-quantity', 'character-quantity', 'quantity-character', 'write-character', 'audio-character', 'audio-choice', 'reading-choice',
+]);
+export type LessonPresentation = z.infer<typeof lessonPresentationSchema>;
+
+export const lessonNoticeSchema = z.object({ heading: z.string().min(1), detail: z.string().min(1) }).strict();
+export type LessonNotice = z.infer<typeof lessonNoticeSchema>;
+
+export const studentCardSchema = z.object({
+  name: z.string(), number: z.number().int().positive(), age: z.string().min(1).optional(),
+  country: z.string().min(1).optional(),
+}).strict();
+export type StudentCardReading = z.infer<typeof studentCardSchema>;
+
+export const lessonQuestionViewSchema = z.object({
+  id: z.string(),
+  repId: z.string().nullable(),
+  presentation: lessonPresentationSchema,
+  prompt: z.string(),
+  glyph: z.string().optional(),
+  reading: studentCardSchema.optional(),
+  notice: lessonNoticeSchema.optional(),
+  quantity: z.number().int().positive().optional(),
+  choices: z.array(choiceSchema.extend({
+    glyph: z.string().optional(), quantity: z.number().int().positive().optional(),
+    hour: z.number().int().min(1).max(12).optional(),
+  }).strict()),
+  audioUrl: audioUrlSchema.nullable(),
+  writing: writingPromptSchema.nullable(),
+}).strict();
+export type LessonQuestionView = z.infer<typeof lessonQuestionViewSchema>;
+
 export const repViewSchema = z.object({
   id: z.string().min(1),
   position: z.number().int().min(0),
@@ -89,6 +124,7 @@ export const repViewSchema = z.object({
   drill: drillSchema,
   isNew: z.boolean(),
   guidedPhase: guidedPhaseSchema.optional(),
+  lessonQuestion: lessonQuestionViewSchema.optional(),
   strokeContext: strokeContextSchema.nullable().optional(),
   exampleParts: z.array(contextAtomSchema).optional(),
   choices: z.array(choiceSchema),

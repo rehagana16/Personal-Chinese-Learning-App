@@ -8,6 +8,7 @@ export const atomKindSchema = z.enum([
   'final',
   'tone',
   'syllable',
+  'course-objective',
 ]);
 export type AtomKind = z.infer<typeof atomKindSchema>;
 

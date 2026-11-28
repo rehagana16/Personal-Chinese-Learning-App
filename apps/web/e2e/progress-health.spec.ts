@@ -88,7 +88,7 @@ async function addSyntheticFindings(db: Db, audioDir: string): Promise<{ restore
 test.describe('map', () => {
   test('direct URLs, filters, bounded catalog paging, and removal of stale cursors', async ({ page, harness }) => {
     await page.goto('/map?track=hanzi&state=all');
-    await expect(page.getByRole('heading', { name: 'Map', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Notebook', exact: true })).toBeVisible();
     await expect(page.getByLabel('Track')).toHaveValue('hanzi');
     await expect(page.getByLabel('State')).toHaveValue('all');
     const choices = page.locator('.map-catalog li button');

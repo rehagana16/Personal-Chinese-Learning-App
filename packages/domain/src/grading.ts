@@ -6,6 +6,7 @@ export interface ExpectedAnswer {
   atomId: string;
   form: string;
   answerText?: string;
+  choiceId?: string;
   strokeMedians?: readonly (readonly Point[])[];
   slots?: readonly { slotIndex: number; atomId: string }[];
 }
@@ -40,8 +41,8 @@ export function gradeAnswer(expected: ExpectedAnswer, answer: Answer): GradeOutc
       );
     case 'recognize-choice':
       return verified(
-        answer.kind === 'choice' && answer.choiceId === expected.atomId,
-        expected.atomId,
+        answer.kind === 'choice' && answer.choiceId === (expected.choiceId ?? expected.atomId),
+        expected.choiceId ?? expected.atomId,
       );
 
     case 'recall-text':

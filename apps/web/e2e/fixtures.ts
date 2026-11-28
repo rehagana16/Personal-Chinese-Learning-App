@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 import { createPrismaClient, type Db } from '../../api/src/db.js';
 import { browserUserId, guardedTestUrl, startBrowserHarness } from './server.js';
 import { browserNow } from './server.js';
@@ -26,7 +26,8 @@ export const test = base.extend<{ resetLearner: void; localRuntime: void }, Work
     await use();
     expect(external).toEqual([]);
   }, { auto: true }],
-  resetLearner: [async ({ db }, use) => {
+  resetLearner: [async ({ db, harness }, use) => {
+    harness.setNow(browserNow);
     await db.session.deleteMany({ where: { userId: browserUserId } });
     await db.reviewState.deleteMany({ where: { userId: browserUserId } });
     await use();
@@ -58,4 +59,28 @@ export async function prepareRep(db: Db, apiUrl: string, atomId: string, skill: 
   const session = await response.json() as SessionView;
   if (!session.reps[0]) throw new Error('Prepared rep was not available');
   return session.reps[0];
+}
+
+export async function draw(page: Page, strokes: NonNullable<RepView['writing']>['medians'], touch: boolean): Promise<void> {
+  const surface = page.getByRole('img', { name: 'Writing surface' });
+  await surface.scrollIntoViewIfNeeded();
+  const client = touch ? await page.context().newCDPSession(page) : null;
+  try {
+    for (const stroke of strokes) {
+      const points = await page.getByTestId('source-geometry').evaluate((element, input) => {
+        const matrix = (element as unknown as SVGGraphicsElement).getScreenCTM()!;
+        return input.map(([x, y]) => { const p = new DOMPoint(x, y).matrixTransform(matrix); return { x: p.x, y: p.y }; });
+      }, stroke);
+      if (client) {
+        await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...points[0]!, id: 1 }] });
+        for (const point of points.slice(1)) await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...point, id: 1 }] });
+        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      } else {
+        await page.mouse.move(points[0]!.x, points[0]!.y);
+        await page.mouse.down();
+        for (const point of points.slice(1)) await page.mouse.move(point.x, point.y, { steps: 3 });
+        await page.mouse.up();
+      }
+    }
+  } finally { await client?.detach(); }
 }

@@ -1,7 +1,9 @@
 # Pilot chapter 1: Your first Chinese numbers
 
 Date: 2026-11-01.
-Status: Pilot content and lesson pacing approved for implementation planning on 2026-11-03; not implemented, learner-tested, or pronunciation-reviewed.
+Status: Pilot content and pacing approved on 2026-11-03.
+Local implementation began on 2026-11-18 from merged PR #7.
+See `docs/HANDOVER.md` for engineering verification and remaining learner release checks.
 Audience: A complete beginner in Mandarin, Chinese characters, and pinyin.
 Parent design: `2026-11-01-curated-subchapters-design.md`.
 
@@ -150,7 +152,8 @@ A sketch is not scored during supported practice, and it is never treated as evi
 | 1.3-Q5 | Play yi1; choose its character | The three taught character forms | Character one |
 
 Handwriting prompts show a quantity or English meaning, not the target character, stroke outline, or stroke-order answer.
-Retain the existing server handwriting grader and its supported checks; audit what it actually measures before promising specific error diagnoses.
+After drawing, learners reveal a separate model and mark their drawing right or wrong in the authored practice, quiz, and corrective quiz.
+The server records quiz decisions as self-reported, uses them for lesson correction and scheduling, and awards verified handwriting mastery only for automatically graded attempts.
 When grading cannot identify a particular error reliably, show an honest generic mismatch message and the correct demonstration.
 A missing writing capability or unavailable media must not silently skip a required objective and award a full chapter pass.
 Allow a pause or device switch that preserves the learner's position.
@@ -182,7 +185,7 @@ Use isolated number references in this pilot.
 Do not imply that the pronunciation of one is unchanged in every future context; contextual tone changes belong in a later authored unit.
 The next chapter should introduce useful people or greeting content with a separately reviewed objective, rather than expand this pilot without evidence.
 
-## Fit with existing content and implementation gaps
+## Corpus fit and requirements for implementation
 
 The verified snapshot has these target IDs and main readings:
 

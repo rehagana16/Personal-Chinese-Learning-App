@@ -1,0 +1,90 @@
+# HSK 1 task descriptors and playable evidence
+
+The official syllabus lists 59 individual descriptors across 15 task groups on PDF pages 5 through 8.
+The references below use the group number and the bullet's position within that group.
+The English descriptions paraphrase the source. [Pinned syllabus and page numbering](2026-11-18-hsk-3-0-coverage.md)
+
+Each group links to the lesson definition that supplies its evidence.
+“Quiz” means the lesson tests the stated example and schedules the skill for later review.
+“Private practice” means the learner can say the response and compare it with the model.
+Examples in the syllabus describe the breadth of the task, so a passing quiz on one example supports only that part of the descriptor.
+
+| Ref | What the learner needs to do | Current lesson evidence and gap |
+| --- | --- | --- |
+| **1** | **Personal information, p. 5** | [Names](../../apps/api/src/lesson/introductions.ts), [ages](../../apps/api/src/lesson/school-age.ts), [nationalities](../../apps/api/src/lesson/school-country.ts) and [family](../../apps/api/src/lesson/school-family.ts) |
+| 1.1 | Understand a simple personal question or introduction. | Quizzes identify a classmate's spoken name, age, nationality and a relative in a two-person introduction. Habits and skills remain open. |
+| 1.2 | Ask and answer personal questions. | Learners rehearse asking a name, age, nationality and who someone is. Independent speaking assessment is open. |
+| 1.3 | Introduce basic personal information. | Learners rehearse giving personal details and introducing a relative. A combined spoken introduction needs assessment. |
+| 1.4 | Identify personal information on cards or in short reading. | Quizzes identify name, age and nationality on student cards and a relative in a short note. Other materials remain open. |
+| **2** | **Events, p. 5** | [Day and time](../../apps/api/src/lesson/notice-board.ts) and [time and place](../../apps/api/src/lesson/class-location.ts) |
+| 2.1 | Understand questions or descriptions about an event. | Quizzes check the day and hour of class, then its hour and venue in an announcement. Participants and contact details remain open. |
+| 2.2 | Ask and answer questions about an event. | Private practice asks and answers when and where to meet for class. Broader exchanges and speaking assessment are open. |
+| 2.3 | Give basic information about an event. | Learners give a day, time and location privately across two exchanges. Other event details need practice. |
+| 2.4 | Read event information in a public place. | Quizzes read a day and hour on a class notice and identify an hour and venue across two labeled fields. Transfer to other event types is open. |
+| **3** | **Objects, p. 5** | [Quantities](../../apps/api/src/lesson/supply-stall.ts) and [sizes](../../apps/api/src/lesson/stall-sizes.ts) |
+| 3.1 | Understand questions or descriptions about familiar objects. | Quizzes identify an item and its quantity or size in a spoken request. Condition remains open. |
+| 3.2 | Ask and answer questions about objects. | Learners privately ask whether the customer wants the large or small one and answer in role. Independent speaking assessment remains open. |
+| 3.3 | Name and describe an object. | The models name objects and describe their sizes. An independent spoken description remains open. |
+| 3.4 | Read object names and simple features. | Quizzes identify quantity on an order and item and size on a shelf label. Ownership remains open. |
+| **4** | **Weather, pp. 5-6** | [Weather Pavilion](../../apps/api/src/lesson/weather-pavilion.ts) |
+| 4.1 | Understand a weather question or report. | Quiz checks hot or cold for a given day. Other conditions and place-specific reports are open. |
+| 4.2 | Ask and answer about the weather in a place. | Learners hear forecasts. A question-and-answer exchange is open. |
+| 4.3 | Describe the weather and express a preference. | Learners say a day and temperature privately. Preferences, rain and snow are open. |
+| 4.4 | Read a short weather description. | Quiz reads day and temperature. Other conditions are open. |
+| **5** | **Places, p. 6** | [Village Gate](../../apps/api/src/lesson/village-gate.ts) |
+| 5.1 | Understand a question or introduction about a familiar place. | Quiz checks a spoken place name and location. Descriptive features remain open. |
+| 5.2 | Ask and answer about a place and express likes or dislikes. | Private practice asks and answers where the supermarket is. Size, quality and preferences are open. |
+| 5.3 | Give a short description of a place. | Private practice gives a location. A broader spoken description is open. |
+| 5.4 | Recognize place names and direction information on signs. | Quiz reads the destination and arrow. |
+| **6** | **Everyday social exchanges, p. 6** | [Welcome Pavilion](../../apps/api/src/lesson/welcome-pavilion.ts) |
+| 6.1 | Understand and exchange polite expressions. | Quiz selects a reply to a spoken expression. Learners rehearse the reply privately. Spoken delivery is open. |
+| 6.2 | Understand and make simple inquiries or requests. | Asking for help, making choices and telephone exchanges need a task. |
+| 6.3 | Understand and express a need or feeling. | Expressing needs and feelings in a social exchange remains open. |
+| 6.4 | Read politeness and intentions in short messages. | Quiz reads polite messages. Written intentions remain open. |
+| **7** | **Everyday meals, p. 6** | [Tea House](../../apps/api/src/lesson/tea-house.ts) |
+| 7.1 | Understand simple statements about meals. | Quiz matches a guest's food and drink preferences. Who is eating, where and when are open. |
+| 7.2 | Ask and answer about eating and cooking. | Private practice covers food and drink questions. Cooking and meal arrangements are open. |
+| 7.3 | Describe personal eating preferences and cooking. | Learners give their own preferences privately. Cooking and a day's meals are open. |
+| 7.4 | Recognize common food names in dining or shopping settings. | Quiz reads names on a tray slip. Festival Kitchen adds set-menu reading. |
+| **8** | **Travel, pp. 6-7** | [Village Station](../../apps/api/src/lesson/village-station.ts) |
+| 8.1 | Understand questions or descriptions about travel plans. | Quiz matches transport to the requested time of day. Destinations and purposes are open. |
+| 8.2 | Ask and answer about travel modes and arrangements. | Private practice asks and answers about departure time. A wider exchange is open. |
+| 8.3 | Introduce one's own, a relative's or a friend's travel. | Model gives a travel plan. Independent descriptions are open. |
+| 8.4 | Ask for or confirm directions. | Village Gate rehearses a location question. An independent travel exchange is open. |
+| 8.5 | Read basic train, plane or other transport information. | Quiz identifies a service's departure hour on a board. |
+| **9** | **Shopping, p. 7** | [Market](../../apps/api/src/lesson/market.ts) |
+| 9.1 | Understand product descriptions and questions about buying. | Quiz identifies a price in a seller's spoken quote. Purchase-intent questions are open. |
+| 9.2 | Ask and answer about products. | Private practice asks for a price and answers as the seller. Stock inquiries are open. |
+| 9.3 | Express a purchase intention and describe a purchase. | Supply Stall models ordering. A spoken purchase description is open. |
+| 9.4 | Read product labels. | Quiz uses the product name and price. Dates are open. |
+| **10** | **Illness and visiting, p. 7** | [Clinic](../../apps/api/src/lesson/clinic.ts) |
+| 10.1 | Understand illness, medical wishes, simple advice and reassurance. | Quiz identifies what the speaker wants when ill. Advice and reassurance are open. |
+| 10.2 | Tell someone one is ill and express a wish for care. | Private practice reports illness and asks for a doctor. Spoken assessment is open. |
+| 10.3 | Offer to visit and comfort a sick person. | Offers to visit and words of comfort need teaching and assessment. The clinic's reading quiz is supplementary. |
+| **11** | **Leisure, p. 7** | [Garden](../../apps/api/src/lesson/garden.ts) |
+| 11.1 | Understand questions or descriptions about leisure preferences. | Quiz identifies a family member's favorite activity. |
+| 11.2 | Ask and answer about preferences and arrangements. | Private practice asks about Dad and answers for oneself. Spoken arrangements are open. |
+| 11.3 | Describe one's own preferences and plans. | Learners state a favorite privately. Making a plan is open. |
+| 11.4 | Read activity information such as time and place. | Quiz finds an activity using both details on a program. |
+| **12** | **Studies, pp. 7-8** | [Classroom](../../apps/api/src/lesson/classroom.ts) |
+| 12.1 | Understand questions or descriptions about school, subjects and class times. | Quiz identifies a subject by time of day. School identity is open. |
+| 12.2 | Ask and answer about one's studies. | Private practice asks about an afternoon class and gives a subject. Speaking assessment is open. |
+| 12.3 | Describe one's studies to another person. | Learners give their own class and time privately. A broader introduction is open. |
+| 12.4 | Read subject and time information in a timetable. | Quiz uses weekday and period to find the class. |
+| **13** | **School and after-class activities, p. 8** | [School Yard](../../apps/api/src/lesson/school-yard.ts) |
+| 13.1 | Understand school information and after-class arrangements. | Quiz identifies the requested person's activity. Broader school information is open. |
+| 13.2 | Ask and answer about school or after-class activities. | Private practice asks and answers about a plan. School questions and spoken assessment are open. |
+| 13.3 | Describe one's school and after-class arrangements. | Learners privately describe an activity. Describing the school and its people is open. |
+| 13.4 | Read school or activity information on timetables and student forms. | Quiz finds the activity for a student on a card. Classroom supplies timetable practice. |
+| **14** | **Work, p. 8** | [Workshop](../../apps/api/src/lesson/workshop.ts) |
+| 14.1 | Understand simple work questions and descriptions. | Quiz identifies a parent's workplace. Job duties and preferences are open. |
+| 14.2 | Ask and answer about work or occupations. | Private practice asks where someone works and answers. Broader occupational exchanges are open. |
+| 14.3 | Describe one's own or another person's occupation or work. | Model names a doctor's job and workplace. Independent job descriptions are open. |
+| 14.4 | Read job, time or workplace details. | Quiz finds the workplace for a particular person's shift. Reading job titles is open. |
+| **15** | **Traditional Chinese food, p. 8** | [Festival Kitchen](../../apps/api/src/lesson/festival-kitchen.ts) |
+| 15.1 | Understand questions or descriptions about traditional eating habits. | Quiz distinguishes a family member's liked and disliked dishes. Other eating habits are open. |
+| 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
+| 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
+
+The next proposed activity brings rain and snow to the Weather Pavilion in a question, a spoken forecast and a written forecast (4.1, 4.2 and 4.4).
+Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

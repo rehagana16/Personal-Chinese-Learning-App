@@ -1,11 +1,8 @@
 # Compositional Mandarin Learning App
 
-A self-hosted Mandarin trainer whose curriculum is a prerequisite graph rather than a
-lesson list.
-Hanzi strokes compose components, components compose characters; pinyin initials, finals
-and tones compose syllables.
-An atom stays locked until every one of its parts is mastered, so you build characters out
-of pieces you already understand instead of memorizing whole forms.
+A self-hosted Mandarin trainer with a curated beginner chapter and a prerequisite graph for ongoing study.
+Hanzi strokes compose components, components compose characters, and pinyin initials, finals, and tones compose syllables.
+In graph practice, an atom unlocks when the required skills for its parts are mastered.
 
 One `Composition` edge table serves both tracks, which is why a single unlock rule gates
 明 behind 日 and 月 and gates xiǎng behind x, iang and the third tone.
@@ -63,7 +60,7 @@ The whole stack in Docker:
 Either way the API answers on http://localhost:3000.
 For local web development, run `pnpm --filter @app/web dev` in another terminal after starting the API.
 For the packaged browser app, use the Docker stack and open `http://127.0.0.1:5173`.
-The nginx server supports direct navigation to `/session` and `/atom/:id`.
+The nginx server supports direct navigation to `/session`, `/lesson-session/:id`, and `/atom/:id`.
 
     curl -s localhost:3000/health
     curl -s "localhost:3000/atoms?status=unlocked"
@@ -92,6 +89,23 @@ Run that example from the repository root after creating `mnemonics.json` there.
 No mnemonic generation runs during seeding.
 The default learner is created at API startup without loading demo atoms.
 For pinned source hashes, upstream versions, and licenses, see [seeder/SOURCES.md](seeder/SOURCES.md) and [seeder/VOICE.md](seeder/VOICE.md).
+
+## First-numbers pilot
+
+Today offers three subchapters for 一, 二, and 三 on the full seeded corpus.
+Listen for their quantities, recognize the characters, then practice writing them from memory.
+Each subchapter teaches its material before one group quiz with 6, 4, or 5 questions in order.
+If an objective is missed, the subchapter saves the original result and offers supported practice followed by a fresh question for that objective.
+Passing unlocks the next subchapter immediately, and the learner can pause at any saved step.
+
+The same FSRS system schedules later review of the nine assessed sound, recognition, and handwriting pairs.
+Corrections and closely repeated authored quiz answers are recorded without adding spaced-review ratings or mastery successes.
+The graph still applies its original mastery gate to structural unlocks, and legacy practice retains its daily allowance and overdue cutoff.
+An existing open session resumes in its original format before any new lesson can start.
+
+The pilot uses migration `20261118010000_curated_lessons` and the existing corpus, audio mappings, and writing geometry.
+An installed upgrade requires matching API and web builds and a verified backup before applying the additive migration.
+The pilot requires Mandarin-speaker review of its generated audio and beginner-facing content before learner release.
 
 ## Test
 

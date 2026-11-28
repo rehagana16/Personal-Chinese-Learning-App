@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -40,6 +40,29 @@ afterEach(async () => {
 });
 
 describe('GET /media/:atomId', () => {
+  it('serves the sourced recordings through the existing exact-number IDs', async () => {
+    const dir = await audioDir();
+    const app = buildApp({ db: testDb, userId: DEFAULT_USER_ID, audioDir: dir });
+    const voiceHash = '820d64ac16048fbcf38dd0823d37fab5f5e0c2bd71b01ca5a50f553fac19e746';
+    for (const [reading, form, characterId] of [
+      ['yi1', '一', 'character:u4e00'], ['er4', '二', 'character:u4e8c'], ['san1', '三', 'character:u4e09'],
+    ] as const) {
+      const audioBasename = `syllable_${reading}_${voiceHash}`;
+      const syllableId = 'syllable:' + reading;
+      for (const [id, kind, track] of [[syllableId, 'syllable', 'pinyin'], [characterId, 'character', 'hanzi']] as const) {
+        await testDb.atom.create({ data: { id, kind, track, form, label: form, pinyin: reading, audioBasename } });
+      }
+      await writeFile(join(dir, audioBasename + '.mp3'), mp3());
+      const recording = await readFile(new URL(`../src/media/recordings/${reading}.mp3`, import.meta.url));
+      for (const id of [syllableId, characterId]) {
+        const response = await app.inject({ method: 'GET', url: '/media/' + encodeURIComponent(id) });
+        expect(response.statusCode).toBe(200);
+        expect(response.rawPayload).toEqual(recording);
+      }
+    }
+    await app.close();
+  });
+
   it('accepts MPEG-2 Layer III high-bitrate frames used by the pinned voice', async () => {
     const dir = await audioDir();
     await writeFile(join(dir, 'mpeg2.mp3'), mp3());

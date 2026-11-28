@@ -35,8 +35,10 @@ export async function loadCurrentSessionSummary(
   const row = await db.session.findFirst({
     where: { userId, completedAt: null },
     orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-    select: { id: true, _count: { select: { reps: { where: { status: 'pending' } } } } },
+    select: { id: true, lessonId: true, _count: { select: { reps: { where: { status: 'pending' } } } } },
   });
   if (row === null) return null;
-  return currentSessionSummarySchema.parse({ id: row.id, pendingReps: row._count.reps });
+  return currentSessionSummarySchema.parse({
+    id: row.id, pendingReps: row._count.reps, ...(row.lessonId ? { lessonId: row.lessonId } : {}),
+  });
 }

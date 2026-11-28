@@ -10,6 +10,12 @@ export type Point = z.infer<typeof pointSchema>;
 export const sampledStrokesSchema = z.array(z.array(pointSchema).min(2).max(256)).min(1).max(32);
 export type SampledStrokes = z.infer<typeof sampledStrokesSchema>;
 
+export const writingSelfCheckSchema = z.object({
+  kind: z.literal('writing-self-check'),
+  strokes: sampledStrokesSchema,
+  correct: z.boolean(),
+}).strict();
+
 export const writingPromptSchema = z.object({
   mode: z.enum(['trace', 'recall']),
   paths: z.array(strokePathSchema).min(1).max(32),

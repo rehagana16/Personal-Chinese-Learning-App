@@ -20,10 +20,13 @@ export function guardedTestUrl(): string {
   return url;
 }
 
-export async function startBrowserHarness(): Promise<{ apiUrl: string; webUrl: string; audioDir: string; close(): Promise<void> }> {
+export async function startBrowserHarness(): Promise<{
+  apiUrl: string; webUrl: string; audioDir: string; setNow(now: Date): void; close(): Promise<void>;
+}> {
   const db = createPrismaClient(guardedTestUrl());
   const audioDir = await mkdtemp(join(tmpdir(), 'browser-audio-'));
-  const app = buildApp({ db, userId: browserUserId, now: () => browserNow, audioDir });
+  let clock = browserNow;
+  const app = buildApp({ db, userId: browserUserId, now: () => clock, audioDir });
   let vite: Awaited<ReturnType<typeof createViteServer>> | undefined;
   let server: ReturnType<typeof createServer> | undefined;
   async function close(): Promise<void> {
@@ -52,6 +55,6 @@ export async function startBrowserHarness(): Promise<{ apiUrl: string; webUrl: s
     await new Promise<void>((done, reject) => { server!.once('error', reject); server!.listen(0, '127.0.0.1', done); });
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Missing disposable web address');
-    return { apiUrl, webUrl: `http://127.0.0.1:${address.port}`, audioDir, close };
+    return { apiUrl, webUrl: `http://127.0.0.1:${address.port}`, audioDir, setNow: (now) => { clock = now; }, close };
   } catch (error) { await close(); throw error; }
 }

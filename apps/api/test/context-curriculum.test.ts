@@ -1,0 +1,502 @@
+import { expect, it } from 'vitest';
+import { courseLessons, getLessonDefinition, getLessonQuestion } from '../src/lesson/catalog.js';
+import { readFileSync } from 'node:fs';
+import type { LessonQuestionDefinition } from '../src/lesson/pilot.js';
+import { lessonWords } from '../src/media/lesson-words.js';
+import { lessonDialogueBasename } from '../src/media/routes.js';
+
+const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
+  new URL('../src/media/recordings/dialogue.json', import.meta.url), 'utf8'));
+
+it('maps every word and scored listening prompt to its intended recording', () => {
+  const expected: Record<string, string> = {
+    'stall-sizes/quiz-hear': '我要大杯子。', 'stall-sizes/correct-hear': '我要大书包。', 'stall-sizes/review-hear': '我要小杯子。',
+    'class-location/quiz-hear': '下午两点在学校上课。', 'class-location/correct-hear': '下午三点在书店上课。', 'class-location/review-hear': '在学校上课，下午一点。',
+    'school-family/quiz-hear': '这是我的哥哥。那是我的妹妹。', 'school-family/correct-hear': '那是我的妈妈。这是我的姐姐。', 'school-family/review-hear': '这是我的弟弟。那是我的哥哥。',
+    'school-country/quiz-hear': '我是英国人。', 'school-country/correct-hear': '我是美国人。', 'school-country/review-hear': '我不是美国人。我是中国人。',
+    'school-age/quiz-hear': '我六岁。', 'school-age/correct-hear': '我十岁。', 'school-age/review-hear': '我九岁。',
+    'festival-kitchen/quiz-hear': '爸爸不喜欢吃包子，喜欢吃面条儿。', 'festival-kitchen/correct-hear': '妈妈不喜欢吃面条儿，喜欢吃饺子。', 'festival-kitchen/review-hear': '爸爸喜欢吃包子，不喜欢吃面条儿。',
+    'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
+    'introductions/quiz-hear': '你好！我叫陈山。', 'introductions/correct-hear': '我叫李宁。', 'introductions/review-hear': '我叫周文。',
+    'notice-board/quiz-hear': '明天下午一点上课。', 'notice-board/correct-hear': '今天下午三点上课。', 'notice-board/review-hear': '明天下午两点上课。',
+    'supply-stall/quiz-hear': '我要一支笔。', 'supply-stall/correct-hear': '我要三本书。', 'supply-stall/review-hear': '我要两支笔。',
+    'weather-pavilion/quiz-hear': '明天很冷。', 'weather-pavilion/correct-hear': '今天很冷。', 'weather-pavilion/review-hear': '明天下午很热。',
+    'village-gate/quiz-hear': '学校在那里。', 'village-gate/correct-hear': '超市在这里。', 'village-gate/review-hear': '学校在这里。',
+    'welcome-pavilion/quiz-hear': '对不起。', 'welcome-pavilion/correct-hear': '谢谢！', 'welcome-pavilion/review-hear': '再见！',
+    'tea-house/quiz-hear': '我喜欢喝水。我喜欢吃面包。', 'tea-house/correct-hear': '我喜欢吃苹果。我喜欢喝水。', 'tea-house/review-hear': '我喜欢喝茶。我喜欢吃面包。',
+    'village-station/quiz-hear': '我上午坐出租车，下午坐飞机。', 'village-station/correct-hear': '我下午坐火车，上午坐出租车。', 'village-station/review-hear': '我上午坐飞机，下午坐火车。',
+    'market/quiz-hear': '杯子八块，牛奶三块。', 'market/correct-hear': '面包五块，杯子三块。', 'market/review-hear': '牛奶八块，面包三块。',
+    'clinic/quiz-hear': '你想休息吗？我想看医生。', 'clinic/correct-hear': '我想喝水。你想看医生吗？', 'clinic/review-hear': '你想喝水吗？我想休息。',
+    'garden/quiz-hear': '妈妈喜欢看电视，爸爸喜欢唱歌。', 'garden/correct-hear': '爸爸喜欢看书，妈妈喜欢唱歌。', 'garden/review-hear': '妈妈喜欢看书，爸爸喜欢看电视。',
+    'classroom/quiz-hear': '我上午上写字课，下午上汉语课。', 'classroom/correct-hear': '我下午上电脑课，上午上汉语课。', 'classroom/review-hear': '我下午上汉语课，上午上写字课。',
+    'school-yard/quiz-hear': '下课后，老师唱歌。我和同学写字。', 'school-yard/correct-hear': '下课后，我和同学唱歌。老师看书。', 'school-yard/review-hear': '下课后，老师写字。我和同学看书。',
+  };
+  for (const [chapter, words] of Object.entries(lessonWords)) {
+    const matches = courseLessons.filter(item => item.learningSteps.some(s => s.vocabulary?.some(w => w.audioId.startsWith('dialogue:' + chapter + ':'))));
+    expect(matches, chapter).toHaveLength(1);
+    const lesson = matches[0]!;
+    const entries = lesson.learningSteps.flatMap((step) => step.vocabulary ?? []);
+    expect(entries.map((word) => word.text).sort()).toEqual(words.map((word) => word.text).sort());
+    for (const entry of entries) {
+      const source = words.find((word) => word.text === entry.text)!;
+      const basename = lessonDialogueBasename(entry.audioId);
+      expect(basename).toBe(chapter + '-' + source.id);
+      expect(readFileSync(new URL('../src/media/recordings/' + basename + '.mp3', import.meta.url)).length).toBeGreaterThan(500);
+    }
+    for (const question of [...lesson.quiz, ...lesson.corrections.map((item) => item.question), ...lesson.reviews]) {
+      if (!('audioId' in question) || !question.audioId) continue;
+      const [, clipChapter, number] = question.audioId.split(':');
+      expect(scripts[clipChapter!]![Number(number) - 1]?.[1]).toBe(expected[chapter + '/' + question.id.split('/').at(-1)]);
+    }
+  }
+});
+
+it('uses taught chunks in contextual dialogue, practice, quiz, correction, and review', () => {
+  const properNames = ['林可', '王安', '陈山', '李宁', '周文', '刘雨', '张明', '何玉'];
+  for (const lesson of courseLessons.filter((item) => item.chapterId in scripts)) {
+    // Authored contextual stops follow First Numbers.
+    const taught = new Set(['一', '二', '三']);
+    if (lesson.prerequisiteLessonIds.includes('introductions-1-1')) taught.add('名字');
+    if (lesson.prerequisiteLessonIds.includes('introductions-1-2')) {
+      taught.add('名字');
+      for (const step of getLessonDefinition('introductions-1-2', 1)!.learningSteps) {
+        for (const word of step.vocabulary ?? []) taught.add(word.text);
+      }
+    }
+    if (lesson.chapterId === 'village-station') {
+      const previous = courseLessons.find((item) => lesson.prerequisiteLessonIds.includes(item.id));
+      expect(previous?.chapterId).toBe('tea-house');
+      const pronouns = previous!.learningSteps.find((step) => step.id === 'tea-people')!.vocabulary!;
+      for (const word of pronouns) taught.add(word.text);
+    }
+    if (lesson.chapterId === 'weather-pavilion') {
+      const supply = getLessonDefinition(lesson.prerequisiteLessonIds[0]!, 1)!;
+      const notice = getLessonDefinition(supply.prerequisiteLessonIds[0]!, 2)!;
+      expect(notice.chapterId).toBe('notice-board');
+      for (const word of notice.learningSteps.flatMap((step) => step.vocabulary ?? [])) taught.add(word.text);
+    }
+    const script = (id: string) => {
+      const [, chapter, index] = id.split(':');
+      expect(lesson.learningSteps.some(s => s.vocabulary?.some(w => w.audioId.startsWith('dialogue:' + chapter + ':')))).toBe(true);
+      const text = scripts[chapter!]![Number(index) - 1]?.[1];
+      expect(text, id).toBeTruthy();
+      return text!;
+    };
+    const checkText = (source: string, names: string[] = []) => {
+      const allowed = [...taught, ...names].sort((a, b) => b.length - a.length);
+      for (const run of source.match(/\p{Script=Han}+/gu) ?? []) {
+        let rest = run;
+        while (rest) {
+          const word = allowed.find((token) => rest.startsWith(token));
+          expect(word, lesson.id + ': untaught ' + rest + ' in ' + source).toBeTruthy();
+          rest = rest.slice(word!.length);
+        }
+      }
+    };
+    const checkQuestion = (q: LessonQuestionDefinition) => {
+      if ('number' in q) throw new Error('Expected contextual question');
+      if (q.audioId) checkText(script(q.audioId), lesson.chapterId === 'introductions' ? properNames : []);
+      if (q.notice) checkText(q.notice.heading + q.notice.detail);
+      if (q.reading) {
+        checkText('名字' + q.reading.name, [q.reading.name]);
+        if (q.reading.age) checkText('年龄' + q.reading.age);
+        if (q.reading.country) checkText('国籍' + q.reading.country);
+      }
+      for (const choice of q.choices) checkText(choice.label, q.reading ? [q.reading.name] : []);
+    };
+    for (const step of lesson.learningSteps) {
+      expect(step.vocabulary?.length ?? 0).toBeLessThanOrEqual(2);
+      for (const word of step.vocabulary ?? []) taught.add(word.text);
+      for (const line of step.lines ?? []) {
+        expect(script(line.audioId)).toBe(line.text);
+        checkText(line.text, lesson.chapterId === 'introductions' ? properNames : []);
+      }
+      if (step.notice) checkText(step.notice.heading + step.notice.detail);
+      if (step.reading?.age) checkText('年龄' + step.reading.age);
+      if (step.reading?.country) checkText('国籍' + step.reading.country);
+      if (step.practice) checkQuestion(step.practice);
+    }
+    for (const correction of lesson.corrections) {
+      for (const step of correction.steps) {
+        if (step.notice) checkText(step.notice.heading + step.notice.detail);
+        if (step.practice) checkQuestion(step.practice);
+        for (const line of step.lines ?? []) checkText(script(line.audioId), lesson.chapterId === 'introductions' ? properNames : []);
+      }
+      checkQuestion(correction.question);
+    }
+    for (const question of [...lesson.quiz, ...lesson.reviews]) checkQuestion(question);
+  }
+});
+
+it('requires both size and item across all eight stall requests and labels', () => {
+  const lesson = getLessonDefinition('supply-stall-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['supply-stall-1-1']);
+  const hearing = new Set<string>();
+  const reading = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap(s => s.practice ?? []), ...lesson!.quiz,
+    ...lesson!.corrections.map(c => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a size question');
+    const source = q.notice?.detail ?? scripts['stall-sizes']![Number(q.audioId!.split(':').at(-1)) - 1]![1];
+    const match = source.match(/(大|小)(书包|杯子)/u);
+    expect(match, source).toBeTruthy();
+    const label = (match![1] === '大' ? 'Large ' : 'Small ') + (match![2] === '书包' ? 'schoolbag' : 'cup');
+    expect(q.choices.map(c => c.label).sort()).toEqual(['Large cup', 'Large schoolbag', 'Small cup', 'Small schoolbag']);
+    expect(q.choices.find(c => c.id === q.correctChoiceId)?.label).toBe(label);
+    (q.audioId ? hearing : reading).add(label);
+  }
+  expect([hearing.size, reading.size]).toEqual([4, 4]);
+});
+
+it('requires both the posted or spoken hour and the class venue', () => {
+  const lesson = getLessonDefinition('notice-board-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['notice-board-1-1']);
+  expect(getLessonDefinition('supply-stall-1-1', 1)?.prerequisiteLessonIds).toEqual(lesson!.prerequisiteLessonIds);
+  const stimuli = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap(step => step.practice ?? []), ...lesson!.quiz, ...lesson!.corrections.map(c => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a class notice');
+    const source = q.notice?.detail ?? scripts['class-location']![Number(q.audioId!.split(':').at(-1)) - 1]![1];
+    const hour = ['一点', '两点', '三点'].findIndex(word => source.includes(word)) + 1;
+    const place = source.includes('学校') ? 'School' : 'Bookshop';
+    expect(source).toMatch(/学校|书店/u);
+    expect(hour).toBeGreaterThan(0);
+    const answer = q.choices.find(c => c.id === q.correctChoiceId)!;
+    expect(answer.label).toBe(hour + ' PM · ' + place);
+    expect(q.choices.some(c => c.hour === hour && c.label !== answer.label)).toBe(true);
+    expect(q.choices.some(c => c.hour !== hour && c.label.endsWith(place))).toBe(true);
+    stimuli.add(source);
+  }
+  expect(stimuli.size).toBe(8);
+});
+
+it('grades the family member at the requested distance in each independent introduction', () => {
+  const family = getLessonDefinition('introductions-1-4', 1);
+  expect(family?.prerequisiteLessonIds).toEqual(['introductions-1-3']);
+  const labels: Record<string, string> = { 爸爸: 'Dad', 妈妈: 'Mom', 哥哥: 'Older brother', 姐姐: 'Older sister', 弟弟: 'Younger brother', 妹妹: 'Younger sister' };
+  const stimuli = new Set<string>();
+  for (const q of [...family!.learningSteps.flatMap(s => s.practice ?? []), ...family!.quiz, ...family!.corrections.map(c => c.question), ...family!.reviews]) {
+    if ('number' in q) throw new Error('Expected family question');
+    const words = q.notice?.detail ?? scripts['school-family']![Number(q.audioId!.split(':').at(-1)) - 1]![1];
+    const relatives = [...words.matchAll(/([这那])是我的(爸爸|妈妈|哥哥|姐姐|弟弟|妹妹)/gu)];
+    expect(relatives).toHaveLength(2);
+    const target = q.prompt.includes('nearby') ? '这' : '那';
+    const kin = relatives.find(match => match[1] === target)![2]!;
+    expect(q.choices.find(c => c.id === q.correctChoiceId)?.label).toBe(labels[kin]);
+    for (const [, , relative] of relatives) expect(q.choices.map(c => c.label)).toContain(labels[relative!]);
+    stimuli.add(words);
+  }
+  expect(stimuli.size).toBe(8);
+});
+
+it('uses the stated country for every school nationality question and distinct examples at each assessment', () => {
+  const lesson = getLessonDefinition('introductions-1-3', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['introductions-1-2']);
+  const countries = { '中国': 'China', '英国': 'United Kingdom', '美国': 'United States', '印度尼西亚': 'Indonesia' };
+  const examples = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap(s => s.practice ?? []), ...lesson!.quiz, ...lesson!.corrections.map(c => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a nationality question');
+    const stimulus = q.reading?.country ?? scripts['school-country']![Number(q.audioId!.split(':').at(-1)) - 1]![1];
+    const form = q.reading ? stimulus : stimulus.match(/我是(.+)人。$/u)?.[1];
+    const label = countries[form as keyof typeof countries];
+    expect(label).toBeTruthy();
+    expect(q.choices.find(choice => choice.id === q.correctChoiceId)?.label).toBe(label);
+    examples.add(q.skill + '/' + stimulus);
+  }
+  expect(examples.size).toBe(8);
+});
+
+it('offers age after either name edition and keeps Notice Board accessible', () => {
+  const age = getLessonDefinition('introductions-1-2', 1);
+  expect(age?.prerequisiteLessonIds).toEqual(['introductions-1-1']);
+  expect(getLessonDefinition('notice-board-1-1', 2)?.prerequisiteLessonIds).toEqual(age!.prerequisiteLessonIds);
+  for (const version of [1, 2]) expect(getLessonDefinition('introductions-1-1', version)).toBeTruthy();
+  const numbers = { 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+  for (const q of [...age!.learningSteps.flatMap(s => s.practice ?? []), ...age!.quiz, ...age!.corrections.map(c => c.question), ...age!.reviews]) {
+    if ('number' in q) throw new Error('Expected an age question');
+    const stimulus = q.reading?.age ?? scripts['school-age']![Number(q.audioId!.split(':').at(-1)) - 1]![1];
+    const glyph = Object.keys(numbers).find(key => stimulus.includes(key)) as keyof typeof numbers;
+    const correct = numbers[glyph];
+    expect(q.choices.find(c => c.id === q.correctChoiceId)?.label).toBe(String(correct));
+    if (q.reading) {
+      expect(q.reading.number).not.toBe(correct);
+      expect(q.choices.map(c => c.label)).toContain(String(q.reading.number));
+    }
+  }
+});
+
+it('teaches the supply stall after Notice Board and offers fresh orders for both skills', () => {
+  const lesson = courseLessons.find((item) => item.chapterId === 'supply-stall');
+  expect(lesson?.prerequisiteLessonIds).toEqual(['notice-board-1-1']);
+  expect(lesson?.learningSteps.flatMap((step) => step.vocabulary?.map((word) => word.text) ?? [])).toContain('书');
+  expect(lesson?.quiz.map((question) => question.skill).sort()).toEqual(['hear', 'recognize']);
+  for (const question of [...lesson!.reviews, ...lesson!.quiz, ...lesson!.corrections.map((item) => item.question)]) {
+    expect(getLessonQuestion(question.id)).toBe(question);
+  }
+});
+
+it('opens Weather after Supply Stall and tests both day and temperature', () => {
+  const lesson = courseLessons.find((item) => item.chapterId === 'weather-pavilion');
+  expect(lesson?.prerequisiteLessonIds).toEqual(['supply-stall-1-1']);
+  expect(lesson!.learningSteps.flatMap((step) => step.vocabulary?.map((word) => word.text) ?? [])).toEqual(['天气', '很', '冷', '热']);
+  for (const q of [...lesson!.quiz, ...lesson!.reviews, ...lesson!.corrections.map((item) => item.question)]) {
+    const [day, condition] = q.correctChoiceId!.split('-');
+    expect(q.choiceIds).toContain((day === 'today' ? 'tomorrow' : 'today') + '-' + condition);
+    expect(q.choiceIds).toContain(day + '-' + (condition === 'hot' ? 'cold' : 'hot'));
+    expect(getLessonQuestion(q.id)).toEqual(q);
+  }
+});
+
+it('teaches place names and location words before issuing gate directions', () => {
+  const gate = courseLessons.find((item) => item.chapterId === 'village-gate');
+  expect(gate?.prerequisiteLessonIds).toEqual(['weather-pavilion-1-1']);
+  expect(gate!.learningSteps.flatMap((step) => step.vocabulary?.map((word) => word.text) ?? []))
+    .toEqual(['学校', '超市', '这里', '那里', '在', '哪儿']);
+  for (const q of [...gate!.quiz, ...gate!.reviews, ...gate!.corrections.map((item) => item.question)]) {
+    expect(getLessonQuestion(q.id)).toBe(q);
+    if (!('notice' in q) || !q.notice) continue;
+    const target = q.prompt.includes('school') ? '学校' : '超市';
+    expect(q.notice.detail).toContain(q.correctChoiceId === 'left' ? '← ' + target : target + ' →');
+  }
+});
+
+it('teaches both sides of each polite exchange before scoring a reply', () => {
+  const lesson = courseLessons.find((item) => item.chapterId === 'welcome-pavilion');
+  expect(lesson?.prerequisiteLessonIds).toEqual(['village-gate-1-1']);
+  expect(lesson!.learningSteps.flatMap((step) => step.vocabulary?.map((word) => word.text) ?? []))
+    .toEqual(['你好', '再见', '谢谢', '不客气', '对不起', '没关系']);
+  const replies: Record<string, string> = { '你好': '你好', '再见': '再见', '谢谢': '不客气', '对不起': '没关系' };
+  for (const q of [...lesson!.learningSteps.flatMap((s) => s.practice ? [s.practice] : []),
+    ...lesson!.quiz, ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a polite exchange');
+    const text = q.audioId ? scripts['welcome-pavilion']![Number(q.audioId.split(':').at(-1)) - 1]![1] : q.notice!.detail;
+    expect(q.choices.find((c) => c.id === q.correctChoiceId)?.label).toBe(replies[text.replace(/[。！]/gu, '')]);
+  }
+});
+
+it('requires both food and drink to fill each Tea House tray', () => {
+  const tea = courseLessons.find((lesson) => lesson.chapterId === 'tea-house');
+  expect(tea?.prerequisiteLessonIds).toEqual(['welcome-pavilion-1-1']);
+  const steps = [...tea!.learningSteps, ...tea!.corrections.flatMap((round) => round.steps)];
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...tea!.quiz,
+    ...tea!.corrections.map((round) => round.question), ...tea!.reviews]) {
+    if ('number' in q) throw new Error('Expected a tea tray');
+    const text = q.audioId ? scripts['tea-house']![Number(q.audioId.split(':').at(-1)) - 1]![1] : q.notice!.detail;
+    expect(q.correctChoiceId).toBe([text.includes('苹果') ? 'apple' : 'bread', text.includes('茶') ? 'tea' : 'water'].join('-'));
+    expect(q.choiceIds.slice().sort()).toEqual(['apple-tea', 'apple-water', 'bread-tea', 'bread-water']);
+  }
+});
+
+it('grades the requested leg of a station journey and the requested departure on a ticket', () => {
+  const station = courseLessons.find((lesson) => lesson.chapterId === 'village-station');
+  expect(station?.prerequisiteLessonIds).toEqual(['tea-house-1-1']);
+  const steps = [...station!.learningSteps, ...station!.corrections.flatMap((round) => round.steps)];
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...station!.quiz,
+    ...station!.corrections.map((round) => round.question), ...station!.reviews]) {
+    if ('number' in q) throw new Error('Expected a travel question');
+    if (q.audioId) {
+      const script = scripts['village-station']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const leg = script.split('，').find((part) => part.includes(q.prompt.includes('morning') ? '上午' : '下午'))!;
+      const vehicle = Object.entries({ train: '火车', plane: '飞机', taxi: '出租车' }).find(([, form]) => leg.includes(form));
+      expect(vehicle?.[0]).toBe(q.correctChoiceId);
+    } else {
+      const service = q.prompt.includes('train') ? '火车' : '飞机';
+      const departure = q.notice!.detail.split('\n').find((line) => line.includes(service))!;
+      const hour = ['一点', '两点', '三点'].findIndex((word) => departure.includes(word)) + 1;
+      expect(hour).toBeGreaterThan(0);
+      expect(q.correctChoiceId).toBe('hour-' + hour);
+    }
+    expect(new Set(q.choiceIds).size).toBe(3);
+  }
+});
+
+it('matches the named market product to its spoken price and the printed price to its product', () => {
+  const market = courseLessons.find((lesson) => lesson.chapterId === 'market');
+  expect(market?.prerequisiteLessonIds).toEqual(['village-station-1-1']);
+  const products = { milk: '牛奶', bread: '面包', cup: '杯子' };
+  const amounts = { 3: '三', 5: '五', 8: '八' };
+  const steps = [...market!.learningSteps, ...market!.corrections.flatMap((round) => round.steps)];
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...market!.quiz, ...market!.reviews,
+    ...market!.corrections.map((round) => round.question)]) {
+    if ('number' in q) throw new Error('Expected a market price question');
+    if (q.audioId) {
+      const script = scripts.market![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      expect(Object.values(products).filter((product) => script.includes(product))).toHaveLength(2);
+      expect(Object.values(amounts).filter((amount) => script.includes(amount + '块'))).toHaveLength(2);
+      const form = Object.entries(products).find(([item]) => q.prompt.includes(item))![1];
+      const amount = Object.entries(amounts).find(([, num]) => script.includes(form + num + '块'))![0];
+      expect(q.correctChoiceId).toBe('yuan-' + amount);
+    } else {
+      const rows = q.notice!.detail.split('\n');
+      expect(rows).toHaveLength(3);
+      for (const form of Object.values(products)) expect(rows.filter((row) => row.startsWith(form))).toHaveLength(1);
+      for (const num of Object.values(amounts)) expect(rows.filter((row) => row.endsWith(num + '元'))).toHaveLength(1);
+      const amount = Object.entries(amounts).find(([price]) => q.prompt.includes(price + ' yuan'))![1];
+      const line = rows.find((row) => row.endsWith(amount + '元'))!;
+      expect(Object.entries(products).find(([, form]) => line.startsWith(form))?.[0]).toBe(q.correctChoiceId);
+    }
+    expect(new Set(q.choiceIds).size).toBe(3);
+  }
+});
+
+it('grades the speaker’s own wish and the requested time on each clinic note', () => {
+  const clinic = courseLessons.find((lesson) => lesson.chapterId === 'clinic');
+  expect(clinic?.prerequisiteLessonIds).toEqual(['market-1-1']);
+  const steps = [...clinic!.learningSteps, ...clinic!.corrections.flatMap((round) => round.steps)];
+  const actions = { doctor: '看医生', rest: '休息', water: '喝水' };
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...clinic!.quiz,
+    ...clinic!.corrections.map((round) => round.question), ...clinic!.reviews]) {
+    if ('number' in q) throw new Error('Expected a clinic question');
+    let answer: string | undefined;
+    if (q.audioId) {
+      const script = scripts.clinic![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      answer = script.match(/我想(.+?)。/u)?.[1];
+      expect(script.match(/你想(.+?)吗/u)?.[1]).not.toBe(answer);
+    } else {
+      const period = q.prompt.includes('morning') ? '上午' : '下午';
+      const rows = q.notice!.detail.split('\n');
+      expect(rows).toHaveLength(2);
+      answer = rows.find((row) => row.startsWith(period))?.slice(2).trim();
+    }
+    expect(Object.entries(actions).find(([, form]) => form === answer)?.[0]).toBe(q.correctChoiceId);
+    expect(new Set(q.choiceIds)).toEqual(new Set(Object.keys(actions)));
+  }
+});
+
+it('matches the named parent or both clues on each garden program', () => {
+  const garden = courseLessons.find((lesson) => lesson.chapterId === 'garden');
+  expect(garden?.prerequisiteLessonIds).toEqual(['clinic-1-1']);
+  const activities = { book: '看书', song: '唱歌', tv: '看电视' };
+  const steps = [...garden!.learningSteps, ...garden!.corrections.flatMap((round) => round.steps)];
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...garden!.quiz,
+    ...garden!.corrections.map((round) => round.question), ...garden!.reviews]) {
+    if ('number' in q) throw new Error('Expected a garden question');
+    let match: string;
+    if (q.audioId) {
+      const clip = scripts.garden![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const lines = clip.split(/[，。]/u).filter(Boolean);
+      const parent = q.prompt.includes('mother') ? '妈妈' : '爸爸';
+      match = lines.find((line) => line.startsWith(parent))!.slice(4);
+      expect(new Set(lines.map((line) => line.slice(4))).size).toBe(2);
+    } else {
+      const time = q.prompt.includes('morning') ? '上午' : '下午';
+      const place = q.prompt.includes('school') ? '学校' : '家';
+      const rows = q.notice!.detail.split('\n').map((row) => row.trim().split(/\s+/u));
+      expect(rows.filter(([t]) => t === time)).toHaveLength(2);
+      expect(rows.filter(([, p]) => p === place)).toHaveLength(2);
+      const target = rows.filter(([t, p]) => t === time && p === place);
+      expect(target).toHaveLength(1);
+      expect(new Set(rows.map((row) => row[2]))).toEqual(new Set(Object.values(activities)));
+      match = target[0]![2]!;
+    }
+    expect(Object.entries(activities).find(([, form]) => form === match)?.[0]).toBe(q.correctChoiceId);
+    expect(new Set(q.choiceIds)).toEqual(new Set(Object.keys(activities)));
+  }
+});
+
+it('matches every classroom answer to the requested period or timetable slot', () => {
+  const lesson = getLessonDefinition('classroom-1-1', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['garden-1-1']);
+  const subjects: Record<string, string> = { chinese: '汉语课', computer: '电脑课', writing: '写字课' };
+  const steps = [...lesson!.learningSteps, ...lesson!.corrections.flatMap((c) => c.steps)];
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a classroom question');
+    const time = q.prompt.includes('morning') ? '上午' : '下午';
+    const subject = subjects[q.correctChoiceId!];
+    if (q.audioId) {
+      const clip = scripts.classroom![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      expect(clip).toContain(time + '上' + subject);
+      expect(clip).toContain(time === '上午' ? '下午上' : '上午上');
+    } else {
+      const day = q.prompt.includes('Monday') ? '星期一' : '星期二';
+      const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+      expect(rows.filter(([d]) => d === day)).toHaveLength(2);
+      expect(rows.filter(([, p]) => p === time)).toHaveLength(2);
+      expect(rows.filter(([d, p]) => d === day && p === time)).toEqual([[day, time, subject]]);
+    }
+  }
+});
+
+it('grades the liked dish and reads the dish paired with the requested drink', () => {
+  const lesson = getLessonDefinition('festival-kitchen-1-1', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['workshop-1-1']);
+  const foods: Record<string, string> = { buns: '包子', dumplings: '饺子', noodles: '面条儿' };
+  const beverages = { tea: '茶', milk: '牛奶', water: '水' };
+  const steps = [...lesson!.learningSteps, ...lesson!.corrections.flatMap(({ steps }) => steps)];
+  for (const q of [...steps.flatMap(({ practice }) => practice ? [practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map(({ question }) => question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a kitchen question');
+    const dish = foods[q.correctChoiceId!];
+    if (q.audioId) {
+      const script = scripts['festival-kitchen']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      expect(script.startsWith(q.prompt.includes('mother') ? '妈妈' : '爸爸')).toBe(true);
+      expect(script.match(/(?<!不)喜欢吃([^，。]+)/u)?.[1]).toBe(dish);
+      const rejected = script.match(/不喜欢吃([^，。]+)/u)?.[1];
+      expect(Object.values(foods)).toContain(rejected);
+      expect(rejected).not.toBe(dish);
+    } else {
+      const drink = Object.entries(beverages).find(([label]) => q.prompt.includes('with ' + label + ' '))![1];
+      const rows = q.notice!.detail.split('\n').map((line) => line.split('　'));
+      expect(rows.map(([food]) => food).sort()).toEqual(Object.values(foods).sort());
+      expect(rows.map(([, beverage]) => beverage).sort()).toEqual(Object.values(beverages).sort());
+      expect(rows.filter(([, beverage]) => beverage === drink)).toEqual([[dish, drink]]);
+    }
+  }
+});
+
+it('matches each workplace to the person heard or to both fields on the shift board', () => {
+  const lesson = getLessonDefinition('workshop-1-1', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['school-yard-1-1']);
+  const places: Record<string, string> = { school: '学校', hospital: '医院', company: '公司' };
+  const steps = [...lesson!.learningSteps, ...lesson!.corrections.flatMap(({ steps }) => steps)];
+  for (const q of [...steps.flatMap(({ practice }) => practice ? [practice] : []), ...lesson!.quiz, ...lesson!.reviews,
+    ...lesson!.corrections.map(({ question }) => question)]) {
+    if ('number' in q) throw new Error('Expected a Workshop question');
+    const person = q.prompt.includes('mother') ? '妈妈' : '爸爸';
+    const place = places[q.correctChoiceId!];
+    if (q.audioId) {
+      const script = scripts.workshop![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      expect(script).toContain(person + '在' + place + '工作');
+    } else {
+      const time = q.prompt.includes('morning') ? '上午' : '下午';
+      const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+      expect(rows.filter(([p]) => p === person)).toHaveLength(2);
+      expect(rows.filter(([, t]) => t === time)).toHaveLength(2);
+      expect(rows.filter(([p, t]) => p === person && t === time)).toEqual([[person, time, place]]);
+      expect(new Set(rows.map((row) => row[2])).size).toBe(3);
+    }
+  }
+});
+
+it('matches yard plans to the requested person and student cards to the right activity', () => {
+  const yard = getLessonDefinition('school-yard-1-1', 1);
+  expect(yard?.prerequisiteLessonIds).toEqual(['classroom-1-1']);
+  const activities: Record<string, string> = { book: '看书', song: '唱歌', slate: '写字' };
+  const students = { elementary: '小学生', secondary: '中学生', university: '大学生' };
+  const steps = [...yard!.learningSteps, ...yard!.corrections.flatMap((c) => c.steps)];
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...yard!.quiz, ...yard!.reviews,
+    ...yard!.corrections.map((c) => c.question)]) {
+    if ('number' in q) throw new Error('Expected a School Yard question');
+    const activity = activities[q.correctChoiceId!];
+    if (q.audioId) {
+      const script = scripts['school-yard']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      expect(script).toContain((q.prompt.includes('teacher') ? '老师' : '我和同学') + activity + '。');
+    } else {
+      const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+      expect(rows.map(([student]) => student).sort()).toEqual(Object.values(students).sort());
+      expect(rows.map(([, action]) => action).sort()).toEqual(Object.values(activities).sort());
+      const target = Object.entries(students).find(([level]) => q.prompt.includes(level))![1];
+      expect(rows.find(([student]) => student === target)).toEqual([target, activity]);
+    }
+  }
+});
+
+it('keeps each issued question and saved version resolvable', () => {
+  for (const id of ['introductions-1-1', 'notice-board-1-1']) {
+    for (const version of [1, 2]) {
+      const definition = getLessonDefinition(id, version)!;
+      for (const question of [...definition.quiz, ...definition.reviews, ...definition.corrections.map((item) => item.question)]) {
+        expect(getLessonQuestion(question.id)).toEqual(question);
+      }
+    }
+  }
+});

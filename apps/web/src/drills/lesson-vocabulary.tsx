@@ -1,0 +1,53 @@
+import type { LessonStepView } from '@app/contracts';
+import { useState } from 'react';
+import { ClockFace } from './lesson-choice.js';
+import { SoundButton } from '../sound-button.js';
+
+type Words = NonNullable<LessonStepView['vocabulary']>;
+
+export function WordCards({ words, stepId, inScene = false }: { words: Words; stepId: string; inScene?: boolean }) {
+  const authoredStep = stepId.split('/').at(-1)!;
+  const [hour, setHour] = useState(1);
+  const props: Record<string, string[]> = {
+    calendar: ['CalendarLeft', 'CalendarRight'], clock: ['CalendarLeft', 'SchoolClock'],
+    two: ['SchoolClock'], bell: ['SchoolBell', 'SchoolClock'], 'name-card': ['Student card'],
+    greet: ['Village school roof', 'Student desk'], ask: ['Village school roof', 'Student desk'],
+    'ten-age': ['', 'Student card|Student desk'],
+    'country-card': ['', 'Student card|Student desk'],
+    'afternoon-class': ['SchoolClock', 'SchoolBell'], fields: ['SchoolClock', 'Notice board paper'],
+    items: ['BookStock', 'PenStock'], counters: ['BookStock', 'PenStock'], request: ['SupplyCounter', 'BookStock'],
+    'size-stock': ['SizeLargeBag|SizeSmallBag', 'SizeLargeCup|SizeSmallCup'],
+    'size-pair': ['SizeLargeBag|SizeLargeCup', 'SizeSmallBag|SizeSmallCup'],
+    'weather-board': ['ForecastBoard', 'ForecastSlip'], temperature: ['ColdGauge', 'HotGauge'],
+    'gate-places': ['GateBook', 'GateBasket'], 'gate-markers': ['GateHere', 'GateThere'],
+    'gate-question': ['GateHere', 'GateLintel'],
+    'welcome-greetings': ['WelcomeVisitor', 'WelcomeHost'], 'welcome-thanks': ['WelcomeVisitor', 'WelcomeHost'],
+    'welcome-apology': ['WelcomeVisitor', 'WelcomeHost'],
+    'tea-foods': ['AppleTea|AppleWater', 'BreadTea|BreadWater'],
+    'tea-drinks': ['TeaApple|TeaBread', 'WaterApple|WaterBread'],
+    'tea-actions': ['AppleTea|AppleWater|BreadTea|BreadWater', 'TeaApple|TeaBread|WaterApple|WaterBread'],
+    'garden-hobbies': ['GardenBook', 'GardenMic'], 'garden-likes': ['GardenTV'],
+    'class-subjects': ['ClassPhrasebook', 'ClassComputer'], 'class-attend': ['ClassBrush'],
+    'yard-activities': ['YardBook', 'YardSong'], 'yard-after': ['YardSlate'],
+    'work-places': ['WorkSchool', 'WorkHospital'], 'work-office': ['WorkCompany'],
+    'kitchen-baskets': ['KitchenBuns', 'KitchenDumplings'], 'kitchen-bowl': ['KitchenNoodles'],
+    'clinic-visit': ['ClinicDoctor', 'ClinicBed'], 'clinic-illness': ['ClinicWater'],
+    'market-groceries': ['MarketMilk', 'MarketBread'], 'market-cup': ['MarketCup', 'MarketPrice3'],
+    'market-amounts': ['MarketPrice5', 'MarketPrice8'],
+    'station-vehicles': ['StationTrain', 'StationPlane'], 'station-taxi': ['StationTaxi'],
+    'station-early': ['StationClock1', 'StationClock2'], 'station-late': ['StationClock3', 'StationTicket'],
+  };
+  return <div className={inScene ? 'scene-words' : undefined}>
+    {inScene && stepId === 'two' && <label className="word-clock"><ClockFace hour={hour} />
+      <select aria-label="Set the school clock" value={hour} onChange={(event) => setHour(Number(event.target.value))}>
+        {[1, 2, 3].map((n) => <option key={n} value={n}>{n} o’clock</option>)}
+      </select><span role="status">{hour === 2 ? '两点 · two o’clock' : 'Set it to two'}</span>
+    </label>}
+    <ul className="word-cards" aria-label="Words">
+    {words.map((word, index) => <li key={word.id} data-world-object={inScene ? props[authoredStep]?.[index] : undefined}>
+      <strong lang="zh">{word.text}</strong><span lang="zh-Latn">{word.pinyin}</span>
+      <span>{word.meaning}</span>
+      {word.audioUrl && <SoundButton src={word.audioUrl} label={'Hear ' + word.text} visibleLabel="Listen" slow />}
+    </li>)}
+  </ul></div>;
+}

@@ -6,6 +6,7 @@ import {
 import type { Tx } from '../db.js';
 import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
 import { promptEligibility } from '../graph/prompt-eligibility.js';
+import { canOfferLessonReview, lessonPairKey, loadLessonReviewTemplates } from '../lesson/review-eligibility.js';
 import { hasUsableAudio } from '../media/routes.js';
 import { loadDueItems } from '../scheduler/review-state-repo.js';
 
@@ -57,7 +58,7 @@ export async function offeredNewPairsToday(
 ): Promise<Set<string>> {
   const today = dayKeyFor(now);
   const offered = await db.rep.findMany({
-    where: { isNew: true, session: { userId } },
+    where: { isNew: true, session: { userId, lessonId: null } },
     select: {
       atomId: true,
       skill: true,
@@ -73,7 +74,7 @@ export async function offeredNewPairsToday(
 
 export async function loadStats(db: Tx, userId: string, now: Date, audioDir?: string): Promise<Stats> {
   const today = dayKeyFor(now);
-  const [grouped, due, atoms, graph, isMastered, latestSession] = await Promise.all([
+  const [grouped, due, atoms, graph, isMastered, latestSession, lessonReviews] = await Promise.all([
     db.rep.groupBy({
       by: ['dayKey'],
       where: { status: 'answered', session: { userId }, dayKey: { not: null } },
@@ -84,6 +85,7 @@ export async function loadStats(db: Tx, userId: string, now: Date, audioDir?: st
     loadGraph(db),
     loadMasteryLookup(db, userId),
     db.session.findFirst({ where: { userId }, orderBy: { startedAt: 'desc' } }),
+    loadLessonReviewTemplates(db, userId),
   ]);
   const canPromptWithoutAudio = promptEligibility(atoms, graph, isMastered);
   const atomById = new Map(atoms.map((atom) => [atom.id, atom]));
@@ -94,7 +96,11 @@ export async function loadStats(db: Tx, userId: string, now: Date, audioDir?: st
     await hasUsableAudio(atomById.get(atomId)?.audioBasename ?? null, audioDir) ? atomId : null,
   ))).filter((id): id is string => id !== null));
   const canPrompt = promptEligibility(atoms, graph, isMastered, audioAtomIds);
-  const overdueCount = due.filter((item) => canPrompt(item.atomId, item.skill)).length;
+  const offers = await Promise.all(due.map((item) => {
+    const template = lessonReviews.get(lessonPairKey(item.atomId, item.skill));
+    return template ? canOfferLessonReview(db, template, audioDir) : canPrompt(item.atomId, item.skill);
+  }));
+  const overdueCount = offers.filter(Boolean).length;
 
   const goalReps = latestSession?.goalReps ?? DEFAULT_DAILY_GOAL;
   const countByDay = new Map(

@@ -4,6 +4,7 @@ The Make Me a Hanzi, CC-CEDICT, and cnchar snapshots are vendored for reproducib
 The official HSK syllabus PDF is referenced by URL and hash; only the derived ordered character list is stored here.
 The hashes below were checked on 2026-09-26; the cnchar row was checked on 2026-10-18.
 The source loader verifies all five vendored upstream file hashes and the derived HSK list hash.
+The [HSK 3.0 course coverage baseline](../docs/curriculum/2026-11-18-hsk-3-0-coverage.md) pins the newer syllabus PDF used for authored lessons and records its exact recognition-list match to this seed.
 
 | File | Source and pin | SHA-256 | Notice |
 | --- | --- | --- | --- |

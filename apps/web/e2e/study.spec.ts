@@ -1,33 +1,9 @@
 import type { Page } from '@playwright/test';
 import type { RepView } from '@app/contracts';
-import { test, expect, prepareRep } from './fixtures.js';
+import { test, expect, prepareRep, draw } from './fixtures.js';
 import { browserUserId } from './server.js';
 import { atomSchema, writingPromptSchema } from '@app/contracts';
 import { fixtureAtoms } from '../../api/src/fixtures/fixture-graph.js';
-
-export async function draw(page: Page, strokes: NonNullable<RepView['writing']>['medians'], touch: boolean): Promise<void> {
-  const surface = page.getByRole('img', { name: 'Writing surface' });
-  await surface.scrollIntoViewIfNeeded();
-  const client = touch ? await page.context().newCDPSession(page) : null;
-  try {
-    for (const stroke of strokes) {
-      const points = await page.getByTestId('source-geometry').evaluate((element, input) => {
-        const matrix = (element as unknown as SVGGraphicsElement).getScreenCTM()!;
-        return input.map(([x, y]) => { const p = new DOMPoint(x, y).matrixTransform(matrix); return { x: p.x, y: p.y }; });
-      }, stroke);
-      if (client) {
-        await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...points[0]!, id: 1 }] });
-        for (const point of points.slice(1)) await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...point, id: 1 }] });
-        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      } else {
-        await page.mouse.move(points[0]!.x, points[0]!.y);
-        await page.mouse.down();
-        for (const point of points.slice(1)) await page.mouse.move(point.x, point.y, { steps: 3 });
-        await page.mouse.up();
-      }
-    }
-  } finally { await client?.detach(); }
-}
 
 test('starts, resumes after reload, and explicitly completes a session', async ({ page }) => {
   await page.goto('/');

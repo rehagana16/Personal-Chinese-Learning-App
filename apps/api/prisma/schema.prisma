@@ -122,11 +122,18 @@ model Session {
   guided      Boolean   @default(false)
   startedAt   DateTime  @default(now())
   completedAt DateTime?
+  lessonId             String?
+  lessonVersion        Int?
+  lessonPhase          String?
+  lessonStep           Int      @default(0)
+  lessonPracticePassed Boolean  @default(false)
+  lessonRound          Int      @default(0)
 
   user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   reps Rep[]
 
   @@index([userId, completedAt])
+  @@index([userId, lessonId, lessonPhase, completedAt])
 }
 
 /// A single scheduled question. `provenance` records whether the server could
@@ -147,11 +154,15 @@ model Rep {
   provenance String?
   answeredAt DateTime?
   dayKey     String?
+  lessonQuestionId  String?
+  lessonRound       Int?
+  lessonChoiceOrder String[] @default([])
 
   session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   atom    Atom    @relation(fields: [atomId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, position])
+  @@unique([sessionId, lessonQuestionId, lessonRound])
   @@index([sessionId, status])
   @@index([dayKey])
 }
