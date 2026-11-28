@@ -82,6 +82,7 @@ Use server-owned stable objective IDs for vocabulary and contextual skills that 
 - [x] Author [Garden](../../curriculum/2026-11-20-hsk-1-garden.md) for Level 1 task 11 with spoken family preferences and a program requiring both time and place.
 - [x] Add a weekend-plans activity at Garden with a movie reel, gramophone, garden kite, invitation card, spoken Sunday plans and separate listening and reading reviews.
 - [x] Author [Classroom](../../curriculum/2026-11-21-hsk-1-classroom.md) for Level 1 task 12 with subject desks, spoken study plans and a weekly timetable.
+- [x] Add a school-and-study-skills activity at Classroom with elementary, middle and university models, a study board, spoken language-skill profiles and separate listening and reading reviews.
 - [x] Author [School Yard](../../curriculum/2026-11-21-hsk-1-school-yard.md) for Level 1 task 13 with after-class listening and student card reading.
 - [x] Author [Workshop](../../curriculum/2026-11-21-hsk-1-workshop.md) for Level 1 task 14 with basic work information, independent assessment and later review.
 - [x] Author [Festival Kitchen](../../curriculum/2026-11-21-hsk-1-festival-kitchen.md) for Level 1 task 15 with traditional food and drink preferences and menu reading.

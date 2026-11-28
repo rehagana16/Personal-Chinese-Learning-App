@@ -66,11 +66,11 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 11.2 | Ask and answer about preferences and arrangements. | Private practice asks about Dad's hobby, invites a friend with 星期天我们去看电影吧！ and replies with evaluations and a second plan. Assessed speaking remains open. |
 | 11.3 | Describe one's own preferences and plans. | Learners privately state a favorite and propose Sunday plans using 我们, 也, 都, 好看, 好听 and 好玩儿. Assessed speaking remains open. |
 | 11.4 | Read activity information such as time and place. | Quizzes find an activity using time and place on a program and read a friend's written Sunday invitation card. |
-| **12** | **Studies, pp. 7-8** | [Classroom](../../apps/api/src/lesson/classroom.ts) |
-| 12.1 | Understand questions or descriptions about school, subjects and class times. | Quiz identifies a subject by time of day. School identity is open. |
-| 12.2 | Ask and answer about one's studies. | Private practice asks about an afternoon class and gives a subject. Speaking assessment is open. |
-| 12.3 | Describe one's studies to another person. | Learners give their own class and time privately. A broader introduction is open. |
-| 12.4 | Read subject and time information in a timetable. | Quiz uses weekday and period to find the class. |
+| **12** | **Studies, pp. 7-8** | [Timetable](../../apps/api/src/lesson/classroom.ts) and [school and skills](../../apps/api/src/lesson/class-studies.ts) |
+| 12.1 | Understand questions or descriptions about school, subjects and class times. | Quizzes identify a subject by time of day and match elementary, middle or university school to speaking Chinese, reading characters or writing characters. |
+| 12.2 | Ask and answer about one's studies. | Private practice asks about afternoon classes and asks 你是学生吗？你在大学学习汉语吗？ with answers detailing school and skills. Assessed speaking remains open. |
+| 12.3 | Describe one's studies to another person. | Learners privately describe their class schedule, student identity, school level and Chinese skills (会说汉语, 会读汉字, 会写汉字). Assessed speaking remains open. |
+| 12.4 | Read subject and time information in a timetable. | Quizzes use weekday and period to find a class on a timetable and match school levels to Chinese skills on a study board. |
 | **13** | **School and after-class activities, p. 8** | [School Yard](../../apps/api/src/lesson/school-yard.ts) |
 | 13.1 | Understand school information and after-class arrangements. | Quiz identifies the requested person's activity. Broader school information is open. |
 | 13.2 | Ask and answer about school or after-class activities. | Private practice asks and answers about a plan. School questions and spoken assessment are open. |
@@ -86,5 +86,5 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity extends Classroom with school identity and language-study skills (12.1, 12.2 and 12.3).
+The next proposed activity extends School Yard with campus rooms, daily school routines and describing one's school (13.1, 13.2 and 13.3).
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

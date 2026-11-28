@@ -18,4 +18,39 @@ The reading task uses three timetable entries, with one distractor sharing the w
 The quiz, correction and scheduled review each use fresh material for both skills. [Lesson definition](../../apps/api/src/lesson/classroom.ts)
 
 Private speaking practice asks the learner to switch the model question to the afternoon and describe a class of their choice.
-School identity, assessed speaking and Mandarin-speaker review remain open.
+
+## Activity 2 - Describe school and study skills
+
+Passing **Find your next class** unlocks **Describe school and study skills** (`classroom-1-2`) on the Class map pin and result screen while keeping School Yard unlocked.
+The [studies lesson](../../apps/api/src/lesson/class-studies.ts) teaches 16 words in eight two-word steps before the exchange 你是学生吗？你在大学学习汉语吗？我是学生，在大学学习汉语。我会说汉语，会读汉字，会写汉字。
+
+| Spoken or written word | Level 1 row | PDF page | Use |
+| --- | --- | --- | --- |
+| 小学 xiǎoxué | 237 | 85 | Name elementary school. |
+| 中学 zhōngxué | 292 | 87 | Name middle school. |
+| 大学 dàxué | 27 | 80 | Name university. |
+| 学生 xuésheng | 248 | 86 | Identify oneself as a student. |
+| 学习 xuéxí | 249 | 86 | Say what or where one studies. |
+| 汉语 Hànyǔ | 69 | 81 | Name the Chinese language. |
+| 汉字 Hànzì | 70 | 81 | Name Chinese characters. |
+| 会 huì | 82 | 82 | Express a learned language skill. |
+| 说 shuō | 196 | 84 | Speak Chinese. |
+| 读 dú | 42 | 81 | Read Chinese characters aloud. |
+| 写 xiě | 240 | 85 | Write Chinese characters. |
+| 在 zài | 272 | 86 | State at which school one studies. |
+| 是 shì | 188 | 84 | State student identity. |
+| 我 wǒ | 221 | 85 | Describe one's own studies. |
+| 你 nǐ | 146 | 83 | Ask a classmate about their studies. |
+| 吗 ma | 115 | 82 | Form yes-no questions about school. |
+
+| Phase | What the learner does |
+| --- | --- |
+| Learn | Tap the elementary school, middle school, university hall and study board to hear 16 words in eight pairs. |
+| Example | Listen to the university student exchange, then open the ivory study board. |
+| Practice | Match a school level to its spoken study skill and find a school by its Chinese skill on the study board. |
+| Speaking | Ask whether someone studies Chinese at university and describe one's own school and language skills privately. |
+| Quiz | Independently identify a school level from a two-school recording and on a three-row study board. |
+| Correction | Revisit the missed exchange or study board with support and answer a fresh prompt. |
+| Review | Match a spoken study profile and a written study board when each skill falls due. |
+
+Assessed speaking and Mandarin-speaker review remain open.

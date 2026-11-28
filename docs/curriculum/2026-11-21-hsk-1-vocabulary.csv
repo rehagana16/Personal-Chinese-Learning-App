@@ -25,7 +25,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 24,80,1,打电话,dǎ diànhuà,welcome-requests/09
 25,80,1,大,dà,stall-sizes/09
 26,80,1,大家,dàjiā,
-27,80,1,大学,dàxué,
+27,80,1,大学,dàxué,class-studies/09
 28,80,1,大学生,dàxuéshēng,school-yard/19
 29,80,1,到,dào,
 30,80,1,的,de,school-family/12 | stall-sizes/14
@@ -40,7 +40,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 39,80,1,店,diàn,
 40,80,1,东西,dōngxi,
 41,81,1,都,dōu,garden-plans/18
-42,81,1,读,dú,
+42,81,1,读,dú,class-studies/16
 43,81,1,读书,dúshū,
 44,81,1（4）,对,duì,
 45,81,1,对不起,duìbuqǐ,welcome-pavilion/11
@@ -67,8 +67,8 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 66,81,1,国,guó,school-country/12
 67,81,1,还,hái,
 68,81,1,孩子,háizi,
-69,81,1,汉语,Hànyǔ,
-70,81,1,汉字,Hànzì,
+69,81,1,汉语,Hànyǔ,class-studies/12
+70,81,1,汉字,Hànzì,class-studies/13
 71,81,1（2）（4）,好,hǎo,gate-places/12
 72,81,1,好吃,hǎochī,tea-meals/14
 73,81,1,好看,hǎokàn,garden-plans/08
@@ -80,7 +80,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 79,81,1,很,hěn,garden-plans/21 | gate-places/13 | market-shopping/17 | tea-meals/16 | weather-pavilion/08 | welcome-requests/15
 80,81,1,后,hòu,
 81,82,1（3）,回,huí,station-trips/08
-82,82,1,会1,huì,
+82,82,1,会1,huì,class-studies/14
 83,82,1,火车,huǒchē,station-trips/20 | village-station/07
 84,82,1,鸡蛋,jīdàn,tea-meals/12
 85,82,1,几,jǐ,school-age/09
@@ -113,7 +113,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 112,82,1,零,líng,
 113,82,1,六,liù,school-age/11
 114,82,1,妈妈,māma,festival-kitchen/19 | garden/11 | school-family/14 | tea-meals/17 | workshop/17
-115,82,1,吗,ma,clinic/14 | gate-places/18 | market-shopping/21 | welcome-requests/12
+115,82,1,吗,ma,class-studies/22 | clinic/14 | gate-places/18 | market-shopping/21 | welcome-requests/12
 116,82,1,买,mǎi,market-shopping/10
 117,82,1,卖,mài,market-shopping/11
 118,82,1,忙,máng,welcome-requests/14
@@ -144,7 +144,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 143,83,1,男朋友,nánpéngyou,
 144,83,1,呢,ne,
 145,83,1,能,néng,
-146,83,1,你,nǐ,classroom/15 | clinic-care/22 | clinic/12 | festival-kitchen/18 | gate-places/16 | school-age/07 | school-country/07 | school-yard/15 | stall-sizes/11 | tea-house/13 | welcome-requests/17 | workshop/13
+146,83,1,你,nǐ,class-studies/21 | classroom/15 | clinic-care/22 | clinic/12 | festival-kitchen/18 | gate-places/16 | school-age/07 | school-country/07 | school-yard/15 | stall-sizes/11 | tea-house/13 | welcome-requests/17 | workshop/13
 147,83,1,你好,nǐ hǎo,introductions/07 | welcome-pavilion/07
 148,83,1,你们,nǐmen,
 149,83,1,年,nián,
@@ -186,7 +186,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 185,84,1,时候,shíhou,
 186,84,1,时间,shíjiān,class-location/17
 187,84,1,事,shì,
-188,84,1,是,shì,school-country/09 | school-family/09 | workshop/15
+188,84,1,是,shì,class-studies/19 | school-country/09 | school-family/09 | workshop/15
 189,84,1,手机,shǒujī,market-shopping/09
 190,84,1,书,shū,supply-stall/07
 191,84,1,书店,shūdiàn,class-location/16
@@ -194,7 +194,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 193,84,1,水果,shuǐguǒ,market-shopping/08
 194,84,1,睡,shuì,
 195,84,1,睡觉,shuìjiào,clinic-care/13
-196,84,1,说,shuō,
+196,84,1,说,shuō,class-studies/15
 197,84,1,说话,shuōhuà,
 198,84,1,四,sì,
 199,84,1,岁,suì,school-age/10
@@ -219,7 +219,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 218,85,1,喂1,wèi,
 219,85,1,问,wèn,
 220,85,1,问题,wèntí,
-221,85,1,我,wǒ,classroom/16 | clinic-care/21 | clinic/11 | festival-kitchen/17 | garden/13 | gate-places/17 | market-shopping/19 | school-age/08 | school-country/08 | school-family/11 | school-yard/13 | stall-sizes/12 | tea-house/14 | welcome-requests/18 | workshop/14
+221,85,1,我,wǒ,class-studies/20 | classroom/16 | clinic-care/21 | clinic/11 | festival-kitchen/17 | garden/13 | gate-places/17 | market-shopping/19 | school-age/08 | school-country/08 | school-family/11 | school-yard/13 | stall-sizes/12 | tea-house/14 | welcome-requests/18 | workshop/14
 222,85,1,我们,wǒmen,garden-plans/16
 223,85,1,五,wǔ,market/11
 224,85,1,午饭,wǔfàn,tea-meals/08
@@ -235,10 +235,10 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 234,85,1,小,xiǎo,stall-sizes/10
 235,85,1,小朋友,xiǎopéngyǒu,
 236,85,1,小时,xiǎoshí,
-237,85,1,小学,xiǎoxué,
+237,85,1,小学,xiǎoxué,class-studies/07
 238,85,1,小学生,xiǎoxuéshēng,school-yard/17
 239,85,1,些,xiē,
-240,85,1,写,xiě,
+240,85,1,写,xiě,class-studies/17
 241,86,1,谢谢,xièxie,welcome-pavilion/09
 242,86,1,新,xīn,gate-places/11
 243,86,1,星期,xīngqī,
@@ -246,8 +246,8 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 245,86,1,星期天,xīngqītiān,garden-plans/15
 246,86,1,休息,xiūxi,clinic/08
 247,86,1,学,xué,
-248,86,1,学生,xuéshēng,
-249,86,1,学习,xuéxí,
+248,86,1,学生,xuéshēng,class-studies/10
+249,86,1,学习,xuéxí,class-studies/11
 250,86,1,学校,xuéxiào,class-location/15 | garden/17 | station-trips/17 | village-gate/07 | workshop/07
 251,86,1,雪,xuě,weather-rain/12
 252,86,1,要,yào,stall-sizes/13
@@ -270,7 +270,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 269,86,1,月,yuè,
 270,86,1,再,zài,
 271,86,1,再见,zàijiàn,welcome-pavilion/08
-272,86,1,在,zài,class-location/13 | village-gate/11 | workshop/11
+272,86,1,在,zài,class-location/13 | class-studies/18 | village-gate/11 | workshop/11
 273,86,1,早,zǎo,
 274,86,1,早饭,zǎofàn,tea-meals/07
 275,86,1,早上,zǎoshang,
@@ -290,7 +290,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 289,87,1,中国,Zhōngguó,school-country/14
 290,87,1,中文,Zhōngwén,
 291,87,1,中午,zhōngwǔ,
-292,87,1,中学,zhōngxué,
+292,87,1,中学,zhōngxué,class-studies/08
 293,87,1,中学生,zhōngxuéshēng,school-yard/18
 294,87,1,住,zhù,
 295,87,1,桌子,zhuōzi,

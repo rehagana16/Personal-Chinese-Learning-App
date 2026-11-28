@@ -1,4 +1,22 @@
 {
+  "class-studies": [
+    {"id":"07","text":"小学","pinyin":"xiǎoxué","meaning":"elementary school"},
+    {"id":"08","text":"中学","pinyin":"zhōngxué","meaning":"middle school"},
+    {"id":"09","text":"大学","pinyin":"dàxué","meaning":"university"},
+    {"id":"10","text":"学生","pinyin":"xuésheng","meaning":"student"},
+    {"id":"11","text":"学习","pinyin":"xuéxí","meaning":"to study, learn"},
+    {"id":"12","text":"汉语","pinyin":"Hànyǔ","meaning":"Chinese language"},
+    {"id":"13","text":"汉字","pinyin":"Hànzì","meaning":"Chinese character"},
+    {"id":"14","text":"会","pinyin":"huì","meaning":"can, know how to"},
+    {"id":"15","text":"说","pinyin":"shuō","meaning":"to speak, say"},
+    {"id":"16","text":"读","pinyin":"dú","meaning":"to read aloud"},
+    {"id":"17","text":"写","pinyin":"xiě","meaning":"to write"},
+    {"id":"18","text":"在","pinyin":"zài","meaning":"at, in"},
+    {"id":"19","text":"是","pinyin":"shì","meaning":"to be"},
+    {"id":"20","text":"我","pinyin":"wǒ","meaning":"I, me"},
+    {"id":"21","text":"你","pinyin":"nǐ","meaning":"you"},
+    {"id":"22","text":"吗","pinyin":"ma","meaning":"turns a statement into a yes-no question"}
+  ],
   "garden-plans": [
     {"id":"07","text":"电影","pinyin":"diànyǐng","meaning":"movie, film"},
     {"id":"08","text":"好看","pinyin":"hǎokàn","meaning":"good-looking, great to watch"},

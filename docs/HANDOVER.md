@@ -1,5 +1,24 @@
 # Handover
 
+## November 28 Classroom school and study skills
+
+**Describe school and study skills** (`classroom-1-2`) adds a second activity at the **Classroom** landmark in chapter 13, bringing the catalog to 31 lessons across 18 landmarks.
+Pass **Find your next class** and select **Describe school and study skills** on the result screen or choose the second activity under **Classroom** on the village map.
+The first Classroom result retains **Travel to the next chapter** to School Yard.
+
+A Blender study stand (`StudyPrimary`, `StudyMiddle`, `StudyUniversity`) and an ivory study board (`StudyProfile`) stand south of Classroom at `(-0.20, -8.60)`.
+Sixteen words in eight two-word steps precede the exchange 你是学生吗？你在大学学习汉语吗？我是学生，在大学学习汉语。我会说汉语，会读汉字，会写汉字。
+Spoken study profiles pair elementary, middle and university students with `会说汉语`, `会读汉字` and `会写汉字` while written study boards match each school level (`小学`, `中学`, `大学`) to its Chinese language skill, with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 173 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 大学 (27), 读 (42), 汉语 (69), 汉字 (70), 会 (82), 说 (196), 小学 (237), 写 (240), 学生 (248), 学习 (249) and 中学 (292).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends School Yard with campus rooms, daily school routines and describing one's school (13.1, 13.2 and 13.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 46 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 126 web tests, production web build, and 4 Playwright Classroom journeys on desktop and 360-pixel mobile Chromium passed.
+Also guarded the original Classroom journey in `apps/web/e2e/lesson.spec.ts` to wait for listening choice radios to enable after `Play sound` before mesh picking.
+All 22 new Kokoro recordings (`class-studies-01.mp3` through `class-studies-22.mp3`) decoded cleanly with FFmpeg.
+The exported 10,073,944-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four study-stand nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
 ## November 28 Garden weekend plans
 
 **Make weekend plans** (`garden-1-2`) adds a second activity at the **Garden** landmark in chapter 12, bringing the catalog to 30 lessons across 18 landmarks.

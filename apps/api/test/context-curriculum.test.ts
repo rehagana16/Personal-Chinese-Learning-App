@@ -10,6 +10,9 @@ const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
 
 it('maps every word and scored listening prompt to its intended recording', () => {
   const expected: Record<string, string> = {
+    'class-studies/quiz-hear': '中学学习读汉字，大学学习写汉字。',
+    'class-studies/correct-hear': '小学学习说汉语，大学学习写汉字。',
+    'class-studies/review-hear': '小学学习说汉语，大学学习读汉字。',
     'garden-plans/quiz-hear': '电影很好看，我们都看电影。星期天我们去玩吧，很好玩儿。',
     'garden-plans/correct-hear': '电影很好看。星期天我们听歌、唱歌吧，歌很好听。',
     'garden-plans/review-hear': '我们都去玩，很好玩儿。星期天我们去看电影吧，电影也很好看。',
@@ -148,6 +151,38 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
     }
     for (const question of [...lesson.quiz, ...lesson.reviews]) checkQuestion(question);
   }
+});
+
+it('matches each school level to its spoken or printed Chinese study skill while keeping School Yard unlocked', () => {
+  const lesson = getLessonDefinition('classroom-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['classroom-1-1']);
+  expect(getLessonDefinition('school-yard-1-1', 1)?.prerequisiteLessonIds).toEqual(lesson!.prerequisiteLessonIds);
+  const schools: Record<string, string> = { elementary: '小学', middle: '中学', university: '大学' };
+  const skills = { 'speak': '说汉语', 'read': '读汉字', 'writ': '写汉字' };
+  const stimuli = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a class studies question');
+    expect(q.choices.map((c) => c.label).sort()).toEqual(['Elementary school', 'Middle school', 'University']);
+    const schoolForm = schools[q.correctChoiceId!];
+    const skillForm = Object.entries(skills).find(([key]) => q.prompt.toLowerCase().includes(key))![1];
+    if (q.audioId) {
+      const script = scripts['class-studies']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const pairs = [...script.matchAll(/(小学|中学|大学)学习(说汉语|读汉字|写汉字)/gu)];
+      expect(pairs).toHaveLength(2);
+      expect(new Set(pairs.map((m) => m[1])).size).toBe(2);
+      expect(new Set(pairs.map((m) => m[2])).size).toBe(2);
+      expect(pairs.find((m) => m[2] === skillForm)?.[1]).toBe(schoolForm);
+      stimuli.add('hear/' + script);
+    } else {
+      const rows = q.notice!.detail.split('\n').map((line) => line.split('　'));
+      expect(rows.map(([s]) => s).sort()).toEqual(Object.values(schools).sort());
+      expect(rows.map(([, sk]) => sk!.slice(1)).sort()).toEqual(Object.values(skills).sort());
+      expect(rows.filter(([, sk]) => sk === '会' + skillForm).map(([s]) => s)).toEqual([schoolForm]);
+      stimuli.add('read/' + q.notice!.detail);
+    }
+  }
+  expect(stimuli.size).toBe(8);
 });
 
 it('grades spoken weekend plans and written invitations while keeping Classroom unlocked', () => {

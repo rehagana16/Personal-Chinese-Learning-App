@@ -944,6 +944,33 @@ plan_invite = prop_group('PlanInvite', (plans_x, plans_y - .46, .89))
 box('Ivory Sunday plan', (0, 0, 0), (.84, .07, .32), sand_light, .025, plan_invite)
 for z, width in [(.075, .58), (0, .50), (-.075, .48)]:
     box('Sunday plan print', (0, -.039, z), (width, .012, .022), slate, .004, plan_invite)
+# A study profile stand west of Classroom shows elementary, middle and university halls plus a study board.
+studies_x, studies_y = -.20, -8.60
+box('Studies stand base', (studies_x, studies_y, .58), (2.88, .72, .80), dark_wood, .055)
+box('Studies stand top', (studies_x, studies_y, 1.00), (3.02, .90, .10), sand_light, .035)
+study_primary = prop_group('StudyPrimary', (studies_x - .96, studies_y, 1.05))
+box('Primary walls', (0, 0, .22), (.68, .46, .44), tile, .03, study_primary)
+box('Primary door', (0, -.24, .13), (.18, .03, .24), dark_wood, .01, study_primary)
+for side in (-1, 1):
+    slope = box('Primary roof', (0, side * .14, .50), (.76, .32, .08), roof_tiles, .015, study_primary)
+    slope.rotation_euler.x = -side * .42
+sphere('Primary bell finial', (0, 0, .61), (.065, .065, .075), amber, study_primary)
+study_middle = prop_group('StudyMiddle', (studies_x, studies_y, 1.05))
+box('Middle hall', (0, 0, .30), (.74, .48, .60), porcelain, .03, study_middle)
+for dx in (-.20, .20):
+    box('Middle window', (dx, -.25, .28), (.16, .03, .22), water_mark, .01, study_middle)
+cylinder('Middle clock face', (0, -.25, .48), .09, .03, gold, vertices=20, parent=study_middle).rotation_euler.x = pi / 2
+box('Middle roof slab', (0, 0, .62), (.80, .54, .06), slate, .015, study_middle)
+study_university = prop_group('StudyUniversity', (studies_x + .96, studies_y, 1.05))
+box('University hall', (0, 0, .28), (.76, .50, .56), sand_light, .03, study_university)
+for dx in (-.24, 0, .24):
+    cylinder('University pillar', (dx, -.26, .28), .045, .50, porcelain, vertices=16, parent=study_university)
+box('University pediment', (0, 0, .59), (.82, .56, .07), rough_brass, .02, study_university)
+sphere('University dome', (0, 0, .68), (.24, .24, .18), gold, study_university)
+study_profile = prop_group('StudyProfile', (studies_x, studies_y - .46, .89))
+box('Ivory study board', (0, 0, 0), (.84, .07, .32), sand_light, .025, study_profile)
+for z, width in [(.075, .58), (0, .52), (-.075, .56)]:
+    box('Study board print', (0, -.039, z), (width, .012, .022), slate, .004, study_profile)
 for x in [-.38, 3.14]:
     for y in [.85, 3.04]:
         box('Column plinth', (x, y, .42), (.43, .43, .2), slate, .035)

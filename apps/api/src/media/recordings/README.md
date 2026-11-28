@@ -32,6 +32,7 @@ Use `--chapter tea-meals` for the cooking exchange and four daily meal plans, an
 Use `--chapter garden` for the family preference exchange and four listening prompts, and add `--vocabulary` for the twelve isolated chunks.
 Use `--chapter garden-plans` for the Sunday invitation exchange and four weekend-plan recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter classroom` for the question, reply and four spoken study plans, and add `--vocabulary` for the eleven isolated chunks.
+Use `--chapter class-studies` for the school-identity exchange and four spoken skill profiles, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter school-yard` for the exchange and four after-class plans, and add `--vocabulary` for the thirteen isolated chunks.
 Use `--chapter workshop` for the doctor exchange and four family workplace recordings, and add `--vocabulary` for the fourteen isolated words.
 Use `--chapter festival-kitchen` for the guest exchange and four family food preferences, and add `--vocabulary` for the fifteen isolated words.
