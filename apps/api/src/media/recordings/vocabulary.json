@@ -1,4 +1,15 @@
 {
+  "weather-rain": [
+    {"id":"07","text":"天气","pinyin":"tiānqì","meaning":"weather"},
+    {"id":"08","text":"怎么样","pinyin":"zěnmeyàng","meaning":"how is it?"},
+    {"id":"09","text":"下","pinyin":"xià","meaning":"to fall (of rain or snow)"},
+    {"id":"10","text":"雨","pinyin":"yǔ","meaning":"rain"},
+    {"id":"11","text":"下雨","pinyin":"xià yǔ","meaning":"to rain"},
+    {"id":"12","text":"雪","pinyin":"xuě","meaning":"snow"},
+    {"id":"13","text":"今天","pinyin":"jīntiān","meaning":"today"},
+    {"id":"14","text":"明天","pinyin":"míngtiān","meaning":"tomorrow"},
+    {"id":"15","text":"不","pinyin":"bù","meaning":"not"}
+  ],
   "stall-sizes": [
     {"id":"07","text":"书包","pinyin":"shūbāo","meaning":"schoolbag"},
     {"id":"08","text":"杯子","pinyin":"bēizi","meaning":"cup"},

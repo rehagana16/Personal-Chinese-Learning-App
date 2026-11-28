@@ -22,6 +22,7 @@ Pass `--chapter notice-board` to generate the six Notice Board MP3s with the sam
 The [dialogue scripts](dialogue.json) also include the six Supply Stall order recordings.
 Use `--chapter supply-stall` for those clips.
 Use `--chapter weather-pavilion` for the six forecasts.
+Use `--chapter weather-rain` for the rain-and-snow exchange and four precipitation forecasts, and add `--vocabulary` for the nine isolated words.
 Use `--chapter village-gate` for the gate exchange and four location reports.
 Use `--chapter welcome-pavilion` for the visitor and host exchange and four visitor prompts.
 Use `--chapter tea-house` for the host and guest exchange and four spoken food and drink preferences.

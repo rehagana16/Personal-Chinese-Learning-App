@@ -731,6 +731,35 @@ tag = prop_group('SizeShelfLabel', (shelf_x, shelf_y - .46, .89))
 box('Ivory stock label', (0, 0, 0), (.80, .07, .28), sand_light, .025, tag)
 for z, width in [(.046, .53), (-.047, .35)]:
     box('Stock label print', (0, -.039, z), (width, .012, .024), slate, .004, tag)
+# A rain-and-snow forecast stand sits east of Weather Pavilion with four pickable plaques.
+rain_x, rain_y = 6.75, 6.20
+box('Rain display base', (rain_x, rain_y, .58), (2.88, .72, .80), slate, .055)
+box('Rain display shelf', (rain_x, rain_y, 1.00), (3.02, .90, .10), sand_light, .035)
+for name, dx, days, is_rain in [
+    ('RainTodayRain', -1.06, 1, True),
+    ('RainTodaySnow', -.35, 1, False),
+    ('RainTomorrowRain', .35, 2, True),
+    ('RainTomorrowSnow', 1.06, 2, False),
+]:
+    plaque = prop_group(name, (rain_x + dx, rain_y, 1.05))
+    box('Forecast plaque', (0, 0, .36), (.58, .12, .68), porcelain if is_rain else edge, .04, plaque)
+    cloud_surface = slate if is_rain else sand_light
+    for cx_off, cz_off, scale in [(-.09, .50, .10), (.01, .54, .12), (.11, .50, .09)]:
+        sphere('Forecast cloud', (cx_off, -.075, cz_off), (scale, .05, scale * .8), cloud_surface, plaque)
+    if is_rain:
+        for drop_x in (-.11, 0, .11):
+            drop = cylinder('Raindrop', (drop_x, -.08, .31), .024, .14, water_mark, vertices=12, parent=plaque)
+            drop.rotation_euler.y = .22
+    else:
+        for angle in (0, pi / 3, -pi / 3):
+            arm = box('Snowflake arm', (0, -.08, .31), (.22, .022, .032), sand_light, .006, plaque)
+            arm.rotation_euler.y = angle
+    for dot in range(days):
+        sphere('Day marker', ((dot - (days - 1) / 2) * .13, -.08, .12), (.042, .024, .042), gold, plaque)
+rain_slip = prop_group('RainWeatherSlip', (rain_x, rain_y - .46, .89))
+box('Ivory forecast slip', (0, 0, 0), (.80, .07, .28), sand_light, .025, rain_slip)
+for z, width in [(.046, .55), (-.047, .38)]:
+    box('Forecast slip print', (0, -.039, z), (width, .012, .024), slate, .004, rain_slip)
 for x in [-.38, 3.14]:
     for y in [.85, 3.04]:
         box('Column plinth', (x, y, .42), (.43, .43, .2), slate, .035)

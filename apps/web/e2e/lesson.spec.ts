@@ -1073,6 +1073,94 @@ test('learns the weather at the pavilion, corrects a missed forecast, and review
   }
 });
 
+test('checks rain and snow forecasts at Weather Pavilion and reviews both skills', async ({ page, db, harness }, info) => {
+  test.setTimeout(180_000);
+  const mobile = info.project.name === 'mobile';
+  const passed = await db.session.create({ data: { userId: browserUserId, goalReps: 40, lessonId: 'weather-pavilion-1-1',
+    lessonVersion: 1, lessonPhase: 'passed', completedAt: new Date() } });
+  await page.goto(harness.webUrl);
+  await page.getByRole('button', { name: /Weather, Check for rain or snow, Ready/ }).click();
+  await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+  await page.goto(harness.webUrl + '/lesson-session/' + passed.id);
+  await expect(page.getByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  await page.getByRole('button', { name: 'Practice rain and snow' }).click();
+  const scene = page.locator('.village-rain');
+  const { next, check } = sceneControls(page, scene, mobile);
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  const slip = scene.getByRole('group', { name: 'Forecast', exact: true });
+  const open = scene.getByText('Read forecast slip', { exact: true });
+  for (const [index, word] of ['天气', '下', '下雨', '今天', '不'].entries()) {
+    const sound = scene.getByRole('button', { name: 'Hear ' + word, exact: true });
+    await expect(sound).toBeVisible();
+    await sound.click();
+    const audio = sound.locator('..').locator('audio');
+    await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(0);
+    expect(await audio.evaluate((a: HTMLAudioElement) => [a.playbackRate, a.preservesPitch])).toEqual([.65, true]);
+    expect(decodeURIComponent(await audio.getAttribute('src') ?? '')).toContain('dialogue:weather-rain:' + ['07', '09', '11', '13', '15'][index]);
+    await next();
+  }
+  await scene.getByRole('button', { name: 'Play line 1' }).click();
+  await next();
+  await expect(page.getByRole('heading', { name: 'Inspect the forecast slip' })).toBeVisible();
+  await page.reload();
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  await expect(slip).toBeHidden();
+  await open.click();
+  await expect(slip).toContainText('明天：下雨，不下雪');
+  await verifyLayout(page);
+  await page.screenshot({ path: info.outputPath('weather-rain-slip.png'), fullPage: true });
+  async function practice(hearing: boolean) {
+    if (hearing) await scene.getByRole('button', { name: 'Play sound' }).click();
+    else await open.click();
+    await scene.getByRole('radio', { name: hearing ? 'Today · rain' : 'Today · snow', exact: true }).check();
+    await check();
+  }
+  await next();
+  await practice(true);
+  await next();
+  await practice(false);
+  await next();
+  await page.getByRole('button', { name: 'Start group quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Group quiz', exact: true })).toBeVisible();
+  await answer(page, harness.apiUrl, mobile ? 'Tomorrow · snow' : 'Tomorrow · rain', mobile, mobile);
+  await open.focus();
+  await page.keyboard.press('Enter');
+  await expect(slip).toContainText('明天：下雨，不下雪');
+  await answer(page, harness.apiUrl, mobile ? 'Tomorrow · snow' : 'Tomorrow · rain', mobile, !mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: mobile ? 'Inspect the forecast slip' : 'Ask about rain and snow' })).toBeVisible();
+  if (mobile) {
+    await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }));
+    await page.reload();
+    await expect(scene).toHaveAttribute('data-world', 'fallback');
+  }
+  await next();
+  await practice(!mobile);
+  await page.getByRole('button', { name: 'Start corrective quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Corrective quiz', exact: true })).toBeVisible();
+  if (mobile) await open.click();
+  await answer(page, harness.apiUrl, mobile ? 'Tomorrow · snow' : 'Today · snow', mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: 'Chapter passed' })).toBeVisible();
+  const reviews = await db.reviewState.findMany({ where: { userId: browserUserId } });
+  expect(reviews.map((r) => r.atomId).sort()).toEqual(['objective:weather-rain:hear-precipitation', 'objective:weather-rain:read-precipitation']);
+  harness.setNow(new Date(Math.max(...reviews.map((r) => r.dueAt!.getTime())) + 1000));
+  await page.getByRole('link', { name: 'Back to Today' }).click();
+  await openDueReview(page);
+  for (let i = 0; i < 2; i++) {
+    await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
+    const sound = page.getByRole('button', { name: 'Play sound', exact: true });
+    const hearing = await sound.count() > 0;
+    if (hearing) await sound.click();
+    else await expect(page.getByRole('group', { name: 'Forecast', exact: true })).toContainText('今天：下雨，不下雪');
+    await page.getByRole('radio', { name: hearing ? 'Tomorrow · rain' : 'Today · rain', exact: true }).check();
+    await page.getByRole('button', { name: 'Submit answer' }).click();
+    await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  expect(await db.session.findUnique({ where: { id: passed.id } })).toEqual(passed);
+});
+
 test('follows the gate guide and signposts, corrects a wrong turn and reviews both skills', async ({ page, db, harness }, info) => {
   test.setTimeout(120_000);
   const mobile = info.project.name === 'mobile';

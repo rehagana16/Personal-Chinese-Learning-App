@@ -76,3 +76,31 @@ it('does not show a saved outcome as feedback for a different choice made in thi
   expect(screen.getByText('Correct', { exact: true })).toBeVisible();
   expect(screen.getByText('Result from the saved answer.')).toBeVisible();
 });
+
+it('offers the optional rain-and-snow lesson alongside next-chapter travel after Weather Pavilion', async () => {
+  const passed: LessonSessionView = {
+    ...lesson, lessonId: 'weather-pavilion-1-1', title: 'Read the village forecast', phase: 'passed',
+    question: null, answered: 2, total: 2, completedAt: '2026-11-28T01:00:00Z',
+    nextLessonId: 'village-gate-1-1', chapterComplete: true,
+  };
+  const fetchMock = vi.fn(async (path: string) => {
+    if (path === '/api/lessons/weather-pavilion-1-2/start') {
+      return new Response(JSON.stringify({ ...lesson, id: 'rain-session', lessonId: 'weather-pavilion-1-2' }), { status: 201 });
+    }
+    return new Response(JSON.stringify(passed));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
+    <Routes>
+      <Route path="/lesson-session/:id" element={<LessonPage />} />
+    </Routes>
+  </MemoryRouter>);
+  expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  const rainButton = screen.getByRole('button', { name: 'Practice rain and snow' });
+  expect(rainButton).toBeVisible();
+  fireEvent.click(rainButton);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+    '/api/lessons/weather-pavilion-1-2/start',
+    expect.objectContaining({ method: 'POST' }),
+  ));
+});

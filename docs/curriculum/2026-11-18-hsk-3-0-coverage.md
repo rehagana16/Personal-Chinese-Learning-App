@@ -6,7 +6,7 @@ First Numbers is implemented in the pilot.
 The [Introductions chapter](2026-11-18-hsk-1-introductions.md) adds preview lessons in contextual listening and reading.
 The [Notice Board chapter](2026-11-18-hsk-1-notice-board.md) assesses the day and hour, then combines the hour and venue in announcements and posted schedules.
 The [Supply Stall chapter](2026-11-19-hsk-1-supply-stall.md) assesses quantity for books and pens, then item identity and size for schoolbags and cups.
-The [Weather Pavilion chapter](2026-11-19-hsk-1-weather-pavilion.md) adds hot and cold forecasts and reuses day and time words from Notice Board.
+The [Weather Pavilion chapter](2026-11-19-hsk-1-weather-pavilion.md) adds hot and cold forecasts, then a weather question and rain-or-snow forecasts, reusing day and time words from Notice Board.
 The [Village Gate chapter](2026-11-19-hsk-1-village-gate.md) adds spoken locations and reading place names on directional signs.
 The [Welcome Pavilion chapter](2026-11-19-hsk-1-welcome-pavilion.md) adds greetings and polite replies to a visitor in conversation and in writing.
 The [Tea House chapter](2026-11-19-hsk-1-tea-house.md) assesses a guest's spoken food and drink preferences and the written names of tray items.
@@ -49,8 +49,8 @@ Follow the official HSK 3.0 sample papers when selecting the skills, interaction
 
 The [Level 1 descriptor audit](2026-11-22-hsk-1-task-descriptors.md) maps all 59 syllabus bullets to existing lesson evidence and open work.
 The [Level 1 vocabulary inventory](2026-11-21-hsk-1-vocabulary.csv) lists all 300 source rows, readings, page numbers and matching lesson references.
-Ninety-seven rows match the written form of an isolated word card or a First Numbers word.
-The other 203 need checking against phrases, dialogue and assessments before assigning new teaching.
+One hundred two rows match the written form of an isolated word card or a First Numbers word.
+The other 198 need checking against phrases, dialogue and assessments before assigning new teaching.
 For example, 写 appears inside 写字, so its row has an empty direct-match field.
 An individual word card establishes teaching evidence only. Independent recall, contextual understanding and the relevant sense need separate evidence.
 To reproduce the CSV, run the source-check command above with `--level-one-vocabulary` and capture UTF-8 standard output.

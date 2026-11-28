@@ -10,6 +10,7 @@ const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
 
 it('maps every word and scored listening prompt to its intended recording', () => {
   const expected: Record<string, string> = {
+    'weather-rain/quiz-hear': '明天下雪，不下雨。', 'weather-rain/correct-hear': '今天下雪，不下雨。', 'weather-rain/review-hear': '明天下雨，不下雪。',
     'stall-sizes/quiz-hear': '我要大杯子。', 'stall-sizes/correct-hear': '我要大书包。', 'stall-sizes/review-hear': '我要小杯子。',
     'class-location/quiz-hear': '下午两点在学校上课。', 'class-location/correct-hear': '下午三点在书店上课。', 'class-location/review-hear': '在学校上课，下午一点。',
     'school-family/quiz-hear': '这是我的哥哥。那是我的妹妹。', 'school-family/correct-hear': '那是我的妈妈。这是我的姐姐。', 'school-family/review-hear': '这是我的弟弟。那是我的哥哥。',
@@ -69,7 +70,7 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
       const pronouns = previous!.learningSteps.find((step) => step.id === 'tea-people')!.vocabulary!;
       for (const word of pronouns) taught.add(word.text);
     }
-    if (lesson.chapterId === 'weather-pavilion') {
+    if (lesson.id === 'weather-pavilion-1-1') {
       const supply = getLessonDefinition(lesson.prerequisiteLessonIds[0]!, 1)!;
       const notice = getLessonDefinition(supply.prerequisiteLessonIds[0]!, 2)!;
       expect(notice.chapterId).toBe('notice-board');
@@ -126,6 +127,29 @@ it('uses taught chunks in contextual dialogue, practice, quiz, correction, and r
     }
     for (const question of [...lesson.quiz, ...lesson.reviews]) checkQuestion(question);
   }
+});
+
+it('requires both day and precipitation across all eight rain and snow forecasts', () => {
+  const lesson = getLessonDefinition('weather-pavilion-1-2', 1);
+  expect(lesson?.prerequisiteLessonIds).toEqual(['weather-pavilion-1-1']);
+  expect(getLessonDefinition('village-gate-1-1', 1)?.prerequisiteLessonIds).toEqual(lesson!.prerequisiteLessonIds);
+  const hearing = new Set<string>();
+  const reading = new Set<string>();
+  for (const q of [...lesson!.learningSteps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz,
+    ...lesson!.corrections.map((c) => c.question), ...lesson!.reviews]) {
+    if ('number' in q) throw new Error('Expected a precipitation question');
+    const source = q.notice?.detail ?? scripts['weather-rain']![Number(q.audioId!.split(':').at(-1)) - 1]![1];
+    const day = source.startsWith('今天') ? 'Today' : source.startsWith('明天') ? 'Tomorrow' : null;
+    const weather = /(?<!不)下雨/u.test(source) ? 'rain' : /(?<!不)下雪/u.test(source) ? 'snow' : null;
+    expect(day, source).toBeTruthy();
+    expect(weather, source).toBeTruthy();
+    expect(source).toContain(weather === 'rain' ? '不下雪' : '不下雨');
+    const label = `${day} · ${weather}`;
+    expect(q.choices.map((c) => c.label).sort()).toEqual(['Today · rain', 'Today · snow', 'Tomorrow · rain', 'Tomorrow · snow']);
+    expect(q.choices.find((c) => c.id === q.correctChoiceId)?.label).toBe(label);
+    (q.audioId ? hearing : reading).add(label);
+  }
+  expect([hearing.size, reading.size]).toEqual([4, 4]);
 });
 
 it('requires both size and item across all eight stall requests and labels', () => {

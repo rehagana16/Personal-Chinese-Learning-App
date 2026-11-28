@@ -26,11 +26,11 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 3.2 | Ask and answer questions about objects. | Learners privately ask whether the customer wants the large or small one and answer in role. Independent speaking assessment remains open. |
 | 3.3 | Name and describe an object. | The models name objects and describe their sizes. An independent spoken description remains open. |
 | 3.4 | Read object names and simple features. | Quizzes identify quantity on an order and item and size on a shelf label. Ownership remains open. |
-| **4** | **Weather, pp. 5-6** | [Weather Pavilion](../../apps/api/src/lesson/weather-pavilion.ts) |
-| 4.1 | Understand a weather question or report. | Quiz checks hot or cold for a given day. Other conditions and place-specific reports are open. |
-| 4.2 | Ask and answer about the weather in a place. | Learners hear forecasts. A question-and-answer exchange is open. |
-| 4.3 | Describe the weather and express a preference. | Learners say a day and temperature privately. Preferences, rain and snow are open. |
-| 4.4 | Read a short weather description. | Quiz reads day and temperature. Other conditions are open. |
+| **4** | **Weather, pp. 5-6** | [Temperatures](../../apps/api/src/lesson/weather-pavilion.ts) and [rain and snow](../../apps/api/src/lesson/weather-rain.ts) |
+| 4.1 | Understand a weather question or report. | Quizzes check hot or cold and rain or snow for a given day, ruling out the negated condition. Place-specific reports remain open. |
+| 4.2 | Ask and answer about the weather in a place. | Learners rehearse asking 明天天气怎么样？ and answering with rain or snow privately. Place-specific exchanges and speaking assessment remain open. |
+| 4.3 | Describe the weather and express a preference. | Learners state a day, temperature, rain or snow privately. Preferences remain open. |
+| 4.4 | Read a short weather description. | Quizzes read day and temperature on a board and day and rain or snow on a forecast slip. Other weather details remain open. |
 | **5** | **Places, p. 6** | [Village Gate](../../apps/api/src/lesson/village-gate.ts) |
 | 5.1 | Understand a question or introduction about a familiar place. | Quiz checks a spoken place name and location. Descriptive features remain open. |
 | 5.2 | Ask and answer about a place and express likes or dislikes. | Private practice asks and answers where the supermarket is. Size, quality and preferences are open. |
@@ -86,5 +86,5 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity brings rain and snow to the Weather Pavilion in a question, a spoken forecast and a written forecast (4.1, 4.2 and 4.4).
+The next proposed activity extends Village Gate with place descriptions and likes or dislikes in a spoken exchange and short reading (5.1, 5.2 and 5.3).
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

@@ -1,5 +1,24 @@
 # Handover
 
+## November 28 Weather Pavilion rain and snow
+
+Earlier uncommitted work on `codex/curated-first-numbers` was committed first as `f3eb1bb` (excluding `artifacts/`).
+**Check for rain or snow** (`weather-pavilion-1-2`) adds a second activity at the **Weather** landmark in chapter 5, bringing the catalog to 23 lessons across 18 landmarks.
+Pass **Read the village forecast** and select **Practice rain and snow** on the result screen or choose the second activity under **Weather** on the village map.
+The first Weather Pavilion result retains **Travel to the next chapter** to Village Gate.
+
+Four Blender forecast plaques (`RainTodayRain`, `RainTodaySnow`, `RainTomorrowRain`, `RainTomorrowSnow`) and an ivory forecast slip (`RainWeatherSlip`) stand east of Weather Pavilion at `(6.75, 6.20)`.
+Nine words in five short steps precede the exchange 明天天气怎么样？明天下雨，不下雪。
+Each spoken report and written forecast slip includes both the affirmed condition and its negated counterpart (下雨 / 不下雪 or 下雪 / 不下雨), with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 102 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 怎么样 (277), 下 (226), 雨 (267), 下雨 (230) and 雪 (251).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Village Gate with place descriptions and preferences (5.1, 5.2 and 5.3).
+
+Verification after edits on `codex/curated-first-numbers`: workspace typecheck, 38 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 118 web tests (`lesson.test.tsx` includes the Weather Pavilion result action), production web build, and 4 Playwright Weather Pavilion journeys on desktop and 360-pixel mobile Chromium passed.
+All 15 new Kokoro recordings (`weather-rain-01.mp3` through `weather-rain-15.mp3`) decoded cleanly with FFmpeg.
+The exported 8,215,524-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the five rain-and-snow scene nodes.
+OCR delegate review caught and fixed a duplicate mesh binding in `rain-fall` in `apps/web/src/drills/lesson-vocabulary.tsx`.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
 ## November 25 Supply Stall size shelf
 
 **Choose the right size** adds a second activity at the **Shop** landmark in chapter 4.

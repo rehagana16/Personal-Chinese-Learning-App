@@ -11,7 +11,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 10,80,1,本1,běn,supply-stall/09
 11,80,1,边,biān,
 12,80,1,病,bìng,
-13,80,1,不,bù,festival-kitchen/16 | school-country/10
+13,80,1,不,bù,festival-kitchen/16 | school-country/10 | weather-rain/15
 14,80,1,不客气,bú kèqi,welcome-pavilion/10
 15,80,1,不要,búyào,
 16,80,1,菜,cài,
@@ -92,7 +92,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 91,82,1（4）,叫,jiào,
 92,82,1,姐姐,jiějie,school-family/16
 93,82,1,今年,jīnnián,
-94,82,1,今天,jīntiān,notice-board/07
+94,82,1,今天,jīntiān,notice-board/07 | weather-rain/13
 95,82,1,九,jiǔ,school-age/14
 96,82,1,觉得,juéde,
 97,82,1,开,kāi,
@@ -128,7 +128,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 127,83,1,面条儿,miàntiáor,festival-kitchen/09
 128,83,1,名字,míngzi,introductions/11
 129,83,1,明年,míngnián,
-130,83,1,明天,míngtiān,notice-board/08
+130,83,1,明天,míngtiān,notice-board/08 | weather-rain/14
 131,83,1,哪,nǎ,school-country/11
 132,83,1,哪个,nǎge,
 133,83,1,哪里,nǎlǐ,class-location/14
@@ -206,7 +206,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 205,85,1,她们,tāmen,
 206,85,1,太,tài,
 207,85,1,天,tiān,
-208,85,1,天气,tiānqì,weather-pavilion/07
+208,85,1,天气,tiānqì,weather-pavilion/07 | weather-rain/07
 209,85,1,听,tīng,
 210,85,1,听见,tīngjiàn,
 211,85,1,同学,tóngxué,school-yard/11
@@ -224,11 +224,11 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 223,85,1,五,wǔ,market/11
 224,85,1,午饭,wǔfàn,
 225,85,1,喜欢,xǐhuan,festival-kitchen/15 | garden/10 | tea-house/15
-226,85,1,下,xià,
+226,85,1,下,xià,weather-rain/09
 227,85,1,下班,xiàbān,
 228,85,1,下课,xiàkè,
 229,85,1,下午,xiàwǔ,class-location/07 | classroom/12 | clinic/16 | garden/16 | notice-board/09 | village-station/12 | workshop/20
-230,85,1,下雨,xià yǔ,
+230,85,1,下雨,xià yǔ,weather-rain/11
 231,85,1,先生,xiānsheng,
 232,85,1,现在,xiànzài,
 233,85,1,想,xiǎng,clinic/13
@@ -249,7 +249,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 248,86,1,学生,xuéshēng,
 249,86,1,学习,xuéxí,
 250,86,1,学校,xuéxiào,class-location/15 | garden/17 | village-gate/07 | workshop/07
-251,86,1,雪,xuě,
+251,86,1,雪,xuě,weather-rain/12
 252,86,1,要,yào,stall-sizes/13
 253,86,1,也,yě,
 254,86,1,一,yī,first-numbers/syllable:yi1
@@ -265,7 +265,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 264,86,1,有的,yǒude,
 265,86,1,有点儿,yǒudiǎnr,
 266,86,1（3）,有些,yǒuxiē,
-267,86,1,雨,yǔ,
+267,86,1,雨,yǔ,weather-rain/10
 268,86,1,元,yuán,market/16
 269,86,1,月,yuè,
 270,86,1,再,zài,
@@ -275,7 +275,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 274,86,1,早饭,zǎofàn,
 275,86,1,早上,zǎoshang,
 276,86,1,怎么,zěnme,
-277,86,1,怎么样,zěnmeyàng,
+277,86,1,怎么样,zěnmeyàng,weather-rain/08
 278,86,1,找,zhǎo,
 279,86,1,这,zhè,school-family/07
 280,86,1,这边,zhèbiān,
