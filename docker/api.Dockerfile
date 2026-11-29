@@ -23,5 +23,5 @@ COPY apps/api apps/api
 
 RUN pnpm --filter @app/api exec prisma generate
 
-EXPOSE 3000
+EXPOSE 3434
 CMD ["sh", "-c", "pnpm --filter @app/api migrate && pnpm --filter @app/api start"]

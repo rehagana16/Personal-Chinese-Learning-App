@@ -24,7 +24,7 @@ pnpm --filter @app/api migrate:dev
 pnpm --filter @app/api fixture                       # small demo graph; never load after the full seed
 
 set -a && . ./.env && set +a                         # Vitest and tsx do not read .env
-pnpm --filter @app/api dev                           # API on :3000
+pnpm --filter @app/api dev                           # API on :3434
 pnpm --filter @app/web dev                           # web on 127.0.0.1:5173
 ```
 
@@ -85,5 +85,5 @@ Invariants that span multiple files:
 - Tests live in each workspace's `test/*.test.ts(x)`; web E2E specs live in `apps/web/e2e`.
 - Conventional Commits, e.g. `feat(api): add endpoint`. Commit, push, or merge only with Haga's authorization.
 - New dependency build scripts must be approved in `pnpm-workspace.yaml` under `allowBuilds` (run `pnpm approve-builds <pkg> --all`; the interactive form needs a TTY).
-- Ports 5432 and 5433 belong to other projects on this machine. Check occupied ports before changing configuration and never stop another project's containers.
+- Keep host port 3000 free; ports 5432 and 5433 belong to other projects on this machine. Check occupied ports before changing configuration and never stop another project's containers.
 - Dated verification logs and screenshots go under `artifacts/<plan>/`.

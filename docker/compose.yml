@@ -29,18 +29,18 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://app:app@db:5432/chinese
-      PORT: "3000"
+      PORT: "3434"
       APP_TIMEZONE: ${APP_TIMEZONE:-UTC}
       AUDIO_DIR: /audio
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3434:3434"
     volumes:
       - generated-audio:/audio:ro
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3434/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 20
