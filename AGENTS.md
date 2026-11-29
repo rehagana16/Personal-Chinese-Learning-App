@@ -28,7 +28,7 @@ Use Node.js 22.12+, pnpm 10+, and Docker; copy `.env.example` to `.env`.
 - `docker compose -f docker/compose.yml up -d db`: start PostgreSQL on host port 5434.
 - `pnpm --filter @app/api migrate:dev`: apply development migrations.
 - `pnpm --filter @app/api fixture`: load demo atoms into an empty development database; never load after the full seed.
-- `pnpm --filter @app/api dev`: run the API with watching on port 3000.
+- `pnpm --filter @app/api dev`: run the API with watching on port 3434.
 - `pnpm --filter @app/web dev`: run the web client on `http://127.0.0.1:5173`, proxying `/api` and `/media` to the API.
 - `docker compose -f docker/compose.yml up -d --build`: build and run the stack.
 - `docker compose -f docker/compose.yml --profile seed run --rm seeder`: load the full curriculum after building `api web seeder`.

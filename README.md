@@ -23,7 +23,7 @@ The container still listens on 5432 internally, so the api service reaches it at
 `db:5432`.
 Change the host port in `docker/compose.yml` and `.env` together if 5434 is inconvenient.
 
-The API publishes on host port 3000.
+The API publishes on host port **3434** (avoiding host port 3000).
 The browser app publishes on `http://127.0.0.1:5173`, with same-origin API and media proxies.
 `APP_TIMEZONE` defines the study day for daily goals, streaks, and new-rep budgets.
 The API defaults to UTC; set `APP_TIMEZONE` in your shell or pass `--env-file .env` to `docker compose` to forward the value from the root `.env` into the API container.
@@ -57,14 +57,14 @@ The whole stack in Docker:
 
     docker compose -f docker/compose.yml up -d --build
 
-Either way the API answers on http://localhost:3000.
+Either way the API answers on http://localhost:3434.
 For local web development, run `pnpm --filter @app/web dev` in another terminal after starting the API.
 For the packaged browser app, use the Docker stack and open `http://127.0.0.1:5173`.
 The nginx server supports direct navigation to `/session`, `/lesson-session/:id`, and `/atom/:id`.
 
-    curl -s localhost:3000/health
-    curl -s "localhost:3000/atoms?status=unlocked"
-    curl -s localhost:3000/atoms/character:ming
+    curl -s localhost:3434/health
+    curl -s "localhost:3434/atoms?status=unlocked"
+    curl -s localhost:3434/atoms/character:ming
 
 On the demo fixture, `status=unlocked` returns only the seven root atoms (three strokes, an initial, a final, two tones) and `character:ming` reports `unlocked: false` with its two parts listed.
 Full-curriculum character IDs use Unicode-based names such as `character:u660e`.
@@ -208,9 +208,9 @@ If an answer response is lost, the client checks the owned receipt before claimi
 Ending a session preserves answered progress; unanswered new offers still count toward that day's allowance.
 The API examples below remain useful for integrations.
 
-    curl -s -X POST localhost:3000/sessions    # start or resume a session
-    curl -s localhost:3000/sessions/current    # resume after a reload
-    curl -s localhost:3000/stats                # day, goal, streak, backlog
+    curl -s -X POST localhost:3434/sessions    # start or resume a session
+    curl -s localhost:3434/sessions/current    # resume after a reload
+    curl -s localhost:3434/stats                # day, goal, streak, backlog
 
 Each session persists its queue as rep rows, so a reload resumes the pending reps.
 Replace the two values below with IDs returned by `POST /sessions`, then answer a rep with a JSON body:
@@ -219,7 +219,7 @@ Replace the two values below with IDs returned by `POST /sessions`, then answer 
     rep_id='paste-rep-id'
     curl -s -X POST -H 'Content-Type: application/json' \
       -d '{"answer":{"kind":"text","text":"日"},"effort":"easy"}' \
-      "http://localhost:3000/sessions/$session_id/reps/$rep_id"
+      "http://localhost:3434/sessions/$session_id/reps/$rep_id"
 
 Other answer shapes include `{"answer":{"kind":"choice","choiceId":"component:ri"}}` and `{"answer":{"kind":"assembly","slots":[{"slotIndex":0,"atomId":"component:ri"}]}}`.
 The optional `effort` is `hard` or `easy` and affects the rating only when the server grades the answer correct.
@@ -228,7 +228,7 @@ The client cannot submit a correctness verdict.
 When the sitting is finished, close it even if its pending queue is empty:
 
     session_id='paste-session-id'
-    curl -s -X POST "http://localhost:3000/sessions/$session_id/complete"
+    curl -s -X POST "http://localhost:3434/sessions/$session_id/complete"
 
 Answering every rep alone leaves the session open, so another start would resume that empty queue.
 After completion, `POST /sessions` builds the next queue subject to the daily offer quota and due dates.
