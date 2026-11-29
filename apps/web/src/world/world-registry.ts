@@ -1,0 +1,331 @@
+import overworldUrl from '../assets/worlds/overworld.glb?url';
+import courtyardRegionUrl from '../assets/worlds/region-courtyard.glb?url';
+import legacyCourtyardUrl from '../assets/lantern-courtyard.glb?url';
+import type { NoticeObject } from '../drills/lesson-choice.js';
+
+export type Vec3 = readonly [number, number, number];
+export type CameraPose = {
+  target: Vec3;
+  offset: Vec3;
+  span: number;
+  nearMargin?: number;
+};
+
+export type RegionId = 'courtyard' | 'gate' | 'market' | 'academy' | 'festival';
+
+export type RegionSpec = {
+  id: RegionId;
+  order: number;
+  title: string;
+  subtitle: string;
+  hskBand: string;
+  glbUrl: string;
+  overworldMesh: string;
+  overworldAnchor: string;
+  overworldBarrier?: string;
+  overworldPosition: Vec3;
+  overworldDive: CameraPose;
+  overview: CameraPose;
+  pathPrefix: string;
+};
+
+export type LandmarkSpec = {
+  id: string;
+  regionId: RegionId;
+  order: number;
+  label: string;
+  name: string;
+  anchor: string;
+  mesh: string;
+  barrier?: string;
+  position: Vec3;
+  plazaCamera: CameraPose;
+  lessonIds: readonly string[];
+};
+
+export type ActivitySceneSpec = {
+  lessonId: string;
+  landmarkId: string;
+  regionId: RegionId;
+  sceneKey: string;
+  camera: CameraPose;
+  choiceMeshes?: Record<string, string>;
+  noticeObject?: NoticeObject;
+  inspectNotice?: boolean;
+  speakers?: Record<string, string>;
+};
+
+const defaultOffset: Vec3 = [6.5, 11.0, 14.8];
+const closeOffset: Vec3 = [2.6, 9.4, 16.0];
+const regionOverviewOffset: Vec3 = [6.2, 10.8, 14.2];
+
+export const overworldCamera: CameraPose = {
+  target: [0.3, 0.9, -0.1],
+  offset: [7.8, 12.2, 16.0],
+  span: 17.2,
+};
+
+export const coverCamera: CameraPose = {
+  target: [-0.8, 0.9, 0.4],
+  offset: [8.8, 10.6, 15.2],
+  span: 13.8,
+};
+
+export const worldRegions: readonly RegionSpec[] = [
+  {
+    id: 'courtyard',
+    order: 1,
+    title: 'Courtyard & School',
+    subtitle: 'First numbers, introductions, schedules and supplies',
+    hskBand: 'HSK 1 · Chapters 1-4',
+    glbUrl: courtyardRegionUrl,
+    overworldMesh: 'Region_Courtyard',
+    overworldAnchor: 'Anchor_Region_Courtyard',
+    overworldPosition: [-6.8, 0.45, 4.4],
+    overworldDive: { target: [-6.8, 0.85, 4.4], offset: [2.8, 4.5, 6.2], span: 4.8 },
+    overview: { target: [-0.2, 0.9, 0.5], offset: regionOverviewOffset, span: 16.8 },
+    pathPrefix: 'Path_Courtyard_',
+  },
+  {
+    id: 'gate',
+    order: 2,
+    title: 'Gate & Town Square',
+    subtitle: 'Weather forecasts, village places and warm welcomes',
+    hskBand: 'HSK 1 · Chapters 5-7',
+    glbUrl: legacyCourtyardUrl,
+    overworldMesh: 'Region_Gate',
+    overworldAnchor: 'Anchor_Region_Gate',
+    overworldBarrier: 'Barrier_Region_Gate',
+    overworldPosition: [-2.2, 0.70, 1.5],
+    overworldDive: { target: [-2.2, 1.1, 1.5], offset: [2.8, 4.5, 6.2], span: 4.8 },
+    overview: { target: [0.4, 1.0, -1.0], offset: defaultOffset, span: 14.5 },
+    pathPrefix: 'Path_Gate_',
+  },
+  {
+    id: 'market',
+    order: 3,
+    title: 'Market & Station Quarter',
+    subtitle: 'Tea house meals, travel routes, shopping and clinic care',
+    hskBand: 'HSK 1 · Chapters 8-11',
+    glbUrl: legacyCourtyardUrl,
+    overworldMesh: 'Region_Market',
+    overworldAnchor: 'Anchor_Region_Market',
+    overworldBarrier: 'Barrier_Region_Market',
+    overworldPosition: [2.6, 0.85, 1.7],
+    overworldDive: { target: [2.6, 1.25, 1.7], offset: [2.8, 4.5, 6.2], span: 4.8 },
+    overview: { target: [2.0, 1.0, -1.0], offset: defaultOffset, span: 15.2 },
+    pathPrefix: 'Path_Market_',
+  },
+  {
+    id: 'academy',
+    order: 4,
+    title: 'Garden & Academy District',
+    subtitle: 'Weekend hobbies, study skills and campus daily routines',
+    hskBand: 'HSK 1 · Chapters 12-14',
+    glbUrl: legacyCourtyardUrl,
+    overworldMesh: 'Region_Academy',
+    overworldAnchor: 'Anchor_Region_Academy',
+    overworldBarrier: 'Barrier_Region_Academy',
+    overworldPosition: [5.4, 1.05, -2.5],
+    overworldDive: { target: [5.4, 1.45, -2.5], offset: [2.8, 4.5, 6.2], span: 4.8 },
+    overview: { target: [3.2, 1.0, 1.5], offset: defaultOffset, span: 15.0 },
+    pathPrefix: 'Path_Academy_',
+  },
+  {
+    id: 'festival',
+    order: 5,
+    title: 'Crafts & Festival Hall',
+    subtitle: 'Family workplaces and traditional festival dishes',
+    hskBand: 'HSK 1 · Chapters 15-16',
+    glbUrl: legacyCourtyardUrl,
+    overworldMesh: 'Region_Festival',
+    overworldAnchor: 'Anchor_Region_Festival',
+    overworldBarrier: 'Barrier_Region_Festival',
+    overworldPosition: [0.4, 1.25, -5.2],
+    overworldDive: { target: [0.4, 1.65, -5.2], offset: [2.8, 4.5, 6.2], span: 4.8 },
+    overview: { target: [-3.5, 1.0, 0.4], offset: defaultOffset, span: 11.5 },
+    pathPrefix: 'Path_Festival_',
+  },
+];
+
+export const futureIslands = [
+  { id: 'hsk2', title: 'HSK 2 · Cloud Harbor', subtitle: 'Coming in Level 2', anchor: 'Anchor_Region_HSK2', mesh: 'Region_HSK2' },
+  { id: 'hsk3', title: 'HSK 3 · Jade Citadel', subtitle: 'Coming in Level 3', anchor: 'Anchor_Region_HSK3', mesh: 'Region_HSK3' },
+] as const;
+
+export const overworldGlbUrl = overworldUrl;
+
+export const worldLandmarks: readonly LandmarkSpec[] = [
+  // Region 1: Courtyard & School (uses new region-courtyard.glb coordinates)
+  {
+    id: 'lantern-courtyard', regionId: 'courtyard', order: 1, label: 'Listen', name: 'Lantern Courtyard',
+    anchor: 'Stop_Listening', mesh: 'Lantern_02', position: [-7.8, 0.65, 4.4],
+    plazaCamera: { target: [-7.8, 0.72, 4.6], offset: [2.8, 8.8, 13.5], span: 6.4 },
+    lessonIds: ['first-numbers-1-1'],
+  },
+  {
+    id: 'recognition-bridge', regionId: 'courtyard', order: 2, label: 'Recognize', name: 'Recognition Bridge',
+    anchor: 'Stop_Recognition', mesh: 'Bridge plank', barrier: 'Barrier_Recognition', position: [-2.6, 0.75, 3.6],
+    plazaCamera: { target: [-2.6, 0.85, 3.6], offset: [3.2, 8.6, 13.0], span: 6.2 },
+    lessonIds: ['first-numbers-1-2'],
+  },
+  {
+    id: 'writing-pavilion', regionId: 'courtyard', order: 3, label: 'Write', name: 'Writing Pavilion',
+    anchor: 'Stop_Writing', mesh: 'Primary curved roof', barrier: 'Barrier_Writing', position: [3.2, 1.5, 4.0],
+    plazaCamera: { target: [3.2, 1.75, 4.0], offset: [4.8, 8.5, 13.8], span: 7.4 },
+    lessonIds: ['first-numbers-1-3'],
+  },
+  {
+    id: 'village-school', regionId: 'courtyard', order: 4, label: 'Meet', name: 'Village School',
+    anchor: 'Stop_Introductions', mesh: 'Village school roof', barrier: 'Barrier_Introductions', position: [-6.0, 1.0, -2.8],
+    plazaCamera: { target: [-6.0, 1.15, -2.8], offset: [2.6, 8.8, 14.2], span: 5.2 },
+    lessonIds: ['introductions-1-1', 'introductions-1-2', 'introductions-1-3', 'introductions-1-4'],
+  },
+  {
+    id: 'notice-board', regionId: 'courtyard', order: 5, label: 'Notice', name: 'School Notice Board',
+    anchor: 'Stop_NoticeBoard', mesh: 'Notice board awning', barrier: 'Barrier_NoticeBoard', position: [0.6, 1.35, -2.8],
+    plazaCamera: { target: [0.6, 1.48, -2.8], offset: [2.2, 7.6, 14.5], span: 4.5, nearMargin: 1.5 },
+    lessonIds: ['notice-board-1-1', 'notice-board-1-2'],
+  },
+  {
+    id: 'supply-stall', regionId: 'courtyard', order: 6, label: 'Shop', name: 'Supply Stall',
+    anchor: 'Stop_SupplyStall', mesh: 'SupplyCounter', barrier: 'Barrier_SupplyStall', position: [7.4, 1.1, -1.5],
+    plazaCamera: { target: [7.4, 1.2, -1.4], offset: [3.0, 9.2, 15.0], span: 6.2 },
+    lessonIds: ['supply-stall-1-1', 'supply-stall-1-2'],
+  },
+  // Region 2: Gate & Town Square (Phase 1 fallback coordinates on legacy GLB; upgraded in Phase 2)
+  {
+    id: 'weather-pavilion', regionId: 'gate', order: 7, label: 'Weather', name: 'Weather Pavilion',
+    anchor: 'Stop_Weather', mesh: 'WeatherCanopy', position: [3.8, 0.79, -4.8],
+    plazaCamera: { target: [3.8, 0.79, -4.8], offset: [5, 8, -16], span: 4.8 },
+    lessonIds: ['weather-pavilion-1-1', 'weather-pavilion-1-2'],
+  },
+  {
+    id: 'village-gate', regionId: 'gate', order: 8, label: 'Gate', name: 'Village Gate',
+    anchor: 'Stop_Gate', mesh: 'GateRoof', position: [-6.42, 0.80, -2.98],
+    plazaCamera: { target: [-6.42, 0.80, -2.98], offset: [-9, 9.3, 14.8], span: 4.9 },
+    lessonIds: ['village-gate-1-1', 'village-gate-1-2'],
+  },
+  {
+    id: 'welcome-pavilion', regionId: 'gate', order: 9, label: 'Welcome', name: 'Welcome Pavilion',
+    anchor: 'Stop_Welcome', mesh: 'WelcomeRoof', position: [3.85, 1.0, 4.75],
+    plazaCamera: { target: [3.85, 1.0, 4.75], offset: [8.4, 9.3, 14.8], span: 4.55 },
+    lessonIds: ['welcome-pavilion-1-1', 'welcome-pavilion-1-2'],
+  },
+  // Region 3: Market & Station Quarter
+  {
+    id: 'tea-house', regionId: 'market', order: 10, label: 'Tea', name: 'Tea House',
+    anchor: 'Stop_Tea', mesh: 'TeaRoof', position: [-1.65, 1.12, 5.22],
+    plazaCamera: { target: [-1.65, 1.12, 5.22], offset: [3, 15, 15], span: 4.5 },
+    lessonIds: ['tea-house-1-1', 'tea-house-1-2'],
+  },
+  {
+    id: 'village-station', regionId: 'market', order: 11, label: 'Station', name: 'Village Station',
+    anchor: 'Stop_Station', mesh: 'StationBoard', position: [7.03, 1.30, 1.45],
+    plazaCamera: { target: [7.03, 1.30, 1.45], offset: closeOffset, span: 4.4 },
+    lessonIds: ['village-station-1-1', 'village-station-1-2'],
+  },
+  {
+    id: 'market', regionId: 'market', order: 12, label: 'Market', name: 'Market',
+    anchor: 'Stop_Market', mesh: 'MarketAwning', position: [7.3, 1.36, -2.45],
+    plazaCamera: { target: [7.3, 1.36, -2.45], offset: closeOffset, span: 4.5, nearMargin: 1.9 },
+    lessonIds: ['market-1-1', 'market-1-2'],
+  },
+  {
+    id: 'clinic', regionId: 'market', order: 13, label: 'Clinic', name: 'Clinic',
+    anchor: 'Stop_Clinic', mesh: 'ClinicSign', position: [-5.40, 1.32, -6.70],
+    plazaCamera: { target: [-5.40, 1.32, -6.70], offset: closeOffset, span: 4.5, nearMargin: 1.9 },
+    lessonIds: ['clinic-1-1', 'clinic-1-2'],
+  },
+  // Region 4: Garden & Academy District
+  {
+    id: 'garden', regionId: 'academy', order: 14, label: 'Garden', name: 'Garden',
+    anchor: 'Stop_Garden', mesh: 'GardenPergola', position: [0.05, 0.97, -7.35],
+    plazaCamera: { target: [0.05, 0.97, -7.35], offset: closeOffset, span: 4.5, nearMargin: 1.9 },
+    lessonIds: ['garden-1-1', 'garden-1-2'],
+  },
+  {
+    id: 'classroom', regionId: 'academy', order: 15, label: 'Class', name: 'Classroom',
+    anchor: 'Stop_Classroom', mesh: 'ClassTimetable', position: [4.2, 1.18, 8.2],
+    plazaCamera: { target: [4.2, 1.18, 8.2], offset: closeOffset, span: 4.6, nearMargin: 1.9 },
+    lessonIds: ['classroom-1-1', 'classroom-1-2'],
+  },
+  {
+    id: 'school-yard', regionId: 'academy', order: 16, label: 'Yard', name: 'School Yard',
+    anchor: 'Stop_SchoolYard', mesh: 'YardRack', position: [8.55, 1.03, 7.4],
+    plazaCamera: { target: [8.55, 1.03, 7.4], offset: closeOffset, span: 4.6, nearMargin: 1.9 },
+    lessonIds: ['school-yard-1-1', 'school-yard-1-2'],
+  },
+  // Region 5: Crafts & Festival Hall
+  {
+    id: 'workshop', regionId: 'festival', order: 17, label: 'Work', name: 'Workshop',
+    anchor: 'Stop_Workshop', mesh: 'WorkRoster', position: [-7.75, 1.04, 0.74],
+    plazaCamera: { target: [-7.75, 1.04, 0.74], offset: closeOffset, span: 4.6, nearMargin: 1.9 },
+    lessonIds: ['workshop-1-1'],
+  },
+  {
+    id: 'festival-kitchen', regionId: 'festival', order: 18, label: 'Cook', name: 'Festival Kitchen',
+    anchor: 'Stop_FestivalKitchen', mesh: 'KitchenMenu', position: [-0.90, 0.91, 0.04],
+    plazaCamera: { target: [-0.90, 0.91, 0.04], offset: closeOffset, span: 2.5, nearMargin: 1.0 },
+    lessonIds: ['festival-kitchen-1-1'],
+  },
+];
+
+const activities: readonly ActivitySceneSpec[] = [
+  // Region 1
+  { lessonId: 'first-numbers-1-1', landmarkId: 'lantern-courtyard', regionId: 'courtyard', sceneKey: 'listen', camera: { target: [-7.8, 0.72, 4.6], offset: [2.4, 8.2, 12.8], span: 6.2 } },
+  { lessonId: 'first-numbers-1-2', landmarkId: 'recognition-bridge', regionId: 'courtyard', sceneKey: 'recognize', camera: { target: [-2.6, 0.85, 3.6], offset: [3.2, 8.6, 13.0], span: 6.2 } },
+  { lessonId: 'first-numbers-1-3', landmarkId: 'writing-pavilion', regionId: 'courtyard', sceneKey: 'write', camera: { target: [3.2, 1.75, 4.0], offset: [4.8, 8.5, 13.8], span: 7.4 } },
+  { lessonId: 'introductions-1-1', landmarkId: 'village-school', regionId: 'courtyard', sceneKey: 'school', camera: { target: [-6.0, 1.15, -2.8], offset: [2.4, 8.5, 13.6], span: 4.8 } },
+  { lessonId: 'introductions-1-2', landmarkId: 'village-school', regionId: 'courtyard', sceneKey: 'school', camera: { target: [-6.0, 1.15, -2.8], offset: [2.4, 8.5, 13.6], span: 4.8 }, inspectNotice: true },
+  { lessonId: 'introductions-1-3', landmarkId: 'village-school', regionId: 'courtyard', sceneKey: 'school', camera: { target: [-6.0, 1.15, -2.8], offset: [2.4, 8.5, 13.6], span: 4.8 }, inspectNotice: true },
+  { lessonId: 'introductions-1-4', landmarkId: 'village-school', regionId: 'courtyard', sceneKey: 'school', camera: { target: [-6.0, 1.15, -2.8], offset: [2.4, 8.5, 13.6], span: 4.8 }, noticeObject: { mesh: 'Student card|Student desk', label: 'Open family note' }, inspectNotice: true },
+  { lessonId: 'notice-board-1-1', landmarkId: 'notice-board', regionId: 'courtyard', sceneKey: 'notice', camera: { target: [0.6, 1.48, -2.8], offset: [1.8, 7.2, 14.5], span: 4.2, nearMargin: 1.8 } },
+  { lessonId: 'notice-board-1-2', landmarkId: 'notice-board', regionId: 'courtyard', sceneKey: 'notice', camera: { target: [0.6, 1.48, -2.8], offset: [1.8, 7.2, 14.5], span: 4.2, nearMargin: 1.8 }, noticeObject: { mesh: 'Notice board paper|Notice board walnut frame|Notice board awning', label: 'Open class posting' }, inspectNotice: true },
+  { lessonId: 'supply-stall-1-1', landmarkId: 'supply-stall', regionId: 'courtyard', sceneKey: 'stall', camera: { target: [6.6, 1.05, -2.4], offset: [2.4, 8.6, 14.2], span: 4.2, nearMargin: 1.8 } },
+  { lessonId: 'supply-stall-1-2', landmarkId: 'supply-stall', regionId: 'courtyard', sceneKey: 'stock', camera: { target: [8.4, 1.32, -0.2], offset: [2.2, 8.8, 14.8], span: 3.9, nearMargin: 1.8 }, choiceMeshes: { largeBag: 'SizeLargeBag', smallBag: 'SizeSmallBag', largeCup: 'SizeLargeCup', smallCup: 'SizeSmallCup' }, noticeObject: { mesh: 'SizeShelfLabel', label: 'Read shelf label' }, inspectNotice: true },
+  // Region 2
+  { lessonId: 'weather-pavilion-1-1', landmarkId: 'weather-pavilion', regionId: 'gate', sceneKey: 'weather', camera: { target: [3.8, 0.79, -4.8], offset: [5, 8, -16], span: 4.8 } },
+  { lessonId: 'weather-pavilion-1-2', landmarkId: 'weather-pavilion', regionId: 'gate', sceneKey: 'rain', camera: { target: [6.75, 1.29, -6.20], offset: closeOffset, span: 3.8, nearMargin: 1.9 }, choiceMeshes: { todayRain: 'RainTodayRain', todaySnow: 'RainTodaySnow', tomorrowRain: 'RainTomorrowRain', tomorrowSnow: 'RainTomorrowSnow' }, noticeObject: { mesh: 'RainWeatherSlip', label: 'Read forecast slip' }, inspectNotice: true },
+  { lessonId: 'village-gate-1-1', landmarkId: 'village-gate', regionId: 'gate', sceneKey: 'gate', camera: { target: [-6.42, 0.80, -2.98], offset: [-9, 9.3, 14.8], span: 4.9 }, choiceMeshes: { left: 'GateLeftArrow', right: 'GateRightArrow' } },
+  { lessonId: 'village-gate-1-2', landmarkId: 'village-gate', regionId: 'gate', sceneKey: 'places', camera: { target: [-9.75, 1.29, -3.20], offset: closeOffset, span: 3.8, nearMargin: 1.9 }, choiceMeshes: { shop: 'GatePlaceShop', restaurant: 'GatePlaceRestaurant', cinema: 'GatePlaceCinema' }, noticeObject: { mesh: 'GatePlaceBoard', label: 'Read village guide' }, inspectNotice: true },
+  { lessonId: 'welcome-pavilion-1-1', landmarkId: 'welcome-pavilion', regionId: 'gate', sceneKey: 'welcome', camera: { target: [3.85, 1.0, 4.75], offset: [8.4, 9.3, 14.8], span: 4.55 }, noticeObject: { mesh: 'WelcomeLetter', label: 'Read visitor’s message' }, speakers: { visitor: 'WelcomeVisitor', host: 'WelcomeHost' } },
+  { lessonId: 'welcome-pavilion-1-2', landmarkId: 'welcome-pavilion', regionId: 'gate', sceneKey: 'guest', camera: { target: [7.80, 1.29, 4.55], offset: closeOffset, span: 3.8, nearMargin: 1.9 }, choiceMeshes: { call: 'GuestPhone', happy: 'GuestHappy', busy: 'GuestBusy' }, noticeObject: { mesh: 'GuestNote', label: 'Read guest note' }, inspectNotice: true },
+  // Region 3
+  { lessonId: 'tea-house-1-1', landmarkId: 'tea-house', regionId: 'market', sceneKey: 'tea', camera: { target: [-1.65, 1.12, 5.22], offset: [3, 15, 15], span: 4.5 }, choiceMeshes: { 'apple-tea': 'TrayAppleTea', 'apple-water': 'TrayAppleWater', 'bread-tea': 'TrayBreadTea', 'bread-water': 'TrayBreadWater' }, noticeObject: { mesh: 'TeaSlip', label: 'Read tray slip' } },
+  { lessonId: 'tea-house-1-2', landmarkId: 'tea-house', regionId: 'market', sceneKey: 'meals', camera: { target: [-5.80, 1.29, 6.40], offset: closeOffset, span: 3.8, nearMargin: 1.9 }, choiceMeshes: { breakfast: 'MealBreakfast', lunch: 'MealLunch', dinner: 'MealDinner' }, noticeObject: { mesh: 'MealMenu', label: 'Read meal plan' }, inspectNotice: true },
+  { lessonId: 'village-station-1-1', landmarkId: 'village-station', regionId: 'market', sceneKey: 'station', camera: { target: [7.03, 1.30, 1.45], offset: closeOffset, span: 4.4 }, choiceMeshes: { train: 'StationTrain', plane: 'StationPlane', taxi: 'StationTaxi', 'hour-1': 'StationClock1', 'hour-2': 'StationClock2', 'hour-3': 'StationClock3' }, noticeObject: { mesh: 'StationTicket', label: 'Read departure times' } },
+  { lessonId: 'village-station-1-2', landmarkId: 'village-station', regionId: 'market', sceneKey: 'trips', camera: { target: [11.10, 1.29, 1.45], offset: closeOffset, span: 3.8, nearMargin: 1.9 }, choiceMeshes: { school: 'TripSchool', hospital: 'TripHospital', home: 'TripHome' }, noticeObject: { mesh: 'TripBoard', label: 'Read travel board' }, inspectNotice: true },
+  { lessonId: 'market-1-1', landmarkId: 'market', regionId: 'market', sceneKey: 'market', camera: { target: [7.3, 1.36, -2.45], offset: closeOffset, span: 4.5, nearMargin: 1.9 }, choiceMeshes: { milk: 'MarketMilk', bread: 'MarketBread', cup: 'MarketCup', 'yuan-3': 'MarketPrice3', 'yuan-5': 'MarketPrice5', 'yuan-8': 'MarketPrice8' }, noticeObject: { mesh: 'MarketLabels', label: 'Read shelf labels' } },
+  { lessonId: 'market-1-2', landmarkId: 'market', regionId: 'market', sceneKey: 'shopping', camera: { target: [11.30, 1.29, -2.65], offset: closeOffset, span: 3.8, nearMargin: 1.9 }, choiceMeshes: { clothes: 'ShopClothes', fruit: 'ShopFruit', phone: 'ShopPhone' }, noticeObject: { mesh: 'ShopTag', label: 'Read store board' }, inspectNotice: true },
+  { lessonId: 'clinic-1-1', landmarkId: 'clinic', regionId: 'market', sceneKey: 'clinic', camera: { target: [-5.40, 1.32, -6.70], offset: closeOffset, span: 4.5, nearMargin: 1.9 }, choiceMeshes: { doctor: 'ClinicDoctor', rest: 'ClinicBed', water: 'ClinicWater' }, noticeObject: { mesh: 'ClinicClipboard', label: 'Read the patient’s plan' } },
+  { lessonId: 'clinic-1-2', landmarkId: 'clinic', regionId: 'market', sceneKey: 'care', camera: { target: [-9.80, 1.29, -6.80], offset: closeOffset, span: 3.8, nearMargin: 1.9 }, choiceMeshes: { doctor: 'CareDoctor', sleep: 'CareSleep', water: 'CareWater' }, noticeObject: { mesh: 'CareCard', label: 'Read care note' }, inspectNotice: true },
+  // Region 4
+  { lessonId: 'garden-1-1', landmarkId: 'garden', regionId: 'academy', sceneKey: 'garden', camera: { target: [0.05, 0.97, -7.35], offset: closeOffset, span: 4.5, nearMargin: 1.9 }, choiceMeshes: { book: 'GardenBook', song: 'GardenMic', tv: 'GardenTV' }, noticeObject: { mesh: 'GardenProgram', label: 'Read the activity program' } },
+  { lessonId: 'garden-1-2', landmarkId: 'garden', regionId: 'academy', sceneKey: 'plans', camera: { target: [0.05, 1.29, -11.15], offset: closeOffset, span: 3.8, nearMargin: 1.9 }, choiceMeshes: { movie: 'PlanMovie', music: 'PlanMusic', play: 'PlanPlay' }, noticeObject: { mesh: 'PlanInvite', label: 'Read Sunday plan' }, inspectNotice: true },
+  { lessonId: 'classroom-1-1', landmarkId: 'classroom', regionId: 'academy', sceneKey: 'classroom', camera: { target: [4.2, 1.18, 8.2], offset: closeOffset, span: 4.6, nearMargin: 1.9 }, choiceMeshes: { chinese: 'ClassPhrasebook', computer: 'ClassComputer', writing: 'ClassBrush' }, noticeObject: { mesh: 'ClassTimetable', label: 'Read the class timetable' } },
+  { lessonId: 'classroom-1-2', landmarkId: 'classroom', regionId: 'academy', sceneKey: 'studies', camera: { target: [-0.20, 1.29, 8.60], offset: closeOffset, span: 3.8, nearMargin: 1.9 }, choiceMeshes: { elementary: 'StudyPrimary', middle: 'StudyMiddle', university: 'StudyUniversity' }, noticeObject: { mesh: 'StudyProfile', label: 'Read study board' }, inspectNotice: true },
+  { lessonId: 'school-yard-1-1', landmarkId: 'school-yard', regionId: 'academy', sceneKey: 'yard', camera: { target: [8.55, 1.03, 7.4], offset: closeOffset, span: 4.6, nearMargin: 1.9 }, choiceMeshes: { book: 'YardBook', song: 'YardSong', slate: 'YardSlate' }, noticeObject: { cards: ['YardCard1', 'YardCard2', 'YardCard3'] } },
+  { lessonId: 'school-yard-1-2', landmarkId: 'school-yard', regionId: 'academy', sceneKey: 'campus', camera: { target: [12.80, 1.29, 7.60], offset: closeOffset, span: 3.8, nearMargin: 1.9 }, choiceMeshes: { read: 'CampusRead', talk: 'CampusTalk', ask: 'CampusAsk' }, noticeObject: { mesh: 'CampusSchedule', label: 'Read campus board' }, inspectNotice: true },
+  // Region 5
+  { lessonId: 'workshop-1-1', landmarkId: 'workshop', regionId: 'festival', sceneKey: 'workshop', camera: { target: [-7.75, 1.04, 0.74], offset: closeOffset, span: 4.6, nearMargin: 1.9 }, choiceMeshes: { school: 'WorkSchool', hospital: 'WorkHospital', company: 'WorkCompany' }, noticeObject: { mesh: 'WorkRoster', label: 'Read the shift board' } },
+  { lessonId: 'festival-kitchen-1-1', landmarkId: 'festival-kitchen', regionId: 'festival', sceneKey: 'kitchen', camera: { target: [-0.90, 0.91, 0.04], offset: closeOffset, span: 2.5, nearMargin: 1.0 }, choiceMeshes: { buns: 'KitchenBuns', dumplings: 'KitchenDumplings', noodles: 'KitchenNoodles' }, noticeObject: { mesh: 'KitchenMenu', label: 'Open the festival menu' } },
+];
+
+export const regionById = new Map(worldRegions.map((r) => [r.id, r]));
+export const landmarkById = new Map(worldLandmarks.map((l) => [l.id, l]));
+export const activityByLessonId = new Map(activities.map((a) => [a.lessonId, a]));
+
+export function regionLandmarks(regionId: RegionId): readonly LandmarkSpec[] {
+  return worldLandmarks.filter((l) => l.regionId === regionId);
+}
+
+export function landmarkForLesson(lessonId: string): LandmarkSpec | undefined {
+  const activity = activityByLessonId.get(lessonId);
+  return activity ? landmarkById.get(activity.landmarkId) : undefined;
+}
+
+export function regionForLesson(lessonId: string): RegionSpec | undefined {
+  const activity = activityByLessonId.get(lessonId);
+  return activity ? regionById.get(activity.regionId) : undefined;
+}

@@ -267,7 +267,12 @@ it('offers all nine taught pairs for review without granting graph mastery or sp
   expect(await testDb.rep.count({ where: { skill: 'write', status: 'answered', provenance: 'self_reported' } })).toBe(3);
   expect(await testDb.reviewState.count({ where: { skill: 'write', verifiedSuccesses: 0 } })).toBe(3);
   expect(await testDb.reviewState.count({ where: { atomId: { in: ['stroke:heng', 'tone:3'] } } })).toBe(0);
+  const beforeDue = (await app.inject('/lessons')).json().lessons as { id: string; dueReviewCount?: number }[];
+  expect(beforeDue.filter((item) => [first, second, third].includes(item.id)).map((item) => item.dueReviewCount)).toEqual([0, 0, 0]);
   await testDb.reviewState.updateMany({ data: { dueAt: now } });
+  const afterDue = (await app.inject('/lessons')).json().lessons as { id: string; dueReviewCount?: number }[];
+  expect(afterDue.filter((item) => [first, second, third].includes(item.id)).map((item) => item.dueReviewCount)).toEqual([3, 3, 3]);
+  expect(afterDue.find((item) => item.id === 'introductions-1-1')?.dueReviewCount).toBe(0);
   const stats = await app.inject('/stats');
   expect(stats.json()).toMatchObject({ overdueCount: 9, newBudget: 8 });
   const review = await post('/sessions', { reviewOnly: true, capabilities: { guided: true } });

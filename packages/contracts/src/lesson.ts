@@ -101,6 +101,7 @@ export const lessonCatalogViewSchema = z.object({
     prerequisiteLessonIds: z.array(z.string()).optional(),
     status: z.enum(['locked', 'available', 'in-progress', 'passed']),
     sessionId: z.string().nullable(),
+    dueReviewCount: z.number().int().nonnegative().optional(),
   }).strict()),
 }).strict();
 export type LessonCatalogView = z.infer<typeof lessonCatalogViewSchema>;

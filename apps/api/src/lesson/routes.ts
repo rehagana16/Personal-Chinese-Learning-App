@@ -11,7 +11,7 @@ const startSchema = z.union([
 ]);
 
 export function registerLessonRoutes(app: FastifyInstance, { db, userId, audioDir, now = () => new Date() }: SessionRouteDeps) {
-  app.get('/lessons', () => loadLessonCatalog(db, userId));
+  app.get('/lessons', () => loadLessonCatalog(db, userId, now()));
 
   app.post<{ Params: { lessonId: string } }>('/lessons/:lessonId/start', async (request, reply) => {
     const input = startSchema.safeParse(request.body ?? {});

@@ -1,0 +1,142 @@
+"""Build the Jade Village 3D Overworld archipelago GLB (Draco compressed)."""
+
+import argparse
+from math import atan2, pi
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from diorama_kit import (  # noqa: E402
+    anchor, arched_bridge, barrier_gate, box, build_palette, curved_roof, cylinder,
+    export_draco_glb, lantern_post, prop_group, reset_scene, sphere, stone_path,
+    stylized_tree, terrace,
+)
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output', type=Path, required=True)
+args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
+
+scene = reset_scene()
+pal = build_palette()
+
+# Tranquil dusk jade sea framing the floating valley archipelago.
+sea = cylinder('Overworld sea', (0, 1.0, -.42), 24.0, .30, pal['water'], vertices=48)
+for x, y, r in [(-7.2, -4.4, 3.6), (-2.2, -1.6, 3.0), (2.6, -1.8, 3.2), (5.5, 2.6, 3.2), (.4, 5.4, 3.1)]:
+    ring = cylinder('Shore ripple', (x, y, -.255), r, .02, pal['water_mark'], vertices=32)
+
+# 1. Region 1: Courtyard & School (SW)
+c_x, c_y, c_z = -6.8, -4.4, .45
+r1 = prop_group(scene, 'Region_Courtyard', (c_x, c_y, c_z))
+terrace('Courtyard island', 0, 0, 0, 2.95, 2.45, .92, pal['meadow'], pal['slate'], pal['edge'], parent=r1)
+box('Courtyard mini base', (-.55, -.25, .12), (1.4, 1.1, .14), pal['sand_light'], .03, r1)
+curved_roof(scene, 'Courtyard mini pavilion', -.55, -.25, .75, 1.55, 1.15, .58, pal['roof_tiles'], parent=r1)
+for dx in (-.52, .52):
+    for dy in (-.38, .38):
+        cylinder('Courtyard mini pillar', (-.55 + dx, -.25 + dy, .46), .05, .56, pal['dark_wood'], vertices=10, parent=r1)
+for i, (lx, ly) in enumerate([(-1.45, -.75), (-.85, -1.05), (-.15, -.88)]):
+    sphere(f'Courtyard mini lantern {i}', (lx, ly, .28), (.13, .13, .16), pal['amber'], parent=r1)
+# Mini Village School silhouette
+box('Mini school body', (.95, .45, .36), (1.05, .72, .52), pal['sand_light'], .03, r1)
+curved_roof(scene, 'Mini school roof', .95, .45, .64, 1.25, .92, .38, pal['roof_tiles'], parent=r1)
+anchor(scene, 'Anchor_Region_Courtyard', (c_x, c_y, c_z + 1.55))
+
+# 2. Region 2: Gate & Town Square (Center-West)
+g_x, g_y, g_z = -2.2, -1.5, .70
+r2 = prop_group(scene, 'Region_Gate', (g_x, g_y, g_z))
+terrace('Gate island', 0, 0, 0, 2.55, 2.20, 1.15, pal['sand'], pal['slate'], pal['edge'], parent=r2)
+for sx in (-.62, .62):
+    box('Gate arch post', (sx, .10, .62), (.18, .18, 1.05), pal['dark_wood'], .02, r2)
+curved_roof(scene, 'Gate arch roof', 0, .10, 1.12, 1.95, .78, .50, pal['roof_tiles'], parent=r2)
+cylinder('Weather spire', (-1.05, .65, .48), .22, .76, pal['porcelain'], vertices=12, bevel=.02, parent=r2)
+sphere('Weather finial', (-1.05, .65, .96), (.14, .14, .16), pal['gold'], parent=r2)
+box('Welcome kiosk', (.95, -.55, .30), (.78, .64, .42), pal['tile'], .02, r2)
+curved_roof(scene, 'Welcome kiosk roof', .95, -.55, .52, .96, .82, .32, pal['roof_tiles'], parent=r2)
+anchor(scene, 'Anchor_Region_Gate', (g_x, g_y, g_z + 1.75))
+
+# 3. Region 3: Market & Station Quarter (Center-East)
+m_x, m_y, m_z = 2.6, -1.7, .85
+r3 = prop_group(scene, 'Region_Market', (m_x, m_y, m_z))
+terrace('Market island', 0, 0, 0, 2.75, 2.35, 1.30, pal['sand_light'], pal['slate'], pal['edge'], parent=r3)
+for idx, (mx, my, col) in enumerate([(-.85, -.45, pal['porcelain']), (.05, .48, pal['tile']), (1.05, -.35, pal['roof_tiles'])]):
+    box(f'Market stall {idx}', (mx, my, .30), (.88, .66, .42), pal['sand'], .02, r3)
+    box(f'Market awning {idx}', (mx, my, .56), (1.02, .78, .12), col, .02, r3)
+box('Clinic mini cross', (-1.05, .62, .42), (.64, .56, .58), pal['sand_light'], .02, r3)
+box('Clinic trim', (-1.05, .62, .74), (.70, .62, .08), pal['porcelain'], .015, r3)
+anchor(scene, 'Anchor_Region_Market', (m_x, m_y, m_z + 1.55))
+
+# 4. Region 4: Garden & Academy District (NE)
+a_x, a_y, a_z = 5.4, 2.5, 1.05
+r4 = prop_group(scene, 'Region_Academy', (a_x, a_y, a_z))
+terrace('Academy island', 0, 0, 0, 2.65, 2.35, 1.50, pal['meadow'], pal['slate'], pal['jade'], parent=r4)
+box('Academy hall', (0, .35, .42), (1.45, .88, .64), pal['porcelain'], .03, r4)
+curved_roof(scene, 'Academy roof', 0, .35, .76, 1.72, 1.12, .52, pal['roof_tiles'], parent=r4)
+cylinder('Garden pond', (-.95, -.55, .10), .56, .08, pal['water'], vertices=20, parent=r4)
+sphere('Garden lantern', (.95, -.65, .36), (.14, .14, .18), pal['keeper_glow'], parent=r4)
+anchor(scene, 'Anchor_Region_Academy', (a_x, a_y, a_z + 1.65))
+
+# 5. Region 5: Crafts & Festival Hall (North)
+f_x, f_y, f_z = .4, 5.2, 1.25
+r5 = prop_group(scene, 'Region_Festival', (f_x, f_y, f_z))
+terrace('Festival island', 0, 0, 0, 2.65, 2.25, 1.70, pal['sand'], pal['slate'], pal['edge'], parent=r5)
+box('Workshop tower', (-.75, .20, .58), (.82, .76, .96), pal['tile'], .03, r5)
+curved_roof(scene, 'Workshop tower roof', -.75, .20, 1.08, 1.04, .98, .44, pal['roof_tiles'], parent=r5)
+box('Festival pavilion', (.75, -.15, .42), (1.15, .92, .62), pal['dark_wood'], .03, r5)
+curved_roof(scene, 'Festival roof', .75, -.15, .75, 1.38, 1.14, .54, pal['roof_tiles'], parent=r5)
+sphere('Festival hearth glow', (.75, -.68, .42), (.16, .16, .20), pal['keeper_glow'], parent=r5)
+anchor(scene, 'Anchor_Region_Festival', (f_x, f_y, f_z + 1.85))
+
+# Distant mist-shrouded future islands (HSK 2 & HSK 3 horizons)
+h2 = prop_group(scene, 'Region_HSK2', (-6.6, 5.4, 1.40))
+terrace('HSK2 island', 0, 0, 0, 2.40, 1.95, 1.85, pal['horizon'], pal['slate'], parent=h2)
+curved_roof(scene, 'HSK2 pagoda', 0, 0, .55, 1.40, 1.10, .72, pal['horizon'], parent=h2)
+anchor(scene, 'Anchor_Region_HSK2', (-6.6, 5.4, 2.85))
+
+h3 = prop_group(scene, 'Region_HSK3', (-1.8, 9.2, 1.75))
+terrace('HSK3 island', 0, 0, 0, 2.65, 2.05, 2.20, pal['horizon'], pal['slate'], parent=h3)
+curved_roof(scene, 'HSK3 citadel', 0, 0, .65, 1.65, 1.25, .86, pal['horizon'], parent=h3)
+anchor(scene, 'Anchor_Region_HSK3', (-1.8, 9.2, 3.45))
+
+# Connecting bridges and progression barriers between consecutive regions.
+links = [
+    ('Gate', (-4.4, -2.9, .54), (-3.8, -2.5, .64), (-4.1, -2.7, .60)),
+    ('Market', (-.1, -1.55, .74), (.45, -1.62, .80), (.18, -1.58, .78)),
+    ('Academy', (3.7, .15, .90), (4.4, 1.05, 1.00), (4.05, .60, .96)),
+    ('Festival', (3.4, 3.6, 1.12), (2.2, 4.3, 1.20), (2.8, 3.95, 1.18)),
+]
+for target_name, p1, p2, mid in links:
+    arched_bridge(scene, f'Bridge_To_{target_name}', p1, p2, .86, .34, pal, steps=7)
+    ang = atan2(p2[1] - p1[1], p2[0] - p1[0])
+    barrier_gate(scene, f'Barrier_Region_{target_name}', mid, ang, pal, span=1.05, height=1.25)
+
+# Road spline waypoints connecting the 5 playable regions.
+stone_path(scene, 'Overworld', [
+    (c_x, c_y, c_z + .05),
+    (g_x, g_y, g_z + .05),
+    (m_x, m_y, m_z + .05),
+    (a_x, a_y, a_z + .05),
+    (f_x, f_y, f_z + .05),
+], .42, pal)
+
+# Warm accent trees and lantern posts across terraces.
+for idx, (tx, ty, tz, h, sp) in enumerate([
+    (-8.8, -3.2, .50, 1.35, .78), (-5.1, -5.8, .50, 1.25, .72),
+    (-3.7, -.2, .75, 1.30, .74), (1.3, -3.3, .90, 1.25, .72),
+    (7.2, 1.9, 1.10, 1.45, .82), (4.4, 3.9, 1.10, 1.30, .74),
+    (-1.4, 6.2, 1.30, 1.40, .80), (2.1, 6.4, 1.30, 1.25, .72),
+]):
+    stylized_tree(scene, f'Overworld tree {idx}', (tx, ty, tz), h, sp, pal, seed=100 + idx)
+
+for idx, (lx, ly, lz) in enumerate([
+    (-5.5, -3.6, .52), (-1.2, -2.5, .76), (3.8, -2.6, .91), (4.3, 1.7, 1.11), (-.4, 4.3, 1.31),
+]):
+    lantern_post(scene, f'Overworld lantern {idx}', (lx, ly, lz), pal, scale=.72)
+
+required = [
+    'Region_Courtyard', 'Region_Gate', 'Region_Market', 'Region_Academy', 'Region_Festival',
+    'Region_HSK2', 'Region_HSK3',
+    'Anchor_Region_Courtyard', 'Anchor_Region_Gate', 'Anchor_Region_Market',
+    'Anchor_Region_Academy', 'Anchor_Region_Festival', 'Anchor_Region_HSK2', 'Anchor_Region_HSK3',
+    'Barrier_Region_Gate', 'Barrier_Region_Market', 'Barrier_Region_Academy', 'Barrier_Region_Festival',
+    'Path_Overworld_00', 'Path_Overworld_04',
+]
+export_draco_glb(scene, args.output.resolve(), required)

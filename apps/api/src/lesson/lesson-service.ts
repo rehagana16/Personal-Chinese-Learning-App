@@ -109,11 +109,19 @@ async function toView(db: Tx, row: LessonRow, audioDir?: string): Promise<Lesson
   });
 }
 
-export async function loadLessonCatalog(db: Tx, userId: string): Promise<LessonCatalogView> {
-  const sessions = await db.session.findMany({
-    where: { userId, lessonId: { not: null } }, orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-    select: { id: true, lessonId: true, lessonVersion: true, lessonPhase: true, completedAt: true },
-  });
+export async function loadLessonCatalog(db: Tx, userId: string, now: Date = new Date()): Promise<LessonCatalogView> {
+  const [sessions, dueStates] = await Promise.all([
+    db.session.findMany({
+      where: { userId, lessonId: { not: null } }, orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, lessonId: true, lessonVersion: true, lessonPhase: true, completedAt: true },
+    }),
+    db.reviewState.findMany({
+      where: { userId, dueAt: { lte: now } },
+      select: { atomId: true, skill: true },
+    }),
+  ]);
+  const duePairs = new Set(dueStates.map((item) => item.atomId + ':' + item.skill));
+  const claimedPairs = new Set<string>();
   const passed = new Set(sessions.flatMap((row) =>
     row.lessonPhase === 'passed' && row.completedAt && row.lessonId && row.lessonVersion
       && getLessonDefinition(row.lessonId, row.lessonVersion) ? [row.lessonId] : []));
@@ -123,6 +131,13 @@ export async function loadLessonCatalog(db: Tx, userId: string): Promise<LessonC
       const row = sessions.find((session) => session.lessonId === lesson.id
         && session.lessonVersion && getLessonDefinition(lesson.id, session.lessonVersion)
         && (!session.completedAt || session.lessonPhase === 'passed'));
+      let dueReviewCount = 0;
+      for (const item of lesson.reviews) {
+        const pair = item.targetAtomId + ':' + item.skill;
+        if (claimedPairs.has(pair)) continue;
+        claimedPairs.add(pair);
+        if (duePairs.has(pair)) dueReviewCount++;
+      }
       return {
         id: lesson.id, title: lesson.title, objective: lesson.objective, quizSize: lesson.quiz.length,
         chapter: lesson.chapterTitle, chapterNumber: lesson.chapterNumber,
@@ -130,6 +145,7 @@ export async function loadLessonCatalog(db: Tx, userId: string): Promise<LessonC
         status: passed.has(lesson.id) ? 'passed' : row && !row.completedAt ? 'in-progress'
           : lesson.prerequisiteLessonIds.every((id) => passed.has(id)) ? 'available' : 'locked',
         sessionId: row?.id ?? null,
+        dueReviewCount,
       };
     }),
   };
