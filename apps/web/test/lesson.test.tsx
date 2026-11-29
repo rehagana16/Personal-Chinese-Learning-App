@@ -2,7 +2,21 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { LessonSessionView } from '@app/contracts';
-import { LessonPage } from '../src/pages/lesson.js';
+import { JourneyLessonView } from '../src/journey/JourneyLessonView.js';
+import { WorldStage } from '../src/world/WorldViewport.js';
+
+function renderLesson(initialEntry = '/lesson-session/lesson-a') {
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <WorldStage>
+        <Routes>
+          <Route path="/lesson-session/:id" element={<JourneyLessonView />} />
+          <Route path="/region/:regionId" element={<div>Region map</div>} />
+        </Routes>
+      </WorldStage>
+    </MemoryRouter>,
+  );
+}
 
 const lesson: LessonSessionView = {
   id: 'lesson-a', lessonId: 'first-numbers-1-2', version: 1, title: 'Recognize their characters',
@@ -16,16 +30,14 @@ const lesson: LessonSessionView = {
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-it('opens a historical result with a return link instead of a next-lesson action', async () => {
+it('opens a historical result with a return button instead of a next-lesson action', async () => {
   const passed: LessonSessionView = { ...lesson, phase: 'passed', question: null, answered: 1,
     completedAt: '2026-11-18T01:00:00Z', nextLessonId: 'first-numbers-1-3' };
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(passed))));
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a?view=result']}>
-    <Routes><Route path="/lesson-session/:id" element={<LessonPage />} /></Routes>
-  </MemoryRouter>);
+  renderLesson('/lesson-session/lesson-a?view=result');
   expect(await screen.findByRole('heading', { name: 'Subchapter passed' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Start next subchapter' })).toBeNull();
-  expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/');
+  expect(screen.getByRole('button', { name: 'Back to Courtyard & School' })).toBeVisible();
 });
 
 it('keeps required recap audio at the current step after browser playback fails', async () => {
@@ -40,15 +52,13 @@ it('keeps required recap audio at the current step after browser playback fails'
   } };
   const fetchMock = vi.fn(async () => new Response(JSON.stringify(view)));
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes><Route path="/lesson-session/:id" element={<LessonPage />} /></Routes>
-  </MemoryRouter>);
+  renderLesson();
   const resume = await screen.findByRole('button', { name: 'Continue' });
   const replay = screen.getByRole('button', { name: 'Play one' });
   fireEvent.click(replay);
   expect(await screen.findByText('Sound could not play.')).toBeVisible();
   expect(resume).toBeDisabled();
-  expect(screen.getByRole('link', { name: 'Pause and return to Today' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Pause to Map' })).toBeVisible();
   fireEvent.click(replay);
   await waitFor(() => expect(resume).toBeEnabled());
   expect(play).toHaveBeenCalledTimes(2);
@@ -65,9 +75,7 @@ it('does not show a saved outcome as feedback for a different choice made in thi
     });
     return response(lesson);
   }));
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes><Route path="/lesson-session/:id" element={<LessonPage />} /></Routes>
-  </MemoryRouter>);
+  renderLesson();
   const localChoice = await screen.findByRole('radio', { name: '2' });
   fireEvent.click(localChoice);
   expect(localChoice).toBeChecked();
@@ -90,11 +98,7 @@ it('offers the optional rain-and-snow lesson alongside next-chapter travel after
     return new Response(JSON.stringify(passed));
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes>
-      <Route path="/lesson-session/:id" element={<LessonPage />} />
-    </Routes>
-  </MemoryRouter>);
+  renderLesson();
   expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
   const rainButton = screen.getByRole('button', { name: 'Practice rain and snow' });
   expect(rainButton).toBeVisible();
@@ -118,11 +122,7 @@ it('offers the optional place-descriptions lesson alongside next-chapter travel 
     return new Response(JSON.stringify(passed));
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes>
-      <Route path="/lesson-session/:id" element={<LessonPage />} />
-    </Routes>
-  </MemoryRouter>);
+  renderLesson();
   expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
   const placesButton = screen.getByRole('button', { name: 'Describe village places' });
   expect(placesButton).toBeVisible();
@@ -146,11 +146,7 @@ it('offers the optional requests-and-feelings lesson alongside next-chapter trav
     return new Response(JSON.stringify(passed));
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes>
-      <Route path="/lesson-session/:id" element={<LessonPage />} />
-    </Routes>
-  </MemoryRouter>);
+  renderLesson();
   expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
   const requestsButton = screen.getByRole('button', { name: 'Practice requests and feelings' });
   expect(requestsButton).toBeVisible();
@@ -174,11 +170,7 @@ it('offers the optional daily-meals lesson alongside next-chapter travel after T
     return new Response(JSON.stringify(passed));
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes>
-      <Route path="/lesson-session/:id" element={<LessonPage />} />
-    </Routes>
-  </MemoryRouter>);
+  renderLesson();
   expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
   const mealsButton = screen.getByRole('button', { name: 'Plan daily meals' });
   expect(mealsButton).toBeVisible();
@@ -202,11 +194,7 @@ it('offers the optional routes-and-companions lesson alongside next-chapter trav
     return new Response(JSON.stringify(passed));
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes>
-      <Route path="/lesson-session/:id" element={<LessonPage />} />
-    </Routes>
-  </MemoryRouter>);
+  renderLesson();
   expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
   const tripsButton = screen.getByRole('button', { name: 'Practice routes and companions' });
   expect(tripsButton).toBeVisible();
@@ -230,11 +218,7 @@ it('offers the optional stock-and-value lesson alongside next-chapter travel aft
     return new Response(JSON.stringify(passed));
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes>
-      <Route path="/lesson-session/:id" element={<LessonPage />} />
-    </Routes>
-  </MemoryRouter>);
+  renderLesson();
   expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
   const shoppingButton = screen.getByRole('button', { name: 'Ask about stock and value' });
   expect(shoppingButton).toBeVisible();
@@ -258,11 +242,7 @@ it('offers the optional medical-advice lesson alongside next-chapter travel afte
     return new Response(JSON.stringify(passed));
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes>
-      <Route path="/lesson-session/:id" element={<LessonPage />} />
-    </Routes>
-  </MemoryRouter>);
+  renderLesson();
   expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
   const careButton = screen.getByRole('button', { name: 'Give advice and comfort a friend' });
   expect(careButton).toBeVisible();
@@ -286,11 +266,7 @@ it('offers the optional weekend-plans lesson alongside next-chapter travel after
     return new Response(JSON.stringify(passed));
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes>
-      <Route path="/lesson-session/:id" element={<LessonPage />} />
-    </Routes>
-  </MemoryRouter>);
+  renderLesson();
   expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
   const plansButton = screen.getByRole('button', { name: 'Make weekend plans' });
   expect(plansButton).toBeVisible();
@@ -314,11 +290,7 @@ it('offers the optional study-skills lesson alongside next-chapter travel after 
     return new Response(JSON.stringify(passed));
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes>
-      <Route path="/lesson-session/:id" element={<LessonPage />} />
-    </Routes>
-  </MemoryRouter>);
+  renderLesson();
   expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
   const studiesButton = screen.getByRole('button', { name: 'Describe school and study skills' });
   expect(studiesButton).toBeVisible();
@@ -342,11 +314,7 @@ it('offers the optional campus-routines lesson alongside next-chapter travel aft
     return new Response(JSON.stringify(passed));
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<MemoryRouter initialEntries={['/lesson-session/lesson-a']}>
-    <Routes>
-      <Route path="/lesson-session/:id" element={<LessonPage />} />
-    </Routes>
-  </MemoryRouter>);
+  renderLesson();
   expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
   const campusButton = screen.getByRole('button', { name: 'Describe campus rooms and routines' });
   expect(campusButton).toBeVisible();

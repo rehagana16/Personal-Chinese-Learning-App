@@ -1,5 +1,17 @@
 # Handover
 
+## November 29 Map-Journey 3D Rebuild (Overworld + All 5 Regions)
+
+The frontend (`apps/web`) has been rebuilt on branch `feat/map-journey-rebuild` as a full-viewport (`100vw x 100dvh`) Three.js and headless Blender 5.2 Map-Journey shell over the unchanged Fastify/Prisma backend, FSRS scheduler, learner database, audio recordings, and all 33 HSK 1 lessons (plus a backward-compatible `dueReviewCount` field on `GET /lessons`).
+Opening `/` presents a sole-user Jade-Lacquer Cover Screen over the live animated 3D Overworld (`overworld.glb`) with Continue Journey, Explore World Map, Due Reviews, Traveler's Notebook, and Progress controls.
+Five thematic HSK 1 regions now stream on demand as compact Draco-compressed Blender GLBs authored strictly via headless Python scripts under `art/blender/` (`overworld.glb` 675.6 KB, `region-courtyard.glb` 840.2 KB, `region-gate.glb` 449.4 KB, `region-market.glb` 543.4 KB, `region-academy.glb` 429.3 KB, and `region-festival.glb` 345.2 KB; 3.28 MB total), replacing the retired 10.4 MB `lantern-courtyard.glb` monolith and old LMS shell (`TodayPage`, `LessonPage`, `AdventureMap`, `VillageWorld`).
+Self-hosted local Draco decoders live under `apps/web/public/draco/` so decompression runs 100% offline.
+Free pan and orbit work across all unlocked regions and passed stops while physical closed lantern-and-mist gates (`Barrier_*`) and lock messages guard locked forward territory.
+Traveler's Notebook (`/map`, `/atom/:id`) and Journey Progress / Content Health (`/health`) open as slide-over drawers over the 3D world without losing map position.
+
+Verification on `feat/map-journey-rebuild`: workspace typecheck (5/5 packages), production web build (all 6 Draco GLBs bundled, legacy monolith removed), 91 domain tests, 123 web unit tests (including migrated `lesson.test.tsx` on `JourneyLessonView` and `journey.test.tsx` covering all 5 regions and drawers), focused API DB tests (`lesson-session.test.ts` and deduplicated `dueReviewCount`), 6 Playwright Chromium E2E tests across desktop and 360px mobile (Cover, Overworld, Regions 1-5 live WebGL2, lesson floating tray, Notebook drawer, WebGL2 fallback, zero horizontal overflow), and OCR delegate rule review (0 findings).
+Production Docker (`master`) and the main learner database remain untouched until explicit cutover.
+
 ## November 29 School Yard campus rooms and routines
 
 **Describe campus rooms and routines** (`school-yard-1-2`) adds a second activity at the **School Yard** landmark in chapter 14, bringing the catalog to 32 lessons across 18 landmarks.

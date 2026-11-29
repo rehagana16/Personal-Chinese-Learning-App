@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { VillageWorld } from '../village-world.js';
 import { progressNeighborhoodSchema, progressPageSchema, type ProgressNeighborhood, type ProgressPage } from '@app/contracts';
 import { apiGet, ApiError, isCursorRejected } from '../api.js';
 import { ProgressNeighborhoodView } from '../progress/neighborhood.js';
@@ -87,11 +86,11 @@ export function MapPage(): React.JSX.Element {
   const visibleDetail = detail.key === focusKey ? detail : { key: focusKey, kind: 'loading' } as const;
   return <div className="study-page map-page">
     <p className="eyebrow">Your study desk</p><h1>Notebook</h1>
-    <VillageWorld scene="school"><nav className="village-tools" aria-label="Leave the study desk">
+    <nav className="village-tools" aria-label="Leave the study desk">
       <Link to={typeof returnId === 'string' ? '/lesson-session/' + encodeURIComponent(returnId) : '/'}>
         {typeof returnId === 'string' ? 'Return to lesson' : 'Return to the village'}
       </Link>
-    </nav></VillageWorld>
+    </nav>
     <p>Browse your structural progress. Locked atoms are available for reading.</p>
     <div className="map-filters">
       <label>Track<select value={track} onChange={(event) => update({ track: event.target.value, cursor: null })}>{tracks.map((value) => <option key={value} value={value}>{trackLabels[value]}</option>)}</select></label>

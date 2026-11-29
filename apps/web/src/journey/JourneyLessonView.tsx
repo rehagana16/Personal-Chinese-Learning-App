@@ -180,6 +180,8 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
         return;
       }
       setReceiptNeeded(false);
+      setAnswer(null);
+      setShowWritingModel(false);
       setFeedback({ correct: Boolean(receipt.correct), recovered: true });
     } catch {
       if (!signal.aborted) setError('Could not verify your answer status. Try again.');

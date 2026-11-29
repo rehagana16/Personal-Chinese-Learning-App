@@ -5,6 +5,7 @@ import { WorldStage } from '../src/world/WorldViewport.js';
 import { CoverView } from '../src/journey/CoverView.js';
 import { OverworldView } from '../src/journey/OverworldView.js';
 import { RegionView } from '../src/journey/RegionView.js';
+import { activityByLessonId, overworldGlbUrl, worldLandmarks, worldRegions } from '../src/world/world-registry.js';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -108,4 +109,57 @@ it('lets learner freely revisit passed stop and blocks locked forward stop in Re
   expect(await screen.findByRole('heading', { name: 'Write 一, 二, 三' })).toBeVisible();
   expect(screen.getByText(/Pass Recognize 一, 二, 三 to open the road ahead/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Enter lesson' })).toBeNull();
+});
+
+it('maps all 5 thematic regions to dedicated GLBs covering all 18 landmarks and 33 lessons', () => {
+  expect(worldRegions).toHaveLength(5);
+  const glbUrls = new Set(worldRegions.map((r) => r.glbUrl));
+  expect(glbUrls.size).toBe(5);
+  expect(glbUrls.has(overworldGlbUrl)).toBe(false);
+  expect(worldLandmarks).toHaveLength(18);
+  expect(activityByLessonId.size).toBe(33);
+  for (const landmark of worldLandmarks) {
+    for (const lessonId of landmark.lessonIds) {
+      expect(activityByLessonId.get(lessonId)?.regionId).toBe(landmark.regionId);
+    }
+  }
+});
+
+it('opens Traveler Notebook and Journey Progress drawers over the Overworld without losing world route', async () => {
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url === '/api/stats') return new Response(JSON.stringify(baseStats));
+    if (url === '/api/sessions/current/summary') return new Response(JSON.stringify({ error: 'no_open_session' }), { status: 404 });
+    if (url === '/api/study/next-unlocks') return new Response(JSON.stringify({ items: [] }));
+    if (url === '/api/lessons') return new Response(JSON.stringify(sampleCatalog));
+    if (url.startsWith('/api/progress')) {
+      return new Response(JSON.stringify({
+        counts: { total: 10, locked: 5, unlocked: 3, mastered: 2, frontier: 1 },
+        filteredCounts: { total: 0 },
+        items: [],
+        nextCursor: null,
+      }));
+    }
+    return new Response(JSON.stringify({}), { status: 404 });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  render(
+    <MemoryRouter initialEntries={['/world']}>
+      <WorldStage>
+        <Routes>
+          <Route path="/world" element={<OverworldView />} />
+        </Routes>
+      </WorldStage>
+    </MemoryRouter>,
+  );
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Progress' }));
+  expect(await screen.findByRole('dialog', { name: 'Journey progress' })).toBeVisible();
+  expect(screen.getByText(/12 of 40 reps/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Review due items (2)' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Journey progress' })).toBeNull());
+
+  fireEvent.click(screen.getByRole('button', { name: 'Notebook' }));
+  expect(await screen.findByRole('dialog', { name: 'Traveler’s Notebook' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Notebook' })).toBeVisible();
 });

@@ -93,3 +93,42 @@ test('degrades cleanly when WebGL2 is unavailable', async ({ page, harness }) =>
   await expect(page.getByRole('button', { name: 'Enter lesson' })).toBeVisible();
   await checkNoHorizontalOverflow(page);
 });
+
+test('renders Regions 2 through 5 Draco sub-maps cleanly when unlocked', async ({ page, db, harness }, info) => {
+  test.setTimeout(150_000);
+  const prerequisiteChain = [
+    'first-numbers-1-1', 'first-numbers-1-2', 'first-numbers-1-3',
+    'introductions-1-1', 'notice-board-1-1', 'supply-stall-1-1',
+    'weather-pavilion-1-1', 'village-gate-1-1', 'welcome-pavilion-1-1',
+    'tea-house-1-1', 'village-station-1-1', 'market-1-1', 'clinic-1-1',
+    'garden-1-1', 'classroom-1-1', 'school-yard-1-1', 'workshop-1-1',
+  ];
+  const now = new Date();
+  for (const lessonId of prerequisiteChain) {
+    await db.session.create({
+      data: {
+        userId: browserUserId,
+        goalReps: 40,
+        lessonId,
+        lessonVersion: 1,
+        lessonPhase: 'passed',
+        completedAt: now,
+      },
+    });
+  }
+
+  const stage = page.locator('.world-stage');
+  for (const check of [
+    { id: 'gate', heading: 'Gate & Town Square', landmark: /Weather Pavilion/ },
+    { id: 'market', heading: 'Market & Station Quarter', landmark: /Tea House/ },
+    { id: 'academy', heading: 'Garden & Academy District', landmark: /Garden/ },
+    { id: 'festival', heading: 'Crafts & Festival Hall', landmark: /Festival Kitchen/ },
+  ]) {
+    await page.goto(`${harness.webUrl}/region/${check.id}`);
+    await expect(stage).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: check.heading })).toBeVisible();
+    await expect(page.getByRole('button', { name: check.landmark }).first()).toBeVisible();
+    await checkNoHorizontalOverflow(page);
+    await page.screenshot({ path: info.outputPath(`region-${check.id}-live.png`) });
+  }
+});

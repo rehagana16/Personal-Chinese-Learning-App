@@ -7,7 +7,6 @@ import { initialSessionState, reduceSession } from '../session/session-machine.j
 import { DrillInput, supportsDrill } from '../drills/drill.js';
 import { writingAvailable } from '../drills/writing-capability.js';
 import { SoundButton } from '../sound-button.js';
-import { VillageWorld } from '../village-world.js';
 
 const completionSchema = z.object({ status: z.literal('completed'), summary: guidedSummarySchema.optional() });
 const guidedResultSchema = z.object({ phase: z.enum(['example', 'practice', 'quiz']) });
@@ -155,7 +154,6 @@ export function SessionPage(): React.JSX.Element {
     {state.message && <p role={['blocked', 'error'].includes(state.phase) ? 'alert' : 'status'}>{state.message}</p>}
     {guidedError && <p role="alert">{guidedError}</p>}
     <div className="village-lesson-layout">
-    <VillageWorld scene="practice" />
     <div className="village-practice-panel">
     {summary && <section className="session-drill" aria-label="Session summary">
       <h2 ref={heading} tabIndex={-1}>Session complete</h2>

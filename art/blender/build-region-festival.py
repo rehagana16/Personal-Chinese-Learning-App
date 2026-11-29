@@ -1,0 +1,122 @@
+"""Build Region 5: Crafts & Festival Hall GLB (Draco compressed) with 2 landmarks + reserved future plots."""
+
+import argparse
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from diorama_kit import (  # noqa: E402
+    anchor, barrier_gate, box, build_palette, curved_roof, cylinder,
+    export_draco_glb, lantern_post, prop_group, reset_scene, segment, sphere,
+    stone_path, stylized_tree, terrace, torus,
+)
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output', type=Path, required=True)
+args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
+
+scene = reset_scene()
+pal = build_palette()
+
+# Golden-lantern festival hilltop overlooking dusk water.
+cylinder('Region 5 water base', (0.0, 0.0, -.52), 19.5, .34, pal['water'], vertices=48)
+terrace('Festival hall main terrace', 0.0, 0.0, .18, 11.4, 7.8, 1.05, pal['meadow'], pal['slate'], pal['edge'], vertices=16)
+
+# ---------------------------------------------------------------------------
+# 1. Workshop (workshop-1-1, plus reserved open plaza for workshop-1-2) at (-4.8, -0.6)
+# ---------------------------------------------------------------------------
+wk_x, wk_y = -4.8, -.6
+terrace('Workshop terrace', wk_x, wk_y, .30, 3.5, 2.7, .26, pal['sand'], pal['edge'], vertices=10)
+for dx in (-1.45, 1.45):
+    for dy in (-1.05, 1.05):
+        cylinder('Workshop pillar', (wk_x + dx, wk_y + dy, 1.28), .09, 1.66, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'Workshop roof', wk_x, wk_y, 2.12, 3.75, 2.80, .86, pal['roof_tiles'])
+box('WorkRoster', (wk_x, wk_y + .72, 1.38), (2.05, .14, .82), pal['slate'], .03)
+box('Workshop bench', (wk_x, wk_y - .20, .64), (2.45, .82, .58), pal['tile'], .04)
+
+# Three workplace miniatures
+w_sc = prop_group(scene, 'WorkSchool', (wk_x - .82, wk_y - .20, .96))
+box('Work school hall', (0, 0, .20), (.52, .42, .38), pal['sand_light'], .02, w_sc)
+curved_roof(scene, 'Work school roof', 0, 0, .40, .68, .54, .22, pal['porcelain'], parent=w_sc)
+w_ho = prop_group(scene, 'WorkHospital', (wk_x, wk_y - .20, .96))
+box('Work hospital hall', (0, 0, .22), (.54, .44, .42), pal['sand_light'], .02, w_ho)
+box('Work hospital cross h', (0, -.23, .24), (.20, .03, .06), pal['jade'], .005, w_ho)
+box('Work hospital cross v', (0, -.23, .24), (.06, .03, .20), pal['jade'], .005, w_ho)
+w_co = prop_group(scene, 'WorkCompany', (wk_x + .82, wk_y - .20, .96))
+box('Work company tower', (0, 0, .28), (.48, .42, .54), pal['slate'], .02, w_co)
+box('Work company trim', (0, -.22, .34), (.34, .03, .16), pal['gold'], .008, w_co)
+anchor(scene, 'Stop_Workshop', (wk_x, wk_y, 3.25))
+
+# Open stone craft terrace reserved for future workshop-1-2
+terrace('Workshop expansion terrace', -5.4, -4.4, .24, 1.9, 1.3, .18, pal['sand_light'], pal['edge'], vertices=8)
+
+# ---------------------------------------------------------------------------
+# 2. Festival Kitchen (festival-kitchen-1-1, plus reserved plot for 1-2) at (4.6, 0.8)
+# ---------------------------------------------------------------------------
+fk_x, fk_y = 4.6, .8
+terrace('Festival kitchen terrace', fk_x, fk_y, .34, 3.6, 2.8, .32, pal['sand_light'], pal['slate'], pal['edge'], vertices=10)
+for dx in (-1.50, 1.50):
+    for dy in (-1.08, 1.08):
+        box('Kitchen plinth', (fk_x + dx, fk_y + dy, .46), (.34, .34, .20), pal['slate'], .025)
+        cylinder('Kitchen column', (fk_x + dx, fk_y + dy, 1.44), .10, 1.84, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'Festival hall lower roof', fk_x, fk_y, 2.38, 4.10, 3.00, .92, pal['roof_tiles'])
+curved_roof(scene, 'Festival hall upper roof', fk_x, fk_y, 3.04, 2.35, 1.65, .64, pal['roof_tiles'])
+sphere('Festival hall finial', (fk_x, fk_y, 3.78), (.10, .10, .12), pal['gold'])
+for dx in (-.95, .95):
+    cylinder('Festival lamp cord', (fk_x + dx, fk_y - 1.02, 2.16), .015, .28, pal['rough_brass'], vertices=8)
+    sphere('Festival lantern', (fk_x + dx, fk_y - 1.02, 1.86), (.18, .18, .24), pal['keeper_glow'])
+
+# Banquet counter + festival dishes
+box('Kitchen banquet table', (fk_x, fk_y - .15, .68), (2.40, .86, .58), pal['dark_wood'], .04)
+box('Kitchen banquet top', (fk_x, fk_y - .15, 1.02), (2.52, .96, .09), pal['sand'], .03)
+k_buns = prop_group(scene, 'KitchenBuns', (fk_x - .82, fk_y - .15, 1.08))
+cylinder('Steamer basket', (0, 0, .12), .26, .22, pal['tile'], vertices=20, parent=k_buns)
+for bx, by in [(-.09, -.05), (.09, -.05), (0.0, .09)]:
+    sphere('Steamed bun', (bx, by, .24), (.09, .09, .08), pal['sand_light'], parent=k_buns)
+k_dump = prop_group(scene, 'KitchenDumplings', (fk_x, fk_y - .15, 1.08))
+cylinder('Dumpling plate', (0, 0, .04), .28, .06, pal['porcelain'], vertices=20, parent=k_dump)
+for dx_d, dy_d in [(-.10, -.06), (.10, -.06), (0.0, .09)]:
+    sphere('Dumpling', (dx_d, dy_d, .11), (.11, .07, .07), pal['sand_light'], parent=k_dump)
+k_nood = prop_group(scene, 'KitchenNoodles', (fk_x + .82, fk_y - .15, 1.08))
+cylinder('Noodle bowl', (0, 0, .14), .24, .24, pal['amber'], vertices=20, parent=k_nood)
+torus('Noodle swirl', (0, 0, .25), .12, .04, pal['sand_light'], parent=k_nood)
+segment('Chopstick 1', (.04, 0, .26), (.28, .05, .44), .015, pal['dark_wood'], parent=k_nood)
+segment('Chopstick 2', (.08, -.05, .26), (.32, .00, .44), .015, pal['dark_wood'], parent=k_nood)
+k_menu = prop_group(scene, 'KitchenMenu', (fk_x, fk_y - .72, .92))
+box('Festival menu board', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, k_menu)
+box('Festival menu header', (0, -.04, .06), (.56, .012, .03), pal['amber'], .005, k_menu)
+anchor(scene, 'Stop_FestivalKitchen', (fk_x, fk_y, 3.95))
+
+# Open banquet terrace reserved for future festival-kitchen-1-2
+terrace('Kitchen expansion terrace', 5.2, -3.6, .24, 1.9, 1.3, .18, pal['sand_light'], pal['edge'], vertices=8)
+
+# ---------------------------------------------------------------------------
+# Path, progression barrier, lantern posts & autumn trees
+# ---------------------------------------------------------------------------
+stone_path(scene, 'Festival', [
+    (wk_x, wk_y - 1.0, .24),
+    (fk_x, fk_y - 1.1, .24),
+], .64, pal)
+
+barrier_gate(scene, 'Barrier_FestivalKitchen', (-.1, -.3, .22), .14, pal, span=1.42, height=1.52)
+
+for idx, (tx, ty, h, sp) in enumerate([
+    (-9.0, 2.4, 2.20, 1.18), (-8.4, -3.8, 2.00, 1.08),
+    (-.6, 4.8, 2.25, 1.22), (8.8, 3.8, 2.15, 1.15),
+    (9.0, -3.2, 2.05, 1.10), (.4, -5.0, 1.95, 1.05),
+]):
+    stylized_tree(scene, f'Festival tree {idx}', (tx, ty, .22), h, sp, pal, seed=600 + idx)
+
+for idx, (lx, ly) in enumerate([
+    (-2.2, -2.2), (1.8, -1.8), (1.6, 2.6), (-2.2, 2.6), (8.2, .4), (-8.2, -.2),
+]):
+    lantern_post(scene, f'Festival lantern {idx}', (lx, ly, .24), pal, scale=.96)
+
+required = [
+    'Stop_Workshop', 'Stop_FestivalKitchen',
+    'WorkRoster', 'WorkSchool', 'WorkHospital', 'WorkCompany',
+    'KitchenMenu', 'KitchenBuns', 'KitchenDumplings', 'KitchenNoodles',
+    'Barrier_FestivalKitchen',
+    'Path_Festival_00', 'Path_Festival_01',
+]
+export_draco_glb(scene, args.output.resolve(), required)
