@@ -47,8 +47,27 @@ box('Work company tower', (0, 0, .28), (.48, .42, .54), pal['slate'], .02, w_co)
 box('Work company trim', (0, -.22, .34), (.34, .03, .16), pal['gold'], .008, w_co)
 anchor(scene, 'Stop_Workshop', (wk_x, wk_y, 3.25))
 
-# Open stone craft terrace reserved for future workshop-1-2
-terrace('Workshop expansion terrace', -5.4, -4.4, .24, 1.9, 1.3, .18, pal['sand_light'], pal['edge'], vertices=8)
+# Occupations & Daily Work Schedule Stand (workshop-1-2) on the reserved south craft terrace
+jb_x, jb_y = -5.4, -4.4
+terrace('Workshop jobs terrace', jb_x, jb_y, .26, 2.3, 1.5, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Job stand base', (jb_x, jb_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Job stand top', (jb_x, jb_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+j_tc = prop_group(scene, 'JobTeacher', (jb_x - .84, jb_y, 1.08))
+box('Teacher board frame', (0, .06, .28), (.54, .10, .46), pal['dark_wood'], .02, j_tc)
+box('Teacher slate', (0, .00, .28), (.44, .04, .34), pal['slate'], .01, j_tc)
+box('Teacher book', (0, -.16, .06), (.34, .22, .08), pal['porcelain'], .012, j_tc)
+j_dr = prop_group(scene, 'JobDoctor', (jb_x, jb_y, 1.08))
+box('Doctor medical chest', (0, 0, .18), (.52, .38, .32), pal['sand_light'], .025, j_dr)
+box('Doctor cross h', (0, -.20, .18), (.22, .03, .07), pal['jade'], .005, j_dr)
+box('Doctor cross v', (0, -.20, .18), (.07, .03, .22), pal['jade'], .005, j_dr)
+box('Doctor handle', (0, 0, .37), (.24, .06, .06), pal['gold'], .01, j_dr)
+j_of = prop_group(scene, 'JobOffice', (jb_x + .84, jb_y, 1.08))
+box('Office briefcase', (0, 0, .20), (.54, .22, .36), pal['tile'], .025, j_of)
+box('Office clasp', (0, -.12, .22), (.16, .04, .08), pal['gold'], .008, j_of)
+box('Office ledger', (0, .18, .06), (.42, .24, .08), pal['amber'], .012, j_of)
+j_bd = prop_group(scene, 'JobScheduleBoard', (jb_x, jb_y - .48, .92))
+box('Job schedule placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, j_bd)
+box('Job schedule header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, j_bd)
 
 # ---------------------------------------------------------------------------
 # 2. Festival Kitchen (festival-kitchen-1-1, plus reserved plot for 1-2) at (4.6, 0.8)
@@ -115,6 +134,7 @@ for idx, (lx, ly) in enumerate([
 required = [
     'Stop_Workshop', 'Stop_FestivalKitchen',
     'WorkRoster', 'WorkSchool', 'WorkHospital', 'WorkCompany',
+    'JobTeacher', 'JobDoctor', 'JobOffice', 'JobScheduleBoard',
     'KitchenMenu', 'KitchenBuns', 'KitchenDumplings', 'KitchenNoodles',
     'Barrier_FestivalKitchen',
     'Path_Festival_00', 'Path_Festival_01',

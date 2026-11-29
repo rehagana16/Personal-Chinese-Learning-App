@@ -262,8 +262,8 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
   {
     id: 'workshop', regionId: 'festival', order: 17, label: 'Work', name: 'Workshop',
     anchor: 'Stop_Workshop', mesh: 'WorkRoster', position: [-4.8, 1.2, 0.6],
-    plazaCamera: { target: [-4.8, 1.2, 0.8], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
-    lessonIds: ['workshop-1-1'],
+    plazaCamera: { target: [-5.0, 1.2, 2.0], offset: closeOffset, span: 6.8, nearMargin: 1.8 },
+    lessonIds: ['workshop-1-1', 'workshop-1-2'],
   },
   {
     id: 'festival-kitchen', regionId: 'festival', order: 18, label: 'Cook', name: 'Festival Kitchen',
@@ -311,6 +311,7 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'school-yard-1-2', landmarkId: 'school-yard', regionId: 'academy', sceneKey: 'campus', camera: { target: [8.4, 1.15, -2.2], offset: closeOffset, span: 3.9, nearMargin: 1.8 }, choiceMeshes: { read: 'CampusRead', talk: 'CampusTalk', ask: 'CampusAsk' }, noticeObject: { mesh: 'CampusSchedule', label: 'Read campus board' }, inspectNotice: true },
   // Region 5 (region-festival.glb)
   { lessonId: 'workshop-1-1', landmarkId: 'workshop', regionId: 'festival', sceneKey: 'workshop', camera: { target: [-4.8, 1.2, 0.6], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { school: 'WorkSchool', hospital: 'WorkHospital', company: 'WorkCompany' }, noticeObject: { mesh: 'WorkRoster', label: 'Read the shift board' } },
+  { lessonId: 'workshop-1-2', landmarkId: 'workshop', regionId: 'festival', sceneKey: 'jobs', camera: { target: [-5.4, 1.15, 4.4], offset: closeOffset, span: 3.9, nearMargin: 1.8 }, choiceMeshes: { teacher: 'JobTeacher', doctor: 'JobDoctor', office: 'JobOffice' }, noticeObject: { mesh: 'JobScheduleBoard', label: 'Read work schedule' }, inspectNotice: true },
   { lessonId: 'festival-kitchen-1-1', landmarkId: 'festival-kitchen', regionId: 'festival', sceneKey: 'kitchen', camera: { target: [4.6, 1.25, -0.8], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { buns: 'KitchenBuns', dumplings: 'KitchenDumplings', noodles: 'KitchenNoodles' }, noticeObject: { mesh: 'KitchenMenu', label: 'Open the festival menu' } },
 ];
 

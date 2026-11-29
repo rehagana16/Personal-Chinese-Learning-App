@@ -1,5 +1,19 @@
 # Handover
 
+## November 29 Workshop occupations and daily work schedules (`workshop-1-2`)
+
+**Describe jobs and work schedules** (`workshop-1-2`) adds a second activity at the **Workshop** landmark inside Region 5 (**Crafts & Festival Hall**, `region-festival.glb`), bringing the catalog to 34 lessons across 18 landmarks and 5 thematic Draco sub-maps.
+Pass **Find the right workplace** and select **Describe jobs and work schedules** on the result screen or choose the second activity tab under **Workshop** in Region 5.
+The first Workshop result retains **Travel to the next chapter** to Festival Kitchen.
+
+A headless Blender 5.2 occupation and schedule stand (`JobTeacher`, `JobDoctor`, `JobOffice`, `JobScheduleBoard`) now occupies the reserved south Workshop craft terrace in `art/blender/build-region-festival.py` (`region-festival.glb`, 377.6 KB, 17 required nodes verified).
+Twenty self-contained words in ten two-word steps precede the exchange 女士，现在正在上班吗？觉得工作忙吗？ and 先生，白天上班三小时，现在正在做老师，半小时下班。上班时候非常忙，非常爱做老师。
+Spoken daily work schedules and three-row workshop schedule boards pair daytime three-hour shifts (`白天上班三小时`), currently on shift (`现在正在上班`), and finishing in half an hour (`半小时下班`) with teachers (`老师`), doctors (`医生`), and company staff (`公司工作`), each with separate quizzes, targeted corrections, and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 201 of 300 Level 1 vocabulary rows directly to taught forms (+14 new rows: 爱, 白天, 半, 非常, 觉得, 女士, 上班, 时候, 下班, 先生, 现在, 小时, 正在, 做).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Festival Kitchen with traditional Chinese festival dishes, eating habits, and dining preferences (15.1, 15.2, and 15.3) on Region 5's reserved banquet terrace.
+
+Verification on `master`: workspace typecheck (5/5 packages), 48 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 124 web unit tests, production web build, 2 Playwright desktop and 360px mobile `workshop-1-2` Region 5 journeys (with screenshot verification of the new 3D stand), 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s (`work-jobs-01.mp3` through `work-jobs-26.mp3`), and OCR delegate review (0 findings).
+
 ## November 29 Map-Journey 3D Rebuild (Overworld + All 5 Regions)
 
 The frontend (`apps/web`) has been rebuilt on branch `feat/map-journey-rebuild` as a full-viewport (`100vw x 100dvh`) Three.js and headless Blender 5.2 Map-Journey shell over the unchanged Fastify/Prisma backend, FSRS scheduler, learner database, audio recordings, and all 33 HSK 1 lessons (plus a backward-compatible `dueReviewCount` field on `GET /lessons`).

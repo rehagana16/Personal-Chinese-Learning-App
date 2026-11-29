@@ -45,6 +45,9 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'school-age/quiz-hear': '我六岁。', 'school-age/correct-hear': '我十岁。', 'school-age/review-hear': '我九岁。',
     'festival-kitchen/quiz-hear': '爸爸不喜欢吃包子，喜欢吃面条儿。', 'festival-kitchen/correct-hear': '妈妈不喜欢吃面条儿，喜欢吃饺子。', 'festival-kitchen/review-hear': '爸爸喜欢吃包子，不喜欢吃面条儿。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
+    'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
+    'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
+    'work-jobs/review-hear': '女士非常爱做老师，白天上班三小时。先生做公司工作，现在正在上班。医生，半小时下班。',
     'introductions/quiz-hear': '你好！我叫陈山。', 'introductions/correct-hear': '我叫李宁。', 'introductions/review-hear': '我叫周文。',
     'notice-board/quiz-hear': '明天下午一点上课。', 'notice-board/correct-hear': '今天下午三点上课。', 'notice-board/review-hear': '明天下午两点上课。',
     'supply-stall/quiz-hear': '我要一支笔。', 'supply-stall/correct-hear': '我要三本书。', 'supply-stall/review-hear': '我要两支笔。',
@@ -803,6 +806,38 @@ it('matches campus routines by school-day time in speech and on the routine boar
       expect(rows.find(([time]) => time === period)).toEqual([period, routine]);
     }
   }
+});
+
+it('matches occupations by daily work schedule in speech and on the workshop board', () => {
+  const jobsLesson = getLessonDefinition('workshop-1-2', 1);
+  expect(jobsLesson?.prerequisiteLessonIds).toEqual(['workshop-1-1']);
+  expect(getLessonDefinition('festival-kitchen-1-1', 1)?.prerequisiteLessonIds).toEqual(['workshop-1-1']);
+  const roles: Record<string, string> = { teacher: '老师', doctor: '医生', office: '公司工作' };
+  const schedules = [['daytime', '白天上班三小时'], ['working right now', '现在正在上班'], ['half an hour', '半小时下班']] as const;
+  const steps = [...jobsLesson!.learningSteps, ...jobsLesson!.corrections.flatMap((c) => c.steps)];
+  const seen = new Set<string>();
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...jobsLesson!.quiz, ...jobsLesson!.reviews,
+    ...jobsLesson!.corrections.map((c) => c.question)]) {
+    if ('number' in q) throw new Error('Expected a Workshop jobs question');
+    const role = roles[q.correctChoiceId!]!;
+    expect(role, q.id).toBeTruthy();
+    const cue = schedules.find(([text]) => q.prompt.toLowerCase().includes(text))![1];
+    if (q.audioId) {
+      const script = scripts['work-jobs']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const clauses = script.split('。').filter(Boolean);
+      const match = clauses.find((clause) => clause.includes(cue));
+      expect(match, q.id + ': missing schedule cue ' + cue).toBeTruthy();
+      expect(match, q.id).toContain(role);
+      seen.add(q.skill + '/' + script);
+    } else {
+      const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+      expect(rows.map(([, job]) => job).sort()).toEqual(Object.values(roles).sort());
+      const match = rows.find(([slot]) => Boolean(slot?.includes(cue)));
+      expect(match?.[1], q.id).toBe(role);
+      seen.add(q.skill + '/' + q.prompt + '/' + q.notice!.detail);
+    }
+  }
+  expect(seen.size).toBe(8);
 });
 
 it('keeps each issued question and saved version resolvable', () => {

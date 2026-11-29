@@ -324,3 +324,27 @@ it('offers the optional campus-routines lesson alongside next-chapter travel aft
     expect.objectContaining({ method: 'POST' }),
   ));
 });
+
+it('offers the optional work-jobs lesson alongside next-chapter travel after Workshop', async () => {
+  const passed: LessonSessionView = {
+    ...lesson, lessonId: 'workshop-1-1', title: 'Find the right workplace', phase: 'passed',
+    question: null, answered: 2, total: 2, completedAt: '2026-11-29T10:00:00Z',
+    nextLessonId: 'festival-kitchen-1-1', chapterComplete: true,
+  };
+  const fetchMock = vi.fn(async (path: string) => {
+    if (path === '/api/lessons/workshop-1-2/start') {
+      return new Response(JSON.stringify({ ...lesson, id: 'jobs-session', lessonId: 'workshop-1-2' }), { status: 201 });
+    }
+    return new Response(JSON.stringify(passed));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  renderLesson();
+  expect(await screen.findByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  const jobsButton = screen.getByRole('button', { name: 'Describe jobs and work schedules' });
+  expect(jobsButton).toBeVisible();
+  fireEvent.click(jobsButton);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+    '/api/lessons/workshop-1-2/start',
+    expect.objectContaining({ method: 'POST' }),
+  ));
+});

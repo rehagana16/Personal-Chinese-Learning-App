@@ -76,15 +76,15 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 13.2 | Ask and answer about school or after-class activities. | Private practice asks about after-class plans and asks 学校房间里有桌子、椅子吗？ with answers detailing daily school routines. Assessed speaking remains open. |
 | 13.3 | Describe one's school and after-class arrangements. | Learners privately describe school rooms, furnishings (桌子, 椅子), morning routines (早上起床上学), noon reading and after-class discussions. Assessed speaking remains open. |
 | 13.4 | Read school or activity information on timetables and student forms. | Quizzes find an after-class plan on a student card and match morning, noon and after-class times to activities on a campus routine board. Classroom supplies timetable practice. |
-| **14** | **Work, p. 8** | [Workshop](../../apps/api/src/lesson/workshop.ts) |
-| 14.1 | Understand simple work questions and descriptions. | Quiz identifies a parent's workplace. Job duties and preferences are open. |
-| 14.2 | Ask and answer about work or occupations. | Private practice asks where someone works and answers. Broader occupational exchanges are open. |
-| 14.3 | Describe one's own or another person's occupation or work. | Model names a doctor's job and workplace. Independent job descriptions are open. |
-| 14.4 | Read job, time or workplace details. | Quiz finds the workplace for a particular person's shift. Reading job titles is open. |
+| **14** | **Work, p. 8** | [Workplaces](../../apps/api/src/lesson/workshop.ts) and [occupations and schedules](../../apps/api/src/lesson/work-jobs.ts) |
+| 14.1 | Understand simple work questions and descriptions. | Quizzes identify a parent's workplace and match daytime hours, shift status and clock-out times to teacher, doctor or company staff in spoken work descriptions. |
+| 14.2 | Ask and answer about work or occupations. | Private practice asks where someone works and asks 女士，现在正在上班吗？觉得工作忙吗？ with answers detailing daily hours and job preferences. Assessed speaking remains open. |
+| 14.3 | Describe one's own or another person's occupation or work. | Models describe a doctor's workplace and a teacher's daily schedule (白天上班三小时, 现在正在做老师, 半小时下班, 非常爱做老师). Assessed speaking remains open. |
+| 14.4 | Read job, time or workplace details. | Quizzes find a parent's workplace for a shift and match job titles (`老师`, `医生`, `公司工作`) to daily schedule details on a three-row workshop board. |
 | **15** | **Traditional Chinese food, p. 8** | [Festival Kitchen](../../apps/api/src/lesson/festival-kitchen.ts) |
 | 15.1 | Understand questions or descriptions about traditional eating habits. | Quiz distinguishes a family member's liked and disliked dishes. Other eating habits are open. |
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity extends Workshop with occupations, daily work schedules and workplace preferences (14.1, 14.2, 14.3 and 14.4).
+The next proposed activity extends Festival Kitchen with traditional Chinese festival dishes, eating habits and dining preferences (15.1, 15.2 and 15.3) on Region 5's reserved banquet terrace.
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

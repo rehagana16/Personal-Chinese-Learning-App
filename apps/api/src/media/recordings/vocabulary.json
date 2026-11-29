@@ -1,4 +1,26 @@
 {
+  "work-jobs": [
+    {"id":"07","text":"先生","pinyin":"xiānsheng","meaning":"sir, Mr."},
+    {"id":"08","text":"女士","pinyin":"nǚshì","meaning":"ma’am, Ms."},
+    {"id":"09","text":"上班","pinyin":"shàngbān","meaning":"to go to work, start work"},
+    {"id":"10","text":"下班","pinyin":"xiàbān","meaning":"to get off work, finish work"},
+    {"id":"11","text":"现在","pinyin":"xiànzài","meaning":"now"},
+    {"id":"12","text":"正在","pinyin":"zhèngzài","meaning":"in the middle of doing"},
+    {"id":"13","text":"白天","pinyin":"báitiān","meaning":"daytime"},
+    {"id":"14","text":"时候","pinyin":"shíhou","meaning":"time, when"},
+    {"id":"15","text":"小时","pinyin":"xiǎoshí","meaning":"hour (duration)"},
+    {"id":"16","text":"半","pinyin":"bàn","meaning":"half"},
+    {"id":"17","text":"觉得","pinyin":"juéde","meaning":"to feel, think"},
+    {"id":"18","text":"非常","pinyin":"fēicháng","meaning":"very, extremely"},
+    {"id":"19","text":"爱","pinyin":"ài","meaning":"to love"},
+    {"id":"20","text":"做","pinyin":"zuò","meaning":"to do, work as"},
+    {"id":"21","text":"老师","pinyin":"lǎoshī","meaning":"teacher"},
+    {"id":"22","text":"医生","pinyin":"yīshēng","meaning":"doctor"},
+    {"id":"23","text":"公司","pinyin":"gōngsī","meaning":"company"},
+    {"id":"24","text":"工作","pinyin":"gōngzuò","meaning":"work, job"},
+    {"id":"25","text":"忙","pinyin":"máng","meaning":"busy"},
+    {"id":"26","text":"吗","pinyin":"ma","meaning":"turns a statement into a yes-no question"}
+  ],
   "yard-campus": [
     {"id":"07","text":"学校","pinyin":"xuéxiào","meaning":"school"},
     {"id":"08","text":"房间","pinyin":"fángjiān","meaning":"room"},

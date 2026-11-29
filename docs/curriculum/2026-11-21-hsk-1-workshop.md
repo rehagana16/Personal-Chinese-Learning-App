@@ -20,4 +20,12 @@ One other row matches the parent and another matches the time.
 Each skill has a separate quiz item, targeted correction and a fresh scheduled review. [Lesson definition](../../apps/api/src/lesson/workshop.ts)
 
 Learners practice asking and answering the workplace question aloud in private.
-Work preferences, broader job descriptions, assessed speaking and Mandarin-speaker review remain open.
+
+## Second activity - Occupations and daily work schedules (`workshop-1-2`)
+
+Pass **Find the right workplace** to unlock **Describe jobs and work schedules** on the south Workshop craft terrace in Region 5 (`region-festival.glb`: `JobTeacher`, `JobDoctor`, `JobOffice`, `JobScheduleBoard`).
+Twenty words across ten two-word steps introduce polite titles (`先生`, `女士`), workday boundaries (`上班`, `下班`, `白天`, `时候`), progressive aspect (`现在`, `正在`), duration (`小时`, `半`), and job feelings (`觉得`, `非常`, `爱`, `做`), alongside review roles and cues (`老师`, `医生`, `公司`, `工作`, `忙`, `吗`).
+Learners hear 女士，现在正在上班吗？觉得工作忙吗？ and 先生，白天上班三小时，现在正在做老师，半小时下班。上班时候非常忙，非常爱做老师。
+Spoken daily work schedules and three-row workshop schedule boards pair daytime three-hour shifts (`白天上班三小时`), currently on shift (`现在正在上班`), and finishing in half an hour (`半小时下班`) with teachers (`老师`), doctors (`医生`), and company staff (`公司工作`), each with separate quizzes, targeted corrections, and spaced reviews. [Lesson definition](../../apps/api/src/lesson/work-jobs.ts)
+
+Assessed speaking and Mandarin-speaker review of synthesized audio remain open.

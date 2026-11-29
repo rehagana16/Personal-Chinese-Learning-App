@@ -37,6 +37,7 @@ const optionalNextActivity: Record<string, { lessonId: string; label: string }> 
   'garden-1-1': { lessonId: 'garden-1-2', label: 'Make weekend plans' },
   'classroom-1-1': { lessonId: 'classroom-1-2', label: 'Describe school and study skills' },
   'school-yard-1-1': { lessonId: 'school-yard-1-2', label: 'Describe campus rooms and routines' },
+  'workshop-1-1': { lessonId: 'workshop-1-2', label: 'Describe jobs and work schedules' },
 };
 
 function sceneChoiceObject(sceneKey: string, choiceId: string, choices: readonly { id: string }[]) {
