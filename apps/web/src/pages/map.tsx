@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { progressNeighborhoodSchema, progressPageSchema, type ProgressNeighborhood, type ProgressPage } from '@app/contracts';
 import { apiGet, ApiError, isCursorRejected } from '../api.js';
 import { ProgressNeighborhoodView } from '../progress/neighborhood.js';
@@ -13,6 +13,7 @@ const stateLabels = { all: 'All states', locked: 'Locked', unlocked: 'Unlocked',
 
 export function MapPage(): React.JSX.Element {
   const [params, setParams] = useSearchParams();
+  const returnId = useLocation().state?.lessonSessionId;
   const track = tracks.find((value) => value === params.get('track')) ?? 'all';
   const state = states.find((value) => value === params.get('state')) ?? 'unlocked';
   const focus = params.get('focus') ?? '';
@@ -33,7 +34,7 @@ export function MapPage(): React.JSX.Element {
       if (value === null || value === '') next.delete(key);
       else next.set(key, value);
     }
-    setParams(next);
+    setParams(next, { state: typeof returnId === 'string' ? { lessonSessionId: returnId } : null });
   }
 
   useEffect(() => {
@@ -84,7 +85,12 @@ export function MapPage(): React.JSX.Element {
   const visibleCatalog = catalog.key === catalogKey ? catalog : { key: catalogKey, kind: 'loading' } as const;
   const visibleDetail = detail.key === focusKey ? detail : { key: focusKey, kind: 'loading' } as const;
   return <div className="study-page map-page">
-    <p className="eyebrow">Your study desk</p><h1>Map</h1>
+    <p className="eyebrow">Your study desk</p><h1>Notebook</h1>
+    <nav className="village-tools" aria-label="Leave the study desk">
+      <Link to={typeof returnId === 'string' ? '/lesson-session/' + encodeURIComponent(returnId) : '/'}>
+        {typeof returnId === 'string' ? 'Return to lesson' : 'Return to the village'}
+      </Link>
+    </nav>
     <p>Browse your structural progress. Locked atoms are available for reading.</p>
     <div className="map-filters">
       <label>Track<select value={track} onChange={(event) => update({ track: event.target.value, cursor: null })}>{tracks.map((value) => <option key={value} value={value}>{trackLabels[value]}</option>)}</select></label>

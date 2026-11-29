@@ -1,4 +1,4 @@
-﻿import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { SessionPage } from '../src/pages/session.js';
@@ -6,7 +6,39 @@ const session = { id: 's1', goalReps: 20, completedAt: null, counts: { total: 1,
 const result = { correct: true, rating: 'hard', provenance: 'verified', expected: 'sun', newlyUnlocked: [] };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const mount = () => render(<MemoryRouter initialEntries={['/session']}><Routes><Route path="/session" element={<SessionPage />} /><Route path="/" element={<p>Today route</p>} /></Routes></MemoryRouter>);
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+it('blocks an authored hearing answer until playback succeeds, including after a failed replay', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play')
+    .mockRejectedValueOnce(new Error('unavailable'))
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error('replay unavailable'));
+  const audioUrl = '/media/syllable%3Ayi1';
+  const rep = { ...session.reps[0], audioUrl, skill: 'hear',
+    atom: { id: 'syllable:yi1', kind: 'syllable', track: 'pinyin', form: 'yī', label: 'yi1', pinyin: 'yi1' },
+    lessonQuestion: { id: 'review-one', repId: 'r1', audioUrl, presentation: 'audio-quantity',
+      prompt: 'Which number did you hear?', choices: [{ id: 'n1', label: '1' }], writing: null } };
+  const fetchMock = vi.fn(async () => json({ ...session, reps: [rep] }));
+  vi.stubGlobal('fetch', fetchMock);
+  const { container } = mount();
+  const choice = await screen.findByRole('radio', { name: '1' });
+  const playSound = screen.getByRole('button', { name: 'Play sound' });
+  expect(choice).toBeDisabled();
+  fireEvent.click(playSound);
+  expect(await screen.findByText('Sound could not play.')).toBeVisible();
+  expect(choice).toBeDisabled();
+  fireEvent.click(playSound);
+  await waitFor(() => expect(choice).toBeEnabled());
+  expect(container.querySelector('audio')?.playbackRate).toBe(0.65);
+  fireEvent.click(choice);
+  const submit = screen.getByRole('button', { name: 'Submit answer' });
+  expect(submit).toBeEnabled();
+  fireEvent.click(playSound);
+  expect(await screen.findByText('Sound could not play.')).toBeVisible();
+  expect(submit).toBeDisabled();
+  expect(play).toHaveBeenCalledTimes(3);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
 it('shows an honest session summary after guided completion', async () => {
   vi.stubGlobal('fetch', vi.fn(async (path: string, options?: RequestInit) => {
     if (path.endsWith('/complete') && options?.method === 'POST') return json({ status: 'completed', summary: {

@@ -92,7 +92,7 @@ export function registerGraphRoutes(app: FastifyInstance, deps: GraphRouteDeps):
     }
 
     const [rows, graph, isMastered] = await Promise.all([
-      db.atom.findMany({ orderBy: { id: 'asc' } }),
+      db.atom.findMany({ where: { kind: { not: 'course-objective' } }, orderBy: { id: 'asc' } }),
       loadGraph(db),
       loadMasteryLookup(db, userId),
     ]);

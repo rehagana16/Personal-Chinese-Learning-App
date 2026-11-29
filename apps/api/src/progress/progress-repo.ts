@@ -65,7 +65,7 @@ function relationshipKey(value: string, scope: string, digest: string | null): E
 async function loadSnapshot(db: Db, userId: string) {
   return db.$transaction(async (tx) => {
     const [atomRows, graph, reviewRows, version] = await Promise.all([
-      tx.atom.findMany({ select: summarySelect }),
+      tx.atom.findMany({ select: summarySelect, where: { kind: { not: 'course-objective' } } }),
       loadGraph(tx),
       tx.reviewState.findMany({
         where: { userId },

@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A self-hosted, single-learner Mandarin trainer whose curriculum is a prerequisite graph, not a lesson list.
+A self-hosted, single-learner Mandarin trainer with one curated beginner chapter and a prerequisite graph for study and review.
 Hanzi strokes compose components and components compose characters; pinyin initials, finals and tones compose syllables.
-One `Composition` edge table serves both tracks, so one unlock rule gates both.
+One `Composition` edge table serves both tracks, so one graph unlock rule gates both.
+The curated first-numbers chapter has separate lesson progression and grants later review only for the exact pairs taught in passed subchapters.
 
 Before feature work, read `docs/HANDOVER.md` (current dated status, newest section first), the relevant spec in `docs/superpowers/specs/`, and the numbered plan in `docs/superpowers/plans/`.
 Active subagent-driven execution keeps a recovery ledger under `.superpowers/sdd/<plan>/progress.md`; verify its accepted-task lines against real commits before resuming.
@@ -73,8 +74,12 @@ pnpm workspace. Internal packages export TypeScript source directly (`main: ./sr
 
 Invariants that span multiple files:
 - Grading is server-authoritative. Clients submit answers (`text`, `choice`, `assembly`, or handwriting strokes) plus optional `effort`, never a correctness verdict. Handwriting is graded from submitted strokes on the server.
-- A session persists its queue as `Rep` rows, so reloads resume. Answering every rep leaves the session open until `POST /sessions/:id/complete`. Answer submission is receipt-checked so a lost response can be retried safely.
-- Study-day rules: 40-rep daily goal, at most 8 new atom-skill pairs per day, new pairs pause at 60 eligible overdue reviews. The study day follows `APP_TIMEZONE` (default UTC).
+- A session persists its queue as `Rep` rows, so reloads resume.
+- Legacy sessions close through `POST /sessions/:id/complete`; authored lessons pass by advancing a complete quiz or corrective round.
+- Answer submission is receipt-checked so a lost response can be retried safely.
+- The study day follows `APP_TIMEZONE` (default UTC) and has a 40-rep goal.
+- Legacy practice offers at most eight new pairs per study day and pauses new offers at 60 eligible overdue reviews.
+- Completing authored teaching and assessment does not spend the legacy allowance or require prior spaced mastery.
 - Skills: hanzi use `recognize`, `write`, and `assemble`; pinyin uses `hear` when playable audio exists. `say` stays unscheduled and self-reported because browser speech recognition cannot verify tones, so it never unlocks an atom.
 - Order: new atom-skill pairs are offered in seeded `Atom.rank` order, and a pinyin pair with `introducedById` waits until that character has review state. The seeder owns the order (`seeder/order.py`).
 - Seeding: the seeder emits one atom per written form, no synthetic IDS nodes, named strokes from pinned cnchar data, and only syllables that characters use. Reseeding a changed graph that has progress requires `--reset-progress`.

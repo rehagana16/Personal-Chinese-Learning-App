@@ -1,7 +1,8 @@
-import { answerSchema, startSessionSchema, submitRepSchema } from '@app/contracts';
+import { answerSchema, lessonSubmitRepSchema, startSessionSchema, submitRepSchema } from '@app/contracts';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
+import { LessonError, replyToLessonError } from '../lesson/errors.js';
 import { loadCurrentSessionSummary, loadRepReceipt } from './rep-receipt.js';
 import { previewGuidedPractice, submitRep } from './rep-service.js';
 import { advanceGuidedPhase, completeSession, currentSession, loadGuidedSummary, startSession } from './session-service.js';
@@ -20,13 +21,17 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
   app.post('/sessions', async (request, reply) => {
     const input = startSessionSchema.safeParse(request.body === undefined ? {} : request.body);
     if (!input.success) return reply.code(400).send({ error: 'invalid_capabilities' });
-    return reply.code(201).send(await startSession(db, userId, clock(), deps.audioDir, input.data.capabilities));
+    try {
+      return reply.code(201).send(await startSession(db, userId, clock(), deps.audioDir, input.data.capabilities, input.data.reviewOnly));
+    } catch (error) { return replyToLessonError(error, reply); }
   });
 
   app.get('/sessions/current', async (_request, reply) => {
-    const session = await currentSession(db, userId, deps.audioDir);
-    if (session === null) return reply.code(404).send({ error: 'no_open_session' });
-    return reply.send(session);
+    try {
+      const session = await currentSession(db, userId, deps.audioDir);
+      if (session === null) return reply.code(404).send({ error: 'no_open_session' });
+      return reply.send(session);
+    } catch (error) { return replyToLessonError(error, reply); }
   });
 
   app.get('/sessions/current/summary', async (_request, reply) => {
@@ -50,8 +55,10 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
     try {
       return reply.send(await submitRep(
         db, userId, id, repId, submission.data, clock(), deps.audioDir,
+        lessonSubmitRepSchema.safeParse(request.body).success,
       ));
     } catch (error) {
+      if (error instanceof LessonError) return replyToLessonError(error, reply);
       if (error instanceof Error) {
         switch (error.message) {
           case 'rep not found':
@@ -94,6 +101,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
     try {
       return await previewGuidedPractice(db, userId, id, repId, input.data.answer, deps.audioDir);
     } catch (error) {
+        if (error instanceof LessonError) return replyToLessonError(error, reply);
       if (error instanceof Error && error.message === 'rep not found') return reply.code(404).send({ error: 'rep_not_found' });
       if (error instanceof Error && ['session completed', 'guided phase changed', 'rep target is locked', 'rep audio unavailable'].includes(error.message)) {
         return reply.code(409).send({ error: 'practice_unavailable' });

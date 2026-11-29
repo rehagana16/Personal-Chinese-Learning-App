@@ -1,0 +1,48 @@
+# First Numbers recordings
+
+Wei Gao and Nicolas Vion are credited by the Shtooka Project for these recordings from a Beijing speaker.
+The recordings are licensed [Creative Commons Attribution 2.0 France](https://creativecommons.org/licenses/by/2.0/fr/).
+The application uses local MP3 conversions of the source Ogg recordings at 22,050 Hz mono and 64 kbps.
+The browser plays the lesson recordings at 0.65x with pitch preservation.
+
+| Local MP3 | Word | Source |
+| --- | --- | --- |
+| `yi1.mp3` | 一 / yī | [Zh-yī.ogg](https://commons.wikimedia.org/wiki/File:Zh-y%C4%AB.ogg) |
+| `er4.mp3` | 二 / èr | [Zh-èr.ogg](https://commons.wikimedia.org/wiki/File:Zh-%C3%A8r.ogg) |
+| `san1.mp3` | 三 / sān | [Zh-sān.ogg](https://commons.wikimedia.org/wiki/File:Zh-s%C4%81n.ogg) |
+
+## Introductions preview
+
+`introductions-01.mp3` through `introductions-06.mp3` are synthesized from original scripts with [Kokoro 1.1 Mandarin](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) and the pinned [ONNX release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1).
+The files support the local preview and await Mandarin-speaker review before course release.
+Reproduce them with `uv run --with kokoro-onnx==0.6.1 --with "misaki[zh]==0.9.4" --with scipy python art/render-introductions.py model.onnx voices.bin apps/api/src/media/recordings`.
+The renderer checks the input hashes before generating audio.
+Pass `--chapter notice-board` to generate the six Notice Board MP3s with the same pinned assets and runtime.
+
+The [dialogue scripts](dialogue.json) also include the six Supply Stall order recordings.
+Use `--chapter supply-stall` for those clips.
+Use `--chapter weather-pavilion` for the six forecasts.
+Use `--chapter weather-rain` for the rain-and-snow exchange and four precipitation forecasts, and add `--vocabulary` for the nine isolated words.
+Use `--chapter village-gate` for the gate exchange and four location reports.
+Use `--chapter gate-places` for the place-description exchange and four preference reports, and add `--vocabulary` for the twelve isolated words.
+Use `--chapter welcome-pavilion` for the visitor and host exchange and four visitor prompts.
+Use `--chapter welcome-requests` for the polite-request exchange and four guest voice prompts, and add `--vocabulary` for the twelve isolated words.
+Use `--chapter tea-house` for the host and guest exchange and four spoken food and drink preferences.
+Use `--chapter tea-meals` for the cooking exchange and four daily meal plans, and add `--vocabulary` for the fourteen isolated words.
+Use `--chapter garden` for the family preference exchange and four listening prompts, and add `--vocabulary` for the twelve isolated chunks.
+Use `--chapter garden-plans` for the Sunday invitation exchange and four weekend-plan recordings, and add `--vocabulary` for the sixteen isolated words.
+Use `--chapter classroom` for the question, reply and four spoken study plans, and add `--vocabulary` for the eleven isolated chunks.
+Use `--chapter class-studies` for the school-identity exchange and four spoken skill profiles, and add `--vocabulary` for the sixteen isolated words.
+Use `--chapter school-yard` for the exchange and four after-class plans, and add `--vocabulary` for the thirteen isolated chunks.
+Use `--chapter yard-campus` for the campus-room exchange and four daily-routine recordings, and add `--vocabulary` for the eighteen isolated words.
+Use `--chapter workshop` for the doctor exchange and four family workplace recordings, and add `--vocabulary` for the fourteen isolated words.
+Use `--chapter festival-kitchen` for the guest exchange and four family food preferences, and add `--vocabulary` for the fifteen isolated words.
+Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
+Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
+Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.
+Add `--vocabulary` for the ten isolated words.
+Use `--chapter market-shopping` for the stock-and-value exchange and four shopping-intent recordings, and add `--vocabulary` for the sixteen isolated words.
+Use `--chapter village-station` for the departure-time exchange and four two-leg travel plans.
+Use `--chapter station-trips` for the route-and-companion exchange and four destination reports, and add `--vocabulary` for the fourteen isolated words.
+Add `--vocabulary` with any chapter to render its isolated words from the [vocabulary manifest](vocabulary.json).
+The lesson catalog reads the same manifest to associate each written form, reading, meaning, and MP3.

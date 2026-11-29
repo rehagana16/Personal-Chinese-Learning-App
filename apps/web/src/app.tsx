@@ -1,38 +1,40 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router';
-import { TodayPage } from './pages/today.js';
-import { AtomDetailPage } from './pages/atom-detail.js';
-import { SessionPage } from './pages/session.js';
-import { MapPage } from './pages/map.js';
-import { ContentHealthPage } from './pages/content-health.js';
-
-function PageFrame({ children, homeLink = true }: { children: React.ReactNode; homeLink?: boolean }): React.JSX.Element {
-  const brand = <><span className="site-mark" aria-hidden="true">字</span><span>Hanzi Study</span></>;
-  return (
-    <div className="app-frame">
-      <header className="site-header">
-        {homeLink ? <Link className="site-name" to="/" aria-label="Hanzi Study home">{brand}</Link> : <span className="site-name">{brand}</span>}
-        {homeLink && <nav className="site-nav" aria-label="Main navigation"><Link to="/">Today</Link><Link to="/map">Map</Link><Link to="/health">Content health</Link></nav>}
-      </header>
-      <main className="page-content">{children}</main>
-    </div>
-  );
-}
+import { WorldStage } from './world/WorldViewport.js';
+import { CoverView } from './journey/CoverView.js';
+import { OverworldView } from './journey/OverworldView.js';
+import { RegionView } from './journey/RegionView.js';
+import { JourneyLessonView } from './journey/JourneyLessonView.js';
+import { JourneySessionView, WorldDrawerRoute } from './journey/JourneySessionView.js';
 
 function NotFound(): React.JSX.Element {
-  return <PageFrame><p className="eyebrow">Page not found</p><h1>Nothing here</h1><p>This address does not match a study page.</p><Link className="page-back-link" to="/">Back to Today</Link></PageFrame>;
+  return (
+    <main className="journey-hud-shell">
+      <section className="hud-floating-card">
+        <p className="eyebrow">Path not found</p>
+        <h1>Off the map</h1>
+        <p>This address does not match a village destination.</p>
+        <Link className="study-button primary" to="/world">Return to World Map</Link>
+      </section>
+    </main>
+  );
 }
 
 export function App(): React.JSX.Element {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<PageFrame><TodayPage /></PageFrame>} />
-        <Route path="/session" element={<PageFrame homeLink={false}><SessionPage /></PageFrame>} />
-        <Route path="/atom/:id" element={<PageFrame><AtomDetailPage /></PageFrame>} />
-        <Route path="/map" element={<PageFrame><MapPage /></PageFrame>} />
-        <Route path="/health" element={<PageFrame><ContentHealthPage /></PageFrame>} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <WorldStage>
+        <Routes>
+          <Route path="/" element={<CoverView />} />
+          <Route path="/world" element={<OverworldView />} />
+          <Route path="/region/:regionId" element={<RegionView />} />
+          <Route path="/lesson-session/:id" element={<JourneyLessonView />} />
+          <Route path="/session" element={<JourneySessionView />} />
+          <Route path="/map" element={<WorldDrawerRoute kind="notebook" />} />
+          <Route path="/atom/:id" element={<WorldDrawerRoute kind="atom" />} />
+          <Route path="/health" element={<WorldDrawerRoute kind="health" />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </WorldStage>
     </BrowserRouter>
   );
 }

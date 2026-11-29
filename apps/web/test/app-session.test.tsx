@@ -6,7 +6,7 @@ const session = { id: 's1', goalReps: 20, completedAt: null, counts: { total: 1,
 const result = { correct: true, rating: 'easy', provenance: 'verified', expected: 'sun', newlyUnlocked: [] };
 const json = (body: unknown) => new Response(JSON.stringify(body));
 const mount = () => { window.history.replaceState(null, '', '/session'); return render(<App />); };
-const clickBrand = () => fireEvent.click(within(screen.getByRole('banner')).getByText('Hanzi Study'));
+const clickBrand = () => fireEvent.click(within(screen.getByRole('banner')).getByText('Practice Courtyard'));
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.history.replaceState(null, '', '/'); });
 

@@ -6,3 +6,4 @@ export * from './progress.js';
 export * from './drill.js';
 export * from './grading.js';
 export * from './writing.js';
+export * from './lesson.js';

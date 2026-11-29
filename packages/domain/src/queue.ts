@@ -50,6 +50,7 @@ export interface QueueItem {
 }
 
 export function skillsForAtom(track: Track, kind: AtomKind, hasParts: boolean): readonly Skill[] {
+  if (kind === 'course-objective') return [];
   if (track === 'pinyin') return ['hear'];
   return hasParts ? ['recognize', 'write', 'assemble'] : ['recognize', 'write'];
 }

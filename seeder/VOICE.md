@@ -20,6 +20,8 @@ Do not call Piper's Chinese text phonemizer from the seeder: it tries to fetch a
 Character clips reuse the selected syllable reading, and initial/final/tone roots reuse the lexically first attested syllable that contains them.
 Published clip basenames include the full pinned ONNX SHA-256, so a decodable file from another voice cannot be reused as this model's clip.
 MP3s are published only after FFmpeg conversion and decode verification.
+For the First Numbers readings `yi1`, `er4`, and `san1`, the API serves [sourced native recordings](../apps/api/src/media/recordings/README.md) for the matching Chaowen basenames.
+The original identifiers and database audio mappings also serve existing sessions.
 
 Local representative checks on 2026-09-27 produced six decodable 22,050 Hz mono MP3s for `ma1` through `ma5` and selected `le5` for polyphonic `了`.
 They lasted about 0.5-0.6 seconds each; an autocorrelation probe found `ma1` roughly level, `ma3` lower, and `ma4` falling.

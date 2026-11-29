@@ -1,5 +1,775 @@
 # Handover
 
+## November 29 Map-Journey 3D Rebuild (Overworld + All 5 Regions)
+
+The frontend (`apps/web`) has been rebuilt on branch `feat/map-journey-rebuild` as a full-viewport (`100vw x 100dvh`) Three.js and headless Blender 5.2 Map-Journey shell over the unchanged Fastify/Prisma backend, FSRS scheduler, learner database, audio recordings, and all 33 HSK 1 lessons (plus a backward-compatible `dueReviewCount` field on `GET /lessons`).
+Opening `/` presents a sole-user Jade-Lacquer Cover Screen over the live animated 3D Overworld (`overworld.glb`) with Continue Journey, Explore World Map, Due Reviews, Traveler's Notebook, and Progress controls.
+Five thematic HSK 1 regions now stream on demand as compact Draco-compressed Blender GLBs authored strictly via headless Python scripts under `art/blender/` (`overworld.glb` 675.6 KB, `region-courtyard.glb` 840.2 KB, `region-gate.glb` 449.4 KB, `region-market.glb` 543.4 KB, `region-academy.glb` 429.3 KB, and `region-festival.glb` 345.2 KB; 3.28 MB total), replacing the retired 10.4 MB `lantern-courtyard.glb` monolith and old LMS shell (`TodayPage`, `LessonPage`, `AdventureMap`, `VillageWorld`).
+Self-hosted local Draco decoders live under `apps/web/public/draco/` so decompression runs 100% offline.
+Free pan and orbit work across all unlocked regions and passed stops while physical closed lantern-and-mist gates (`Barrier_*`) and lock messages guard locked forward territory.
+Traveler's Notebook (`/map`, `/atom/:id`) and Journey Progress / Content Health (`/health`) open as slide-over drawers over the 3D world without losing map position.
+
+Verification on `feat/map-journey-rebuild`: workspace typecheck (5/5 packages), production web build (all 6 Draco GLBs bundled, legacy monolith removed), 91 domain tests, 123 web unit tests (including migrated `lesson.test.tsx` on `JourneyLessonView` and `journey.test.tsx` covering all 5 regions and drawers), focused API DB tests (`lesson-session.test.ts` and deduplicated `dueReviewCount`), 6 Playwright Chromium E2E tests across desktop and 360px mobile (Cover, Overworld, Regions 1-5 live WebGL2, lesson floating tray, Notebook drawer, WebGL2 fallback, zero horizontal overflow), and OCR delegate rule review (0 findings).
+Production Docker (`master`) and the main learner database remain untouched until explicit cutover.
+
+## November 29 School Yard campus rooms and routines
+
+**Describe campus rooms and routines** (`school-yard-1-2`) adds a second activity at the **School Yard** landmark in chapter 14, bringing the catalog to 32 lessons across 18 landmarks.
+Pass **Meet after class** and select **Describe campus rooms and routines** on the result screen or choose the second activity under **School Yard** on the village map.
+The first School Yard result retains **Travel to the next chapter** to Workshop.
+
+A Blender campus routine stand (`CampusRead`, `CampusTalk`, `CampusAsk`) and an ivory campus board (`CampusSchedule`) stand east of School Yard at `(12.80, -7.60)`.
+Eighteen words in nine two-word steps precede the exchange 学校房间里有桌子、椅子吗？有。大家早上起床上学，中午在房间里读书，下课大家问问题、说话。
+Spoken campus schedules and written routine boards pair early morning (`早上`), noon (`中午`) and after class (`下课`) with reading books (`读书`), talking together (`说话`) and asking questions (`问问题`), with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 187 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 大家 (26), 读书 (43), 房间 (52), 里 (110), 起床 (161), 上学 (179), 说话 (197), 问 (219), 问题 (220), 下课 (228), 椅子 (262), 早上 (275), 中午 (291) and 桌子 (295).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Workshop with occupations, daily work schedules and workplace preferences (14.1, 14.2, 14.3 and 14.4).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 47 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 127 web tests, production web build, and 4 Playwright School Yard journeys on desktop and 360-pixel mobile Chromium passed.
+Also guarded the original School Yard journey in `apps/web/e2e/lesson.spec.ts` to wait for listening choice radios to enable after `Play sound` before mesh picking.
+All 24 new Kokoro recordings (`yard-campus-01.mp3` through `yard-campus-24.mp3`) decoded cleanly with FFmpeg.
+The exported 10,397,372-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four campus-stand nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 28 Classroom school and study skills
+
+**Describe school and study skills** (`classroom-1-2`) adds a second activity at the **Classroom** landmark in chapter 13, bringing the catalog to 31 lessons across 18 landmarks.
+Pass **Find your next class** and select **Describe school and study skills** on the result screen or choose the second activity under **Classroom** on the village map.
+The first Classroom result retains **Travel to the next chapter** to School Yard.
+
+A Blender study stand (`StudyPrimary`, `StudyMiddle`, `StudyUniversity`) and an ivory study board (`StudyProfile`) stand south of Classroom at `(-0.20, -8.60)`.
+Sixteen words in eight two-word steps precede the exchange 你是学生吗？你在大学学习汉语吗？我是学生，在大学学习汉语。我会说汉语，会读汉字，会写汉字。
+Spoken study profiles pair elementary, middle and university students with `会说汉语`, `会读汉字` and `会写汉字` while written study boards match each school level (`小学`, `中学`, `大学`) to its Chinese language skill, with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 173 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 大学 (27), 读 (42), 汉语 (69), 汉字 (70), 会 (82), 说 (196), 小学 (237), 写 (240), 学生 (248), 学习 (249) and 中学 (292).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends School Yard with campus rooms, daily school routines and describing one's school (13.1, 13.2 and 13.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 46 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 126 web tests, production web build, and 4 Playwright Classroom journeys on desktop and 360-pixel mobile Chromium passed.
+Also guarded the original Classroom journey in `apps/web/e2e/lesson.spec.ts` to wait for listening choice radios to enable after `Play sound` before mesh picking.
+All 22 new Kokoro recordings (`class-studies-01.mp3` through `class-studies-22.mp3`) decoded cleanly with FFmpeg.
+The exported 10,073,944-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four study-stand nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 28 Garden weekend plans
+
+**Make weekend plans** (`garden-1-2`) adds a second activity at the **Garden** landmark in chapter 12, bringing the catalog to 30 lessons across 18 landmarks.
+Pass **Choose a garden activity** and select **Make weekend plans** on the result screen or choose the second activity under **Garden** on the village map.
+The first Garden result retains **Travel to the next chapter** to Classroom.
+
+A Blender weekend plans bench (`PlanMovie`, `PlanMusic`, `PlanPlay`) and an ivory invitation card (`PlanInvite`) stand north of Garden at `(0.05, 11.15)`.
+Sixteen words in eight two-word steps precede the exchange 星期天我们去看电影吧！电影很好看，我们也听歌吧，歌很好听。
+Spoken recordings contrast a general shared hobby with the Sunday invitation (`星期天我们…吧`) while written Sunday invitation cards invite friends to a movie, music or playing with `好看`, `好听` and `好玩儿`, with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 162 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 唱 (18), 电影 (37), 都 (41), 歌 (59), 好看 (73), 好听 (74), 好玩儿 (75), 听 (209), 玩 (214), 我们 (222), 星期天 (245) and 也 (253).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Classroom with school identity and language-study skills (12.1, 12.2 and 12.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 45 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 125 web tests, production web build, and 4 Playwright Garden journeys on desktop and 360-pixel mobile Chromium passed.
+Also guarded the original Garden journey in `apps/web/e2e/lesson.spec.ts` to wait for listening choice radios to enable after `Play sound` before mesh picking.
+All 22 new Kokoro recordings (`garden-plans-01.mp3` through `garden-plans-22.mp3`) decoded cleanly with FFmpeg.
+The exported 9,887,240-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four weekend-plans bench nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 28 Clinic advice and visiting
+
+**Give advice and comfort a friend** (`clinic-1-2`) adds a second activity at the **Clinic** landmark in chapter 11, bringing the catalog to 29 lessons across 18 landmarks.
+Pass **Visit the clinic** and select **Give advice and comfort a friend** on the result screen or choose the second activity under **Clinic** on the village map.
+The first Clinic result retains **Travel to the next chapter** to Garden.
+
+A Blender care table (`CareDoctor`, `CareSleep`, `CareWater`) and an ivory care note (`CareCard`) stand west of Clinic at `(-9.80, 6.80)`.
+Sixteen words in eight two-word steps precede the exchange 你生病了，晚上我去看你。没事，不要工作，多喝水，多睡觉吧。
+Spoken recordings and supplementary care notes combine reassurance (`没事`), prohibitions (`不要工作`), visit offers (`晚上我去看你`) and recovery recommendations (`去看病`, `多睡觉`, `多喝水`), with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 150 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 吧 (4), 不要 (15), 多 (46), 看 (99), 看病 (100), 没事 (121), 生病 (183), 睡觉 (195) and 晚上 (217).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Garden with leisure plans and invitations with friends (11.2 and 11.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 44 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 124 web tests, production web build, and 4 Playwright Clinic journeys on desktop and 360-pixel mobile Chromium passed.
+Also guarded the original Clinic journey in `apps/web/e2e/lesson.spec.ts` to wait for listening choice radios to enable after `Play sound` before mesh picking.
+All 22 new Kokoro recordings (`clinic-care-01.mp3` through `clinic-care-22.mp3`) decoded cleanly with FFmpeg.
+The exported 9,677,204-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four care-table nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 28 Market stock and value
+
+**Ask about stock and value** (`market-1-2`) adds a second activity at the **Market** landmark in chapter 10, bringing the catalog to 28 lessons across 18 landmarks.
+Pass **Shop by price** and select **Ask about stock and value** on the result screen or choose the second activity under **Market** on the village map.
+The first Market result retains **Travel to the next chapter** to Clinic.
+
+A Blender shopping stall (`ShopClothes`, `ShopFruit`, `ShopPhone`) and an ivory store board (`ShopTag`) stand east of Market at `(11.30, 2.65)`.
+Sixteen words in eight two-word steps precede the exchange 有水果卖吗？我想买水果。有。水果不贵，很便宜。
+Spoken shopping clips contrast an unavailable or overpriced item (`没有…卖` or `太贵了，我不买`) against the item the shopper wants to buy (`我想买…`), while written store boards pair `衣服`, `水果` and `手机` with `有　很便宜`, `有　太贵了` and `没有卖`, with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 141 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 贵 (65), 了 (108), 买 (116), 卖 (117), 没有 (122), 便宜 (157), 手机 (189), 水果 (193), 太 (206), 衣服 (259) and 有 (263).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Clinic with medical advice, reassurance and visiting a sick friend (10.1, 10.2 and 10.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 43 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 123 web tests, production web build, and 4 Playwright Market journeys on desktop and 360-pixel mobile Chromium passed.
+A pre-existing Playwright race in the original Market journey (`apps/web/e2e/lesson.spec.ts`) was fixed by waiting for the listening choice radios to enable after `Play sound` before picking the `3 yuan` mesh.
+All 22 new Kokoro recordings (`market-shopping-01.mp3` through `market-shopping-22.mp3`) decoded cleanly with FFmpeg.
+The exported 9,464,860-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four shopping-stall nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 28 Village Station routes and companions
+
+**Follow routes and companions** (`village-station-1-2`) adds a second activity at the **Station** landmark in chapter 9, bringing the catalog to 27 lessons across 18 landmarks.
+Pass **Find your departure** and select **Practice routes and companions** on the result screen or choose the second activity under **Station** on the village map.
+The first Village Station result retains **Travel to the next chapter** to Market.
+
+A Blender route display (`TripSchool`, `TripHospital`, `TripHome`) and an ivory travel board (`TripBoard`) stand east of Village Station at `(11.10, -1.45)`.
+Fourteen words in seven two-word steps precede the exchange 朋友怎么去医院？他开车去医院，她坐出租车回家。
+Spoken plans describe two travelers using distinct transport modes (`开车`, `坐出租车`, `坐火车`) to distinct destinations (`学校`, `医院`, `家`) without relying on spoken `他`/`她` homophony, while written travel boards pair all three modes with all three destinations, with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 130 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 回 (81), 开车 (98), 来 (106), 朋友 (156), 去 (167), 他 (200), 她 (204) and 怎么 (276).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Market with shopping intentions, buying and product evaluations (9.1, 9.2, 9.3 and 9.4).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 42 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 122 web tests, production web build, and 4 Playwright Village Station journeys on desktop and 360-pixel mobile Chromium passed.
+All 20 new Kokoro recordings (`station-trips-01.mp3` through `station-trips-20.mp3`) decoded cleanly with FFmpeg.
+The exported 9,279,100-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four route-display nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 28 Tea House daily meals and cooking
+
+**Plan daily meals** (`tea-house-1-2`) adds a second activity at the **Tea** landmark in chapter 8, bringing the catalog to 26 lessons across 18 landmarks.
+Pass **Serve a tea tray** and select **Plan daily meals** on the result screen or choose the second activity under **Tea** on the village map.
+The first Tea House result retains **Travel to the next chapter** to Village Station.
+
+A Blender daily meals table (`MealBreakfast`, `MealLunch`, `MealDinner`) and an ivory meal plan card (`MealMenu`) stand southwest of Tea House at `(-5.80, -6.40)`.
+Fourteen words in seven two-word steps precede the exchange 谁做饭？晚饭吃什么？妈妈做饭。吃米饭，吃鸡蛋，很好吃。
+Spoken plans name who is cooking and pair two meals with distinct dishes while written meal cards pair all three meals (`早饭`, `午饭`, `晚饭`) with `鸡蛋`, `米饭` and `菜`, with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 122 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 菜 (16), 好吃 (72), 鸡蛋 (84), 米饭 (125), 晚饭 (216), 午饭 (224), 早饭 (274) and 做饭 (300).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Village Station with travel destinations, companions and asking how to get there (8.1, 8.2, 8.3 and 8.4).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 41 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 121 web tests, production web build, and 4 Playwright Tea House journeys on desktop and 360-pixel mobile Chromium passed.
+All 20 new Kokoro recordings (`tea-meals-01.mp3` through `tea-meals-20.mp3`) decoded cleanly with FFmpeg.
+The exported 9,067,492-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four meal-table nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 28 Welcome Pavilion requests and feelings
+
+**Make requests and share feelings** (`welcome-pavilion-1-2`) adds a second activity at the **Welcome** landmark in chapter 7, bringing the catalog to 25 lessons across 18 landmarks.
+Pass **Welcome a visitor** and select **Practice requests and feelings** on the result screen or choose the second activity under **Welcome** on the village map.
+The first Welcome Pavilion result retains **Travel to the next chapter** to Tea House.
+
+A Blender guest desk (`GuestPhone`, `GuestHappy`, `GuestBusy`) and an ivory guest note (`GuestNote`) stand east of Welcome Pavilion at `(7.80, -4.55)`.
+Twelve words in six two-word steps precede the exchange 请问，我可以打电话吗？可以，请坐。
+Spoken prompts and guest notes distinguish polite phone requests (`可以打电话`), happy (`很高兴`) and busy (`很忙`), including negated distractors (`不忙`, `不打电话`), with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 114 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 打电话 (24), 高兴 (57), 可以 (102), 忙 (118), 请 (165) and 请问 (166).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Tea House with daily meals, meal times and cooking exchanges (7.1, 7.2 and 7.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 40 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 120 web tests, production web build, and 4 Playwright Welcome Pavilion journeys on desktop and 360-pixel mobile Chromium passed.
+All 18 new Kokoro recordings (`welcome-requests-01.mp3` through `welcome-requests-18.mp3`) decoded cleanly with FFmpeg.
+The exported 8,725,412-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four guest-desk nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 28 Village Gate place descriptions
+
+**Describe village places** (`village-gate-1-2`) adds a second activity at the **Gate** landmark in chapter 6, bringing the catalog to 24 lessons across 18 landmarks.
+Pass **Find your way through the gate** and select **Describe village places** on the result screen or choose the second activity under **Gate** on the village map.
+The first Village Gate result retains **Travel to the next chapter** to Welcome Pavilion.
+
+Three miniature Blender models (`GatePlaceShop`, `GatePlaceRestaurant`, `GatePlaceCinema`) and an ivory guide board (`GatePlaceBoard`) stand west of Village Gate at `(-9.75, 3.20)`.
+Twelve words in six two-word steps precede the exchange 你喜欢商店吗？我喜欢，商店很新，很漂亮。
+Spoken prompts contrast a liked and disliked place while written guide cards pair all three places with three distinct qualities (很新, 很漂亮, 很好), with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 108 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 电影院 (38), 饭店 (51), 好 (71), 漂亮 (158), 商店 (174) and 新 (242).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Welcome Pavilion with simple inquiries, requests and expressing needs or feelings (6.2 and 6.3).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 39 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 119 web tests, production web build, and 4 Playwright Village Gate journeys on desktop and 360-pixel mobile Chromium passed.
+All 18 new Kokoro recordings (`gate-places-01.mp3` through `gate-places-18.mp3`) decoded cleanly with FFmpeg.
+The exported 8,413,460-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four neighborhood-stand nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 28 Weather Pavilion rain and snow
+
+Earlier uncommitted work on `codex/curated-first-numbers` was committed first as `f3eb1bb` (excluding `artifacts/`).
+**Check for rain or snow** (`weather-pavilion-1-2`) adds a second activity at the **Weather** landmark in chapter 5, bringing the catalog to 23 lessons across 18 landmarks.
+Pass **Read the village forecast** and select **Practice rain and snow** on the result screen or choose the second activity under **Weather** on the village map.
+The first Weather Pavilion result retains **Travel to the next chapter** to Village Gate.
+
+Four Blender forecast plaques (`RainTodayRain`, `RainTodaySnow`, `RainTomorrowRain`, `RainTomorrowSnow`) and an ivory forecast slip (`RainWeatherSlip`) stand east of Weather Pavilion at `(6.75, 6.20)`.
+Nine words in five short steps precede the exchange 明天天气怎么样？明天下雨，不下雪。
+Each spoken report and written forecast slip includes both the affirmed condition and its negated counterpart (下雨 / 不下雪 or 下雪 / 不下雨), with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 102 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 怎么样 (277), 下 (226), 雨 (267), 下雨 (230) and 雪 (251).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Village Gate with place descriptions and preferences (5.1, 5.2 and 5.3).
+
+Verification after edits on `codex/curated-first-numbers`: workspace typecheck, 38 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 118 web tests (`lesson.test.tsx` includes the Weather Pavilion result action), production web build, and 4 Playwright Weather Pavilion journeys on desktop and 360-pixel mobile Chromium passed.
+All 15 new Kokoro recordings (`weather-rain-01.mp3` through `weather-rain-15.mp3`) decoded cleanly with FFmpeg.
+The exported 8,215,524-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the five rain-and-snow scene nodes.
+OCR delegate review caught and fixed a duplicate mesh binding in `rain-fall` in `apps/web/src/drills/lesson-vocabulary.tsx`.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 25 Supply Stall size shelf
+
+**Choose the right size** adds a second activity at the **Shop** landmark in chapter 4.
+From the saved Notice Board lesson, finish **Find the class time**, travel to **Fill a school supply order**, pass it and choose **Practice item sizes**.
+The first Supply Stall result also retains the route to the Weather Pavilion.
+
+Four Blender models let the learner tap a large or small schoolbag or cup to hear a word, then select the matching item in practice and the quiz.
+Opening the shelf label reveals the item's name and size in Chinese.
+Nine words precede the exchange 你要大的还是小的？我要小的。
+Spoken requests and written labels have separate corrections and scheduled reviews.
+
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 97 of 300 Level 1 vocabulary rows directly to taught forms, including the new matches 大, 小 and 要.
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) adds rain and snow to the Weather Pavilion through a question, a spoken forecast and a written forecast.
+Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+The workspace typecheck, 32 focused API tests and 117 web tests passed.
+All 15 new recordings decoded, and the exported scene preserves all 24 existing stop, sound and lantern transforms.
+The pilot verification checkpoint is the isolated Compose project on port 5174, with baseline evidence and the refresh script under `$env:TEMP/hanzi-stall-sizes-world`.
+
+## November 25 Notice Board class time and place
+
+The [local pilot](http://127.0.0.1:5174/) serves 22 lessons at 18 landmarks.
+Resume **Find the class time** and finish it, then choose **Practice class time and place** on the result screen.
+Either saved edition unlocks the new activity, and Supply Stall remains available.
+The pilot's active Notice Board session is on version 1 at learning step 0.
+
+The new lesson teaches six word pairs before asking when and where class meets.
+Tap the notice board or use **Open class posting** to read the schedule.
+The quiz checks both details by ear and in print, with a separate correction and scheduled review for each skill.
+The updated camera keeps the paper visible on desktop and phone. [Phone screenshot](../artifacts/curated-first-numbers/class-location-mobile/lesson-finds-the-class-tim-34c28-ard-and-reviews-both-skills-mobile/class-posting.png)
+
+The workspace typecheck, 31 focused API tests, 117 web tests and three Notice Board browser journeys on both desktop and 360-pixel mobile Chromium passed.
+The journeys covered the original lesson, saved edition, physical and keyboard opening, slow audio, reload, correction, mobile fallback and scheduled review.
+The pilot served all 31 Notice Board recordings byte for byte, including all 18 new recordings.
+All earlier catalog entries and database fingerprints for five sessions, 17 reps, 11 review states and 1,486 atoms matched after the refresh and live checks.
+
+The [Level 1 inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) directly matches 94 of 300 rows to taught words.
+The three new direct matches are 哪里, 时间 and 书店.
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Supply Stall with object sizes in spoken requests and written labels.
+Mandarin-speaker validation of the audio, assessed speaking and an unseen Level 1 mock remain open.
+
+## November 25 Village School family introductions
+
+The [local pilot](http://127.0.0.1:5174/) serves 21 lessons at 18 landmarks.
+**Introduce your family** is the fourth activity at **Meet**, the Village School map pin.
+From the verified pilot save, finish Notice Board, return to **Meet**, pass age and nationality, then select **Start next subchapter**.
+The original Notice Board session is on version 1 at learning step 0.
+
+Six word pairs introduce the vocabulary before the exchange 这是谁？这是我的姐姐。
+The learner identifies the nearby or farther relative by ear and taps the 3D school desk to read a family note.
+The printed pinyin for 谁 matches the voice's shuí reading.
+Listening and reading have separate quizzes, targeted corrections and scheduled reviews.
+
+The workspace typecheck, 30 focused API tests and 117 web tests passed.
+The nationality and family journeys passed on desktop and 360-pixel mobile Chromium, including desk interaction, saved-step reload, correction and both scheduled reviews. [Phone screenshot](../artifacts/curated-first-numbers/school-family/lesson-introduces-family-a-438bc--and-reviews-both-relatives-mobile/school-family-note.png)
+All 18 family MP3s decoded, and the pilot served all 63 school recordings byte for byte.
+All earlier lesson statuses and row fingerprints for five sessions, 17 reps, 11 review states and 1,486 atoms matched before refresh and after live checks.
+
+The [vocabulary inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 91 of 300 Level 1 rows directly to taught words.
+The next proposed [Notice Board task](curriculum/2026-11-22-hsk-1-task-descriptors.md) combines a class location with its time in spoken and written notices.
+Mandarin-speaker review, assessed speaking and an unseen Level 1 mock remain open.
+
+## November 24 Village School nationality lesson
+
+Village School now has three lessons under the **Meet** map pin.
+Passing **Ask a classmate’s age** unlocks **Ask a classmate’s nationality**.
+From the age result, **Start next subchapter** opens the exchange directly.
+Six pairs of words introduce the question 你是哪国人？ and four countries, including Indonesia.
+The learner hears a country, taps the school desk to find 国籍 on a student card, and practices both parts of the exchange aloud.
+Listening and reading have independent quizzes, targeted corrections and separate scheduled reviews.
+
+The [local pilot](http://127.0.0.1:5174/) serves 20 lessons across 18 landmarks.
+The active Notice Board session is still at version 1, learning step 0.
+The four age and nationality journeys passed on desktop and 360-pixel Chromium, including the 3D desk tap, saved-step reload, correction and later review. [Phone screenshot](../artifacts/curated-first-numbers/school-country/lesson-asks-a-classmate’s--5e9a8-en-country-and-student-card-mobile/school-nationality-card.png)
+The workspace typecheck, 29 focused API tests and 117 web tests passed.
+All 18 new MP3s decoded and the pilot served all 45 school recordings byte for byte.
+All prior lesson statuses and the row fingerprints for five sessions, 17 reps, 11 review states and 1,486 atoms matched before refresh and after the live checks.
+
+The [Level 1 inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 83 of the 300 source rows directly to taught forms.
+The [descriptor audit](curriculum/2026-11-22-hsk-1-task-descriptors.md) records the new personal-information evidence and proposes identifying family members in a short introduction next.
+Mandarin-speaker validation of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
+## November 24 Village School age lesson
+
+The [local pilot](http://127.0.0.1:5174/) has 19 playable lessons at 18 landmarks across 16 HSK 1 chapters.
+Choose **Meet** at Village School, then **Ask a classmate’s age**.
+Passing either edition of **Meet a classmate** unlocks both the age lesson and Notice Board.
+The pilot learner has an active Notice Board session at version 1, learning step 0.
+Finish that session and return to the map to start ages.
+
+Five vocabulary pairs introduce the sounds and written forms before the question 你几岁？
+The learner rehearses both sides of the exchange, hears a new age, and inspects the school desk card to distinguish age from student number.
+Listening and reading have separate quiz items, targeted corrections and scheduled reviews. [Phone screenshot](../artifacts/curated-first-numbers/school-age-final/lesson-learns-ages-at-Vill-510c1-and-reviews-both-age-skills-mobile/village-school-age.png)
+
+The workspace typecheck, 28 focused API tests and 117 web tests passed.
+The name, age and Notice Board browser journeys passed on desktop and 360-pixel Chromium.
+The packaged pilot served all 16 new clips and all 11 original name clips byte for byte.
+Snapshots before refresh, after refresh and after the read-only smoke test matched across five sessions, 17 reps, 11 review states and 1,486 atoms.
+The school-age API and web images use the existing pilot volume and port.
+When recreating the API, pass the existing pilot database password through the Compose environment.
+
+The [vocabulary inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now finds direct written-form matches for 79 of the 300 HSK 1 rows.
+The next proposed [personal-information task](curriculum/2026-11-22-hsk-1-task-descriptors.md) is country of origin in conversation and on a card.
+The phrase and grammar audit, Mandarin-speaker review and unseen Level 1 mock remain open before the HSK 2 and 3 rollout.
+
+## November 22 Festival Kitchen and Level 1 audit
+
+The [local pilot](http://127.0.0.1:5174/) serves 18 stops across 16 playable HSK 1 chapters.
+Pass Workshop and select **Cook** to enter [Festival Kitchen](curriculum/2026-11-21-hsk-1-festival-kitchen.md).
+Eight vocabulary steps introduce 15 words before the dialogue.
+Learners tap buns, dumplings or noodles to identify the dish a guest likes, then read a set menu to pair a dish with a drink.
+Both skills have independent quizzes, targeted corrections and scheduled reviews. [Mobile screenshot](../artifacts/curated-first-numbers/festival-kitchen-final/lesson-serves-the-preferre-109d2-et-menu-at-Festival-Kitchen-mobile/festival-menu.png)
+
+The workspace typecheck, 32 focused API tests and 117 web tests passed.
+First Numbers, Workshop and Festival Kitchen passed their desktop and 360-pixel mobile journeys on the final model.
+One mobile Workshop worker exited before the test body with Windows exit code 3221226505. The isolated mobile rerun passed.
+The packaged 7,575,376-byte GLB matched the Blender export, and all 21 Kitchen recordings decoded and matched the pilot bytes.
+All 18 map markers passed hit tests at 13 widths from 360 to 1280 pixels in both 3D and fallback views.
+The before, after and post-smoke row fingerprints matched for five sessions, 17 reps, 11 review states and 1,486 atoms.
+The saved Notice Board lesson remained on version 1, learning step 0.
+
+The [task audit](curriculum/2026-11-22-hsk-1-task-descriptors.md) maps all 59 Level 1 descriptors to current evidence and gaps.
+The [vocabulary inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) indexes all 300 Level 1 rows and finds 73 direct written-form matches.
+Next, extend Introductions with age questions, listening for age and reading age on a student card.
+Check phrase-level uses and assessment evidence for the remaining vocabulary, then continue the topic, grammar, recognition and writing mappings.
+Mandarin-speaker review, assessed speaking, physical-phone performance and an unseen Level 1 mock remain open. HSK 2 and 3 follow Level 1.
+
+## November 21 Workshop checkpoint
+
+The [isolated pilot](http://127.0.0.1:5174/) serves 17 map stops across 15 playable HSK 1 chapters.
+Passing School Yard unlocks **Find the right workplace** at [Workshop](curriculum/2026-11-21-hsk-1-workshop.md).
+The learner hears seven pairs of words, meets a doctor, and selects the model school, hospital or company to identify one parent's workplace.
+The shift board asks for a workplace using both a person and a time of day.
+Listening and reading have separate quiz items, corrections and scheduled reviews.
+
+The workspace typecheck, 31 focused API tests and 117 web tests passed.
+The School Yard and Workshop journeys passed on desktop and 360-pixel Chromium, including slow audio, model selection, keyboard disclosure, saved-step reload, targeted correction and later review.
+The mobile reading correction also ran with WebGL disabled. [Phone screenshot of the shift board](../artifacts/curated-first-numbers/workshop-final/lesson-finds-workplaces-by-ear-and-reads-shifts-at-Workshop-mobile/workshop-shift-board.png)
+All 20 Workshop MP3s decoded and matched the served recordings.
+The packaged 7,045,784-byte village GLB matched the Blender export.
+The Workshop marker sits at the top of the shift board so it clears the Shop marker on small screens.
+All 17 markers passed dot and label hit tests at 13 widths from 360 to 1280 pixels in both 3D and fallback views.
+The before, after and post-smoke row fingerprints matched for five sessions, 17 reps, 11 review states and 1,486 atoms.
+The [saved Notice Board lesson](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) remained on version 1 at learning step 0.
+
+Resume with **Festival Kitchen**, Level 1 task group 15 on PDF p. 8, covering traditional food and drink preferences and reading a menu.
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage of 14 of 15 Level 1 task groups.
+Completing Festival Kitchen still leaves the descriptor and character inventory, assessed speaking, Mandarin-speaker review, physical-phone performance and an unseen Level 1 mock to verify.
+HSK 2 and 3 follow Level 1.
+
+## November 21 School Yard checkpoint
+
+The [isolated pilot](http://127.0.0.1:5174/) serves 16 map stops across 14 playable HSK 1 chapters.
+Passing Classroom unlocks **Meet after class** at [School Yard](curriculum/2026-11-21-hsk-1-school-yard.md).
+Seven short vocabulary steps introduce 13 chunks before the dialogue.
+Learners tap a book, microphone or slate to answer a spoken question, then open individual student cards to find the right person's activity.
+Listening and reading have separate quiz items, corrections and scheduled reviews.
+
+The workspace typecheck, 30 focused API tests, 117 web tests and all four Classroom and School Yard desktop and mobile journeys passed.
+The School Yard journeys checked touch and mouse picking, slow pitch-preserving audio, saved-step reload, keyboard disclosure, both corrective paths and both later reviews.
+The 360-pixel journey completed the reading correction with WebGL disabled. [Phone screenshot](../artifacts/curated-first-numbers/school-yard/lesson-follows-after-class-f8dc4-tudent-cards-at-School-Yard-mobile/yard-student-cards.png)
+All 19 School Yard MP3s decoded and matched the served audio byte for byte.
+The packaged 6,681,856-byte GLB matched the Blender export.
+All 16 map dots and labels passed hit tests at 13 viewport widths from 360 to 1280 pixels in both map modes.
+Row fingerprints for five sessions, 17 reps, 11 review states and 1,486 atoms matched before refresh, after refresh and after the pilot checks.
+The [saved Notice Board lesson](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) remained on version 1 at learning step 0.
+
+Resume with **Workshop**, Level 1 task group 14 on PDF p. 8, covering basic work information.
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage of 13 of 15 Level 1 task groups.
+Broader school descriptions, scored speaking, Mandarin-speaker pronunciation review, physical-phone performance and the Level 1 mock assessment remain open.
+HSK 2 and 3 follow Level 1.
+
+## November 21 Classroom checkpoint
+
+The [isolated pilot](http://127.0.0.1:5174/) serves 15 stops across 13 playable HSK 1 chapters.
+Passing Garden unlocks [Classroom](curriculum/2026-11-21-hsk-1-classroom.md), which covers subjects and class times from Level 1 task group 12 on PDF pp. 7-8.
+Learners hear 11 chunks before the dialogue, tap three subject desks in response to a spoken study plan, and open the chalkboard to find a class by weekday and period.
+Each assessed skill has a targeted correction and a separate scheduled review.
+
+Workspace typecheck, 29 focused API tests, 117 web tests and four Garden and Classroom journeys passed on desktop and 360-pixel Chromium.
+The Classroom journeys exercised the desk and board models, slow audio, a saved-step reload, keyboard disclosure, quiz, correction and later review.
+The mobile reading correction ran with WebGL disabled.
+The [phone screenshot](../artifacts/curated-first-numbers/classroom-final/lesson-follows-a-student-a-10df4-ekly-timetable-at-Classroom-mobile/class-timetable.png) shows the open timetable.
+All 17 Classroom MP3s decoded and matched the audio served by the pilot byte for byte.
+The web image contained the verified Blender export.
+All 15 map dots and labels passed hit tests at 13 viewport widths from 360 to 1280 pixels in both 3D and fallback views.
+Before and after the refresh and final checks, row fingerprints matched for five sessions, 17 reps, 11 review states and 1,486 atoms.
+The [saved Notice Board lesson](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) remains on version 1, learning step 0.
+
+Resume with **School Yard**, Level 1 task group 13 on PDF p. 8, covering school information and after-school activities.
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage of 12 of 15 Level 1 task groups.
+Classroom still needs school identity, scored speaking and Mandarin-speaker review.
+Physical-phone performance checks for the 6.31 MB village model and Level 1 mock assessment remain open.
+HSK 2 and 3 follow Level 1.
+
+## November 21 Garden checkpoint
+
+The [isolated pilot](http://127.0.0.1:5174/) serves 14 stops across 12 playable HSK 1 chapters.
+Passing Clinic unlocks [Garden](curriculum/2026-11-20-hsk-1-garden.md), which maps its vocabulary and activities to Level 1 task group 11 on PDF p. 7.
+The learner hears 12 words and phrases in pairs before the dialogue, taps the book, microphone or TV to identify a parent's preference, and reads a three-line activity program using both time and place.
+The quiz, targeted correction and scheduled review assess listening and reading separately.
+
+The workspace typecheck, 28 focused API tests and 117 web tests passed.
+Desktop and 360-pixel Chromium journeys exercised the Garden objects, slow playback, reload, quiz, both correction paths and later reviews.
+On the phone, the learner also completed the reading correction with WebGL disabled.
+The [phone screenshot](../artifacts/curated-first-numbers/garden-mobile/lesson-matches-family-hobb-942e8--a-time-and-place-at-Garden-mobile/garden-program.png) shows the open program.
+The isolated pilot served all 18 checked MP3s byte for byte, and its web image contained the verified Blender export.
+The fallback Garden pin moved clear of Shop, and pin sizing now follows the map column width.
+All 14 dots and labels passed browser hit tests in both rendered and fallback maps at 13 viewport widths from 360 to 1280 pixels.
+Before refresh and after the final checks, row fingerprints matched for five sessions, 17 reps, 11 review states and 1,486 atoms.
+The [saved Notice Board lesson](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) was verified at version 1, learning step 0.
+
+Resume with **Classroom**, Level 1 task group 12, covering school subjects and class schedules.
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage of 11 of the 15 Level 1 task groups.
+Garden still needs spoken activity arrangements, speaking assessment and Mandarin-speaker review.
+Physical-phone performance checks for the 6.03 MB village model remain open.
+HSK 2 and 3 are planned after Level 1 coverage and its mock assessment.
+
+## November 20 Clinic checkpoint
+
+The [pilot map](http://127.0.0.1:5174/) serves 13 stops across 11 playable HSK 1 chapters.
+Passing Market unlocks [Clinic](curriculum/2026-11-20-hsk-1-clinic.md).
+The learner hears ten chunks in pairs before the clinic exchange, distinguishes the speaker's wish from a question addressed to someone else, and reads the morning or afternoon entry on a clipboard.
+Both listening and reading have an independent quiz item, correction and scheduled review.
+Speaking is practiced privately.
+The clipboard is supplementary reading for an oral syllabus task.
+
+Workspace typecheck, 27 focused API tests, 117 web tests and six desktop and 360-pixel Chromium journeys passed.
+Clinic journeys covered direct model taps, pitch-preserving slow playback, reload, keyboard use, both corrective paths and both later reviews.
+The phone finished its reading correction with WebGL disabled.
+All 16 MP3s decoded and matched the pilot responses byte for byte.
+The final village asset matched the copy in the preview image.
+All 13 map dots and labels passed hit tests at 360, 390, 420 and 1280 pixels, including the 360-pixel fallback.
+The preview refreshed with identical fingerprints for five sessions, 17 reps, 11 review states and 1,486 atoms.
+The [saved Notice Board lesson](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) still opens on version 1, learning step 0.
+The [phone screenshot](../artifacts/curated-first-numbers/clinic/lesson-hears-a-patient’s-w-505a1-ds-the-daily-plan-at-Clinic-mobile/clinic-plan.png) shows the open clipboard and model choices.
+
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage of ten of 15 Level 1 task groups.
+Resume with **Garden**, Level 1 task group 11 on PDF p. 7.
+Teach leisure activity vocabulary before asking the learner to hear a preference or read an activity's time or place.
+Clinic still needs doctor's instructions, reassurance, offers to visit, scored speaking and Mandarin-speaker review.
+
+## November 20 Market checkpoint
+
+The [pilot map](http://127.0.0.1:5174/) serves 12 stops across ten playable HSK 1 chapters.
+Passing Village Station unlocks [Market](curriculum/2026-11-20-hsk-1-market.md).
+The learner explores a milk carton, loaf and cup, hears ten words in pairs, and uses numbered price tiles and a shelf card to answer questions.
+The listening task asks for the price of one of two named products.
+The reading task asks which of three goods matches a written price.
+Each skill has its own correction and scheduled review.
+
+The API and web preview containers use the original database volume.
+Before and after fingerprints matched for five sessions, 17 reps, 11 review states and 1,486 atoms.
+The [saved Notice Board lesson](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) remains on version 1, learning step 0.
+All 16 Market MP3s decoded and matched the preview's response bytes.
+All 12 markers and labels were reachable at widths of 360, 390, 420 and 1280 pixels, including the 360-pixel fallback map.
+Workspace typecheck, 26 focused API tests and 117 web tests passed.
+Six desktop and phone journeys passed across Weather Pavilion, Tea House and Market.
+Both Market journeys passed again after separating the listening keys from the reading display.
+They covered all six selectable models, slow playback, reload, keyboard disclosure, targeted correction and two due reviews.
+The phone journey also completed the reading correction with WebGL disabled.
+The final [desktop](../artifacts/curated-first-numbers/market/counter/lesson-shops-by-spoken-pri-15e67-nted-shelf-labels-at-Market-desktop/market-shelf.png) and [phone](../artifacts/curated-first-numbers/market/counter/lesson-shops-by-spoken-pri-15e67-nted-shelf-labels-at-Market-mobile/market-shelf.png) screenshots show the open shelf labels.
+
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage of nine of 15 Level 1 task groups.
+Continue with **Clinic**, Level 1 task group 10 on PDF p. 7.
+Verify the source descriptors and vocabulary rows before authoring the clinic exchange, reading task and independent assessments.
+Market still has open descriptors for stock, purchase intentions and dates on labels.
+Scored speaking, Mandarin-speaker audio review, and HSK 2 and 3 remain planned.
+
+## November 20 Village Station checkpoint
+
+The [pilot map](http://127.0.0.1:5174/) serves eleven stops across nine HSK 1 chapters.
+Passing Tea House unlocks [Village Station](curriculum/2026-11-20-hsk-1-village-station.md).
+Learners hear ten words and time expressions in pairs, choose the vehicle for the requested leg of a spoken trip, and tap a paper ticket to find the departure time for a train or flight.
+The train and flight appear on separate lines and change position between listings.
+The three vehicles and clock faces accept direct taps, and each has a labeled control.
+Listening and reading have separate quiz items, corrective practice and scheduled reviews.
+
+The web and API preview containers were refreshed on the existing database volume.
+Before and after fingerprints matched for five sessions, 17 reps, 11 review states and 1,486 atoms.
+The [saved Notice Board session](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) still opens at its original learning step.
+All 16 station recordings decoded and matched the served MP3s byte for byte.
+All eleven map markers and labels were reachable at 360, 390, 420 and 1280 pixels and at 360 pixels with WebGL disabled.
+The workspace typecheck, 25 focused API tests and 117 web tests passed.
+Six desktop and 360-pixel Chromium journeys passed across Weather Pavilion, Tea House and Village Station.
+The station journeys tested all three vehicle models and clocks, ticket reopening after reload, both corrective paths and both due reviews.
+The phone journey finished the reading correction with WebGL disabled.
+Station screenshots are in `artifacts/curated-first-numbers/village-station`.
+
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage of eight of the 15 Level 1 task groups.
+Resume with **Market**, Level 1 task group 9 on PDF p. 7.
+The [implementation plan](superpowers/plans/2026-11-18-guided-mandarin-adventure-hsk-1-3.md) calls for understanding spoken product information and reading a product label.
+Teach product and price vocabulary before the exchange and distinguish this lesson from Supply Stall's item-and-quantity practice.
+Mandarin-speaker audio review and scored speaking remain open.
+
+## November 20 Tea House checkpoint
+
+The [pilot](http://127.0.0.1:5174/) serves ten stops across eight HSK 1 chapters.
+Passing Welcome Pavilion unlocks [Tea House](curriculum/2026-11-19-hsk-1-tea-house.md).
+Learners hear ten words in pairs, listen to a guest, and fill a written slip by picking a tray with the right food and drink.
+Listening and reading have separate quiz items, corrective practice and scheduled reviews.
+Speaking is rehearsed privately.
+The [saved Notice Board session](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) remains at its original opening step.
+
+All 16 Tea House recordings decoded and matched the pilot responses byte for byte.
+The Blender Python source produced a 4.13 MB village with individually selectable foods, drinks, trays and a paper slip.
+The preview restarted on its existing database volume.
+Learner data fingerprints matched across the update for five sessions, 17 reps, 11 review states and 1,486 atoms.
+The 24 focused API tests, 117 web tests and workspace typecheck passed.
+Six browser journeys passed across desktop and 360-pixel Chromium for Weather Pavilion, Welcome Pavilion and Tea House.
+The Tea House journeys used all four 3D trays, reopened the saved slip, recovered from a missed quiz item and completed both due reviews.
+The mobile journey also completed reading correction with WebGL disabled.
+The Tea marker initially covered part of the Shop label on narrow phones.
+The smaller marker keeps a touch target at least 44 pixels wide and high.
+All ten marker centers and labels passed pointer checks in the live pilot at 360, 390, 420 and 1280 pixels, and at 360 pixels with WebGL disabled.
+Tea House screenshots are in `artifacts/curated-first-numbers/tea-house`.
+
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage of seven of the 15 HSK 1 task groups.
+Continue with **Village Station**, Level 1 task group 8 on PDF pp. 6-7.
+The [implementation plan](superpowers/plans/2026-11-18-guided-mandarin-adventure-hsk-1-3.md) calls for a spoken travel arrangement and a written departure detail.
+Teach the necessary words in pairs before the exchange and use the ticket and departure board as scene controls.
+Mandarin-speaker audio review, scored speaking, the remaining HSK 1 requirements and the HSK 2-3 chapters remain open.
+
+## November 19 Welcome Pavilion checkpoint
+
+[Welcome Pavilion](curriculum/2026-11-19-hsk-1-welcome-pavilion.md) follows Village Gate as stop nine and HSK 1 chapter seven.
+Learners tap the visitor and host to hear phrases in pairs, take the host's part in a conversation, open the envelope and reply to a written message.
+Each skill has its own quiz item, corrective practice and scheduled review.
+The map's Study desk and courtyard navigation now sit below the map so they cannot cover a stop on a narrow screen.
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage for six of the 15 Level 1 task groups.
+Learners can rehearse speaking privately.
+Speaking assessment and a Mandarin speaker's review of the recordings remain open.
+
+The [isolated pilot](http://127.0.0.1:5174/) serves all nine stops.
+The [saved Notice Board session](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) still opens at its original learning step.
+Only the pilot API and web containers were replaced.
+Before and after fingerprints matched for five sessions, 17 reps, 11 review states and 1,486 atoms.
+All 12 Welcome MP3s decoded and matched the files served by the pilot byte for byte.
+All nine overview markers were reachable in desktop Chromium, 360-pixel Chromium and the 360-pixel fallback.
+Workspace typecheck, 23 focused API tests, 117 web tests and six desktop and mobile browser journeys passed.
+The Welcome journeys tapped both figures and the letter, reopened a saved step, corrected missed replies and completed both due reviews.
+The phone test completed correction with WebGL disabled.
+Screenshots are in `artifacts/curated-first-numbers/welcome-pavilion`.
+
+The next destination in the [implementation plan](superpowers/plans/2026-11-18-guided-mandarin-adventure-hsk-1-3.md) is **Tea House**, Level 1 task group 7 on PDF p. 6.
+Use the [improvement plan](superpowers/plans/2026-11-19-beginner-vocabulary-pacing.md) to introduce its food and drink vocabulary in pairs before presenting a spoken preference or written choice.
+
+## November 19 Village Gate checkpoint
+
+The isolated [pilot map](http://127.0.0.1:5174/) now lists eight stops across six HSK 1 chapters.
+The [saved Notice Board learner](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) can continue through Supply Stall and Weather Pavilion to unlock [Village Gate](curriculum/2026-11-19-hsk-1-village-gate.md).
+At the gate, three pairs of words precede the first exchange.
+Learners hear the guide describe a school or supermarket and follow a place name and arrow on a Chinese sign.
+The two skills have independent quizzes, targeted correction, and separate scheduled reviews.
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage of five of 15 Level 1 task groups.
+
+The preview database container had stopped between sessions.
+It restarted on its original volume, with five saved sessions, 17 reps, 11 review states and 1,486 atoms matching the previous checkpoint.
+The gate needs no migration or reseed.
+Workspace typecheck, 22 focused API tests, all 117 web tests, and both preview image builds passed.
+The 12 gate recordings include six isolated words and six lines of speech, played at 0.65x in the lesson.
+Every served gate recording matched its packaged MP3, and the learner data fingerprints matched across the refresh.
+Desktop and 360-pixel Chromium journeys selected both carved arrows, recovered from a wrong turn, and completed both scheduled reviews.
+The phone journey also finished correction with WebGL disabled.
+All eight map markers passed pointer checks on the running preview in desktop, narrow mobile, and narrow fallback layouts.
+The gate screenshots are under `artifacts/curated-first-numbers/gate-signpost`.
+Mandarin-speaker review and scored speaking remain open.
+
+Resume at **Welcome Pavilion**, Level 1 task group 6 on PDF p. 6, in the [HSK 1 chapter map](curriculum/2026-11-18-hsk-1-chapter-map.md).
+Reuse 你好 from Introductions and teach the response pairs 谢谢 / 不客气 and 对不起 / 没关系 before asking learners to select a reply in a conversation or short message.
+The vocabulary rows are 147, 241, 14, 45 and 120 respectively in the [pinned syllabus](curriculum/2026-11-18-hsk-3-0-coverage.md).
+The [implementation plan](superpowers/plans/2026-11-18-guided-mandarin-adventure-hsk-1-3.md) and [improvement plan](superpowers/plans/2026-11-19-beginner-vocabulary-pacing.md) track the remaining course through HSK 3.
+
+## November 19 Weather Pavilion checkpoint
+
+The isolated [village preview](http://127.0.0.1:5174/) has seven stops across five HSK 1 chapters.
+The saved [Notice Board session](http://127.0.0.1:5174/lesson-session/cmwm7k044001fvr4bo0q7k7br) was still on the v1 opening when checked.
+Pass Notice Board and Supply Stall to reach [Weather Pavilion](curriculum/2026-11-19-hsk-1-weather-pavilion.md).
+The weather board and thermometers introduce 天气, 很, 冷, and 热 before forecasts reuse 今天, 明天, and 下午 from Notice Board.
+Listening and reading each have supported practice, independent assessment, correction, and a due review.
+Speaking practice is private and unscored.
+
+The preview database fingerprints matched for all five sessions, 17 reps, 11 review states, and 1,486 atoms.
+All ten weather recordings decoded locally and matched the served bytes.
+Workspace typecheck, 117 web tests, 21 focused API tests, and the API and web image builds passed.
+Desktop Chromium and a 360-pixel touch viewport exercised both live thermometer meshes, quiz correction, and both scheduled reviews.
+The mobile journey also completed in reduced motion with WebGL disabled after the vocabulary steps.
+The served map passed pointer hit checks for all seven stop markers at 1280 and 360 pixels, including the narrow fallback map.
+The mobile fallback regression covers pausing, tapping Resume, and returning to the same vocabulary step without horizontal overflow.
+One desktop Supply Stall worker exited before its test body with Windows status 0xC0000409 and passed on its isolated rerun.
+See `artifacts/curated-first-numbers/weather-release` for both interactive lesson screenshots.
+
+Resume at **Village Gate**, task group 5 on PDF p. 6, in the [chapter map](curriculum/2026-11-18-hsk-1-chapter-map.md).
+Source starting points include 超市 (Level 1 row 19, PDF p. 80), 学校 (row 250, p. 86), 哪儿 (row 134, p. 83), and 在 (row 272, p. 86).
+Teach location vocabulary before short exchanges, then independently assess understanding a place description and reading a sign.
+The [coverage ledger](curriculum/2026-11-18-hsk-3-0-coverage.md) records partial coverage of four of 15 HSK 1 task groups.
+Mandarin-speaker pronunciation review, scored speaking, and the remaining HSK 1-3 curriculum are open in the [rollout plan](superpowers/plans/2026-11-18-guided-mandarin-adventure-hsk-1-3.md).
+
+## Earlier November 19 map and curriculum checkpoint
+
+The isolated [village preview](http://127.0.0.1:5174/) serves six stops across four HSK 1 chapters on `codex/curated-first-numbers`.
+Introductions and Notice Board v2 teach short groups of words with isolated slow recordings before a dialogue, supported practice, independent quiz, correction, and review.
+The saved preview Notice Board v1 session was at step 0 after refresh and showed **Start updated lesson**.
+That action keeps the session ID and requires an untouched opening, while a progressed historical session resumes on its original version.
+The shared Three.js canvas now follows the learner between the village map, lesson, study desk, and Practice Courtyard, and the Blender Python source includes the calendar, clock, bell, and supply counter.
+The [Supply Stall](curriculum/2026-11-19-hsk-1-supply-stall.md) unlocks after Notice Board and tests item identity and quantity in spoken and written orders.
+
+The preview refresh matched before-and-after fingerprints for five sessions, 17 reps, 11 review states, and 1,486 atoms.
+All 36 contextual MP3 responses matched their packaged files, and the saved session showed the update action at desktop and 360-pixel widths.
+Workspace typecheck, 117 web tests, targeted API tests, both Docker builds, and the desktop and mobile contextual journeys passed.
+One full-run mobile First Numbers worker exited before its test body with Windows status 0xC0000409, and the isolated rerun passed.
+The final six targeted browser runs passed, including saved-session opt-in, Notebook return, WebGL loss and recovery, and a mobile no-WebGL Supply Stall journey with reduced motion.
+Verification artifacts are under `artifacts/curated-first-numbers/vocabulary-final` and `mobile-vocabulary-rerun` within the same artifacts folder.
+The installed application remains on its separate deployment.
+
+Resume with Weather Pavilion in the [HSK 1 chapter map](curriculum/2026-11-18-hsk-1-chapter-map.md).
+Use task 4 on PDF pp. 5–6 and the Level 1 vocabulary rows for 天气 (208), 冷 (109), 热 (169), and 很 (79) when authoring the weather descriptions.
+The [improvement plan](superpowers/plans/2026-11-19-beginner-vocabulary-pacing.md) tracks remaining interactions and coverage checks, and the [rollout](superpowers/plans/2026-11-18-guided-mandarin-adventure-hsk-1-3.md) tracks the unfinished course through HSK 3.
+
+## Guided Mandarin adventure rebuild checkpoint (2026-11-18)
+
+### Earlier planning checkpoint for map-based adventure and beginner vocabulary pacing (2026-11-19)
+
+The [improvement plan](superpowers/plans/2026-11-19-beginner-vocabulary-pacing.md) compares the November 18 rollout with the live preview and defines the next implementation steps.
+The open Notice Board lesson, Find the class time, is still version 1 at the dialogue-first opening.
+Teach the day, clock, class, and question chunks in short steps before the dialogue, then check Introductions for the same ordering issue before expanding to Supply Stall.
+The planned map now connects lesson objects, independent quizzes, return visits, Notebook, and the Practice Courtyard through guided travel.
+Use Notice Board as the first complete test of that journey with calendar, clock, and bell interactions.
+The changes are planned and the existing preview remains available for comparison.
+
+### Writing self-check
+
+Haga reported being blocked while writing 一.
+The active preview lesson was on Recall one, a required handwriting practice step before the quiz.
+Authored handwriting practice, quiz, and corrective quiz now show a separate model after the learner draws and allow an explicit right or wrong decision.
+An incorrect practice decision leaves the step open for another drawing.
+An incorrect quiz decision enters the existing correction flow.
+The server records these quiz results as self-reported and keeps verified mastery and ordinary writing review on the existing automatic grader.
+The isolated preview was refreshed at `http://127.0.0.1:5174/` with the saved lesson position intact.
+
+### Notice Board increment
+
+The [Notice Board](curriculum/2026-11-18-hsk-1-notice-board.md) is live at the fifth stop in the isolated preview and unlocks after Introductions.
+The Blender Python world export includes a notice board with its own map anchor and lesson camera.
+The lesson teaches listening for a day and time, reading a class notice, and matching the hour to a clock, with separate scored objectives and fresh corrective and review questions.
+Six preview clips use the existing pinned Kokoro pipeline and 0.65x pitch-preserving playback.
+Local speech recognition recovered the expected day and hour in each relevant clip, with Mandarin-speaker review and scored speaking pending.
+Workspace typecheck, both Docker builds, 117 web tests, 13 targeted API tests, and four browser journeys for Introductions and Notice Board passed.
+The preview refresh preserved the active First Numbers step, Match the sound, and the Session, Rep, ReviewState, and Atom row snapshots.
+The next topic is basic item information at the Supply Stall in the HSK 1 chapter map.
+
+### Introductions increment
+
+The Village School is the fourth map stop and unlocks after the First Numbers writing lesson passes.
+It adds an original two-line dialogue, student cards, supported practice, a two-objective quiz, targeted correction, and fresh review questions.
+The new dialogue is synthesized with Kokoro for preview, with source and generation instructions in [recordings](../apps/api/src/media/recordings/README.md).
+Private model-and-repeat speaking practice is available, while scored speaking and human pronunciation review remain release work.
+Contextual listening and reading use their own stable objective IDs, existing Session and Rep records, and FSRS.
+The objective records are created only when the new lesson starts, so reopening an existing lesson or updating the preview does not modify the corpus.
+The isolated preview at `http://127.0.0.1:5174/` serves the school stop and all six dialogue clips.
+The saved First Numbers step was Match the sound at the final refresh, and the full session and catalog responses matched before and after that refresh.
+An earlier read-only snapshot across the first working school deployment also matched the Session, Rep, ReviewState, and Atom rows.
+Workspace typecheck, both Docker builds, 117 web tests, and 15 targeted API tests passed.
+Desktop and 360-pixel mobile Chromium passed the First Numbers journeys and the separate Introductions journeys through correction and submitting the two later reviews.
+Local speech recognition recovered the intended phrase and name for each of the six preview clips, with human pronunciation review still pending.
+The [HSK 1 chapter map](curriculum/2026-11-18-hsk-1-chapter-map.md) tracks all 15 task groups and identifies the remaining curriculum work.
+The [Notice Board](curriculum/2026-11-18-hsk-1-notice-board.md) covers the time portion of basic event information.
+
+Resume on `codex/curated-first-numbers` at base `8d9c750` in the `curated-first-numbers` worktree.
+The dirty worktree contains the implemented first-numbers pilot, slow audio, adventure-map preview, and rebuild design draft.
+Preserve those changes when resuming.
+Read the [rebuild design](superpowers/specs/2026-11-18-guided-mandarin-adventure-rebuild-design.md) for the accepted direction, curriculum coverage map, and delivery order.
+
+Haga asked to rebuild the learner experience while carrying over the curriculum and saved progress.
+Haga chose guided scenes with interactive objects, learning and practice in place, and a focused quiz before opening the next destination.
+Haga requested headless Blender Python for asset generation, edits, animation, and export.
+Haga selected a course through HSK 3.0 Level 3 after asking for explicit curriculum completeness.
+The [implementation plan](superpowers/plans/2026-11-18-guided-mandarin-adventure-hsk-1-3.md) records the delivery order and verification steps.
+The [coverage baseline](curriculum/2026-11-18-hsk-3-0-coverage.md) pins the updated official PDF and records the source map, 1,000 vocabulary rows, 250 writing characters, 655 recognition characters, and 54 task groups.
+The updated PDF's recognition entries match the existing seed exactly in identity and order.
+The [Introductions draft](curriculum/2026-11-18-hsk-1-introductions.md) starts the contextual listening, reading, and speaking work for Level 1.
+The isolated pilot now opens to the live Three.js Jade Village and uses the same world across all three First Numbers lessons, adaptive study, and due review.
+The map anchors the three stops to Blender landmarks, and the HTML controls follow the landmarks when the camera rotates.
+The Lantern Courtyard supports direct mesh picking for available lesson sounds and supported listening answers, with HTML controls for keyboard and fallback use.
+The API now plays [native recordings](../apps/api/src/media/recordings/README.md) for 一, 二, and 三 using the existing audio IDs and 0.65x lesson playback.
+
+### Verified state
+
+- Docker Desktop was restarted and the existing `chinese-curated-pilot-preview` containers were started from their saved state.
+- The pilot at `http://127.0.0.1:5174/` returned HTTP 200 for home, health, and catalog.
+- The catalog shows one chapter with 6-, 4-, and 5-question lessons and the listening lesson in progress.
+- The preview contains all 655 pinned HSK recognition characters (246 / 125 / 284) with zero missing or extra forms.
+- Read-only PostgreSQL queries returned matching corpus fingerprints on both databases for atom identity and seed order, prerequisite relationships, audio mappings, and writing reference identity and provenance.
+- The [coverage baselines](superpowers/specs/2026-11-18-guided-mandarin-adventure-rebuild-design.md#curriculum-coverage-and-completion) are 1,482 atoms, 4,056 relationships, 1,182 audio mappings, and 24 writing references.
+- Claude Code's last project handoff was the installed upgrade on November 8, 2026, in session `3787085d-e71d-42c5-84fd-9b163c3f462a`.
+- The November 18 check confirmed its installed image IDs, HTTP 200 for installed home and health, HTTP 404 for the pilot catalog on `5173`, and eight pending reps in the installed database.
+- The [Blender Python generator](../art/blender/build-lantern-courtyard.py) creates the editable `lantern-courtyard.blend`, browser `lantern-courtyard.glb`, and rendered `lantern-courtyard.png`.
+- Both complete First Numbers Playwright journeys passed with an active WebGL canvas on desktop and 360-pixel mobile, including desktop orbit with anchored pins, 44-pixel lantern targets, answer recovery, correction, handwriting, and due review.
+- Both legacy session start, reload, and completion cases passed with the shared practice scene.
+- The live 360-pixel preview played the native sān recording at 0.65x with pitch preservation under reduced motion and again with WebGL disabled.
+- A desktop canvas-only click also played the native sān clip through the lantern mesh.
+- The web suite passed 117 tests and the targeted API media and lesson suites passed 13 tests.
+- The API and web Docker builds passed.
+- Only the isolated preview API and web images were refreshed.
+- Read-only verification matched all six number media routes to their expected source MP3 bytes and confirmed the saved Hear three response was unchanged across the update.
+- The live 2.62 MB GLB has the bridge, six HTML label anchors, and independent activation clips for `Lantern_01`, `Lantern_02`, and `Lantern_03`.
+
+### Resume the HSK 1-3 rebuild
+
+1. Continue at Weather Pavilion after the verified Supply Stall increment, using the [map and vocabulary improvement plan](superpowers/plans/2026-11-19-beginner-vocabulary-pacing.md).
+2. Extend the notebook and link the existing material to the rebuilt study paths.
+3. Profile the scene on physical devices and continue the level-by-level curriculum and progress verification in the [HSK 1-3 rollout](superpowers/plans/2026-11-18-guided-mandarin-adventure-hsk-1-3.md).
+4. Keep session, response, unlock, and FSRS state server-authoritative, and verify old open sessions and progressed data before any approved installed switch.
+
+Use health and catalog reads to recheck the running state after an interruption.
+Keep protected learner state out of disposable tests, and avoid using `GET /sessions/current` as a health check because it can update pending reps.
+
+## Curated first-numbers pilot (2026-11-18)
+
+Work is in the linked worktree on `codex/curated-first-numbers`, based on merged master `8d9c750` (PR #7).
+The pilot adds a chapter path on Today and three subchapters for listening, character recognition, and handwriting of 一, 二, and 三.
+Each teaching block precedes its 6-, 4-, or 5-question group quiz.
+Misses lead to focused practice and fresh questions for the missed objectives, with additional rounds started explicitly.
+A passed subchapter unlocks the next immediately, while later FSRS review uses only assessed pairs from passed lessons.
+Corrective answers and authored quiz answers within 24 hours of the last rating are recorded without adding another spaced-review rating or mastery success.
+Legacy sessions resume through their existing flow, including a session already open before upgrade.
+Migration `20261118010000_curated_lessons` adds nullable lesson fields, defaults, and indexes to Session and Rep.
+The pilot reuses the seeded corpus, audio mappings, and writing references.
+No installed upgrade, reseed, or progress reset was performed.
+Mandarin-speaker review of the generated pronunciation references and beginner-facing language is pending before learner release.
+The ordered gate passed contracts (51), domain (91), scheduler (9), Python (127), API (197), web (112), typecheck, and the web build.
+After the empty-session review fix, the affected lesson, migration, and legacy API suites passed 42 tests.
+Compose validation passed and all three Docker images built with the separate project name `chinese-curated-pilot-check`.
+Both complete pilot journeys passed on desktop and 360-pixel mobile Chromium, including real pointer handwriting, a targeted correction, reload and lost-response recovery, and a due review with a failed playback followed by a successful replay.
+The full Playwright run passed 93 of 94 cases.
+The mobile enclosure assembly case ended before its body ran when the Windows worker exited with `0xC0000409`.
+The exact case passed both isolated reruns with no assembly code change.
+An independent reviewer used Open Code Review delegate mode because no OCR LLM endpoint was configured.
+The four findings were fixed and verified with regressions for hearing playback, saved receipts from a competing tab, empty graph starts, and failed recap audio.
+See `artifacts/curated-first-numbers/verification/` in the pilot worktree for the logs and review evidence.
+
+### Beginner listening feedback
+
+Haga found the isolated reference sounds too brief during the live pilot preview.
+The original three files run for 0.52 to 0.57 seconds, with roughly 0.18 to 0.24 seconds of voiced audio at the measured silence threshold.
+All pilot audio uses a single 0.65x playback speed with pitch preservation.
+This applies to teaching references, supported practice, scored quizzes, and reviews of pilot items.
+The preview web at `http://127.0.0.1:5174` was refreshed and the active lesson and saved position were verified afterward.
+Web unit tests passed (113), and the Docker web build passed with typecheck.
+Both Playwright pilot journeys passed with 0.65x playback verified in teaching, practice, quizzes, and due hearing review.
+A read-only 360-pixel Chromium check of the live preview verified one play button and 0.65x pitch-preserving playback and replay of an actual reference.
+
+### Illustrated adventure map
+
+Today now presents the first-numbers chapter as an interactive trail with listening, recognition, and writing stops.
+Learners can inspect locked stops, resume the current lesson, and view results for completed stops.
+The lesson page shows the current Learn, Practice, Quiz, or Correction stage and the position within the current set of steps or questions.
+The map uses the existing catalog and saved sessions for progression and requires no schema change.
+Independent OCR delegate review found three issues involving historical results, concurrent starts, and visible labels in accessible names.
+The fixes are covered by regressions, and the web suite passed 117 tests.
+The Docker web build passed, and the pilot and legacy resume journeys passed all four targeted browser cases across desktop and 360-pixel mobile.
+The isolated preview web was refreshed at `http://127.0.0.1:5174` using its existing API and database.
+Read-only smoke verified that the illustration loaded and three stops were selectable without mobile overflow.
+
+## Installed guided-learning upgrade (2026-11-08)
+
+Claude Code paused after deploying merged `8d9c750` to the installed API and web, before starting the first-numbers pilot.
+The November 18 check matched running images `d68ebeb574f3` (API) and `15966da663d3` (web) to the upgrade record.
+The before and after snapshots under `artifacts/guided-learning/installed-20261108/` matched by SHA-256.
+The read-only installed summary still returned eight pending reps in a legacy session.
+The installed `/api/lessons` endpoint returned 404.
+
 ## Guided learning review and commit, syllabus redesign status (2026-11-08)
 
 Haga asked to finish the leftover work in order: guided-learning review and commit, then the Plan 7 branch push and pull request, then the curated first-numbers pilot.
@@ -16,9 +786,10 @@ A guided retry, answered after feedback revealed the expected answer, was scored
 `e35bed5` keeps retries graded and recorded but stops them from changing FSRS state or verified successes, with a failing-first test; it also asserts that all 24 strokes in the real corpus have a meaningful character, closing the latent guided dead-end.
 The scoped re-review of `e35bed5` approved; the gate at `e35bed5` was API 187, Playwright study 36, Python 127, and the earlier unchanged results above.
 Deferred Low items: answered retries count toward the 40-rep daily goal and streak, and atom history lists a retry as verified evidence although it no longer counts.
-Not done here: an OCR LLM review (no endpoint configured) and a fresh installed upgrade; the installed app still runs the guided build from before `eb06534` and `e35bed5`.
+No OCR LLM endpoint was configured.
+The installed upgrade followed in the separate Claude Code session recorded above.
 
-The syllabus redesign is designed but not implemented.
+At the end of this review, the syllabus redesign had an approved design and plan pending implementation.
 Specs: `docs/superpowers/specs/2026-11-01-curated-subchapters-design.md` and `docs/superpowers/specs/2026-11-01-pilot-chapter-first-numbers.md`, approved by Haga on 2026-11-03.
 Plan: `docs/superpowers/plans/2026-11-03-curated-first-numbers-pilot.md`, seven tasks, none started; Mandarin-speaker pronunciation review is still required before release.
 Explainers: `docs/explainers/curriculum-current-2026-11-01.html` and `docs/explainers/pilot-chapter-first-numbers-2026-11-01.html`.

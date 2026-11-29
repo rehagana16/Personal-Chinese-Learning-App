@@ -146,12 +146,12 @@ it('retries file inspection and restarts only its stale cursor', async () => {
   expect(fetcher.mock.calls.every(([path]) => String(path).startsWith('/api/content/health'))).toBe(true);
 });
 
-it('links content health from the shell outside a session', async () => {
+it('opens content health inside the journey drawer outside a session', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => json(report('audio'))));
   window.history.replaceState(null, '', '/health');
   render(<App />);
   expect(await screen.findByRole('heading', { name: 'Content health' })).toBeVisible();
-  expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Content health' })).toHaveAttribute('href', '/health');
+  expect(screen.getByRole('button', { name: 'Back to Map' })).toBeVisible();
   window.history.replaceState(null, '', '/');
 });
 

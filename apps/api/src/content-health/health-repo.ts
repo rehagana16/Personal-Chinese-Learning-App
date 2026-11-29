@@ -87,7 +87,7 @@ export async function loadContentHealth(
 ): Promise<ContentHealth> {
   const snapshot = await db.$transaction(async (tx) => {
     const [atoms, edges, version] = await Promise.all([
-      tx.atom.findMany({ select: summarySelect }),
+      tx.atom.findMany({ select: summarySelect, where: { kind: { not: 'course-objective' } } }),
       tx.composition.findMany({ select: { parentId: true, childId: true } }),
       tx.contentVersion.findUnique({ where: { id: 1 }, select: {
         activeGraphDigest: true, sourceHashes: true, diagnostics: true,

@@ -2,19 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import type { Point, RepView, SampledStrokes } from '@app/contracts';
 import { clientPoint, sampleStroke } from './stroke-input.js';
 
-type Props = { rep: RepView; disabled: boolean; value: SampledStrokes; onChange: (value: SampledStrokes) => void; onDrawingChange?: (drawing: boolean) => void };
+type Props = { rep: Pick<RepView, 'id' | 'writing'> & Partial<Pick<RepView, 'atom'>>; instruction?: string; disabled: boolean; value: SampledStrokes; onChange: (value: SampledStrokes) => void; onDrawingChange?: (drawing: boolean) => void; selfCheck?: boolean };
 type Active = { pointerId: number; points: Point[]; target: SVGSVGElement };
 
 function path(points: readonly Point[]): string {
   return points.map(([x, y], index) => `${index ? 'L' : 'M'}${x} ${y}`).join(' ');
 }
 
-export function WritingDrill({ rep, disabled, value, onChange, onDrawingChange }: Props): React.JSX.Element {
+export function WritingDrill({ rep, instruction, disabled, value, onChange, onDrawingChange, selfCheck = false }: Props): React.JSX.Element {
   const prompt = rep.writing;
   const group = useRef<SVGGElement>(null);
   const active = useRef<Active | null>(null);
   const [draft, setDraft] = useState<Point[]>([]);
-  const [guidance, setGuidance] = useState('Draw each stroke in order. Your drawing is checked when you submit.');
+  const [guidance, setGuidance] = useState('');
 
   function cancel(): void {
     const captured = active.current;
@@ -27,7 +27,7 @@ export function WritingDrill({ rep, disabled, value, onChange, onDrawingChange }
   }
 
   useEffect(() => { if (disabled) cancel(); }, [disabled]);
-  useEffect(() => { cancel(); setGuidance('Draw each stroke in order. Your drawing is checked when you submit.'); }, [rep.id]);
+  useEffect(() => { cancel(); setGuidance(''); }, [rep.id]);
 
   function point(event: React.PointerEvent<SVGSVGElement>): Point | null {
     return group.current ? clientPoint(group.current, event.clientX, event.clientY) : null;
@@ -63,7 +63,7 @@ export function WritingDrill({ rep, disabled, value, onChange, onDrawingChange }
     if (length < 4) { setGuidance('Stroke too short. Draw a longer stroke.'); return; }
     if (value.length >= 32) { setGuidance('Maximum 32 strokes. Use Undo stroke or Clear drawing.'); return; }
     onChange([...value, sampleStroke(points)]);
-    setGuidance('Stroke added. Submit when finished, or use Undo stroke to revise.');
+    setGuidance(selfCheck ? 'Stroke added. Show the model when finished.' : 'Stroke added. Submit when finished, or use Undo stroke to revise.');
   }
 
   function interrupted(event: React.PointerEvent<SVGSVGElement>): void {
@@ -76,7 +76,9 @@ export function WritingDrill({ rep, disabled, value, onChange, onDrawingChange }
   const [x, y, width, height] = prompt.viewBox;
   const lines = [...value, draft].filter((stroke) => stroke.length >= 2);
   return <div className="writing-drill">
-    <p>{prompt.mode === 'trace' ? 'Trace the guide from first point to last point.' : `Recall ${rep.atom.meaning ?? rep.atom.label}${rep.atom.pinyin ? ` (${rep.atom.pinyin})` : ''}. Draw from memory.`}</p>
+    <p>{instruction ?? (prompt.mode === 'trace' ? 'Trace the guide from first point to last point.'
+      : rep.atom ? `Recall ${rep.atom.meaning ?? rep.atom.label}${rep.atom.pinyin ? ` (${rep.atom.pinyin})` : ''}. Draw from memory.`
+        : 'Draw from memory.')}</p>
     {prompt.representative && <p className="study-note">Representative stroke example</p>}
     <svg className="writing-surface" aria-label="Writing surface" role="img" viewBox={`${x} ${y} ${width} ${height}`} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={interrupted} onLostPointerCapture={interrupted}>
       <rect x={x} y={y} width={width} height={height} className="writing-paper" />
@@ -86,7 +88,9 @@ export function WritingDrill({ rep, disabled, value, onChange, onDrawingChange }
       </g>
       <defs><marker id="writing-direction" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" /></marker></defs>
     </svg>
-    <p role="status" className="study-note">{guidance}</p>
+    <p role="status" className="study-note">{guidance || (selfCheck
+      ? 'Draw first, then show the model to check your work.'
+      : 'Draw each stroke in order. Your drawing is checked when you submit.')}</p>
     <div className="writing-actions"><button className="study-button" type="button" aria-label="Undo stroke" disabled={disabled || value.length === 0 || !!active.current} onClick={() => onChange(value.slice(0, -1))}>Undo stroke</button><button className="study-button" type="button" aria-label="Clear drawing" disabled={disabled || value.length === 0 || !!active.current} onClick={() => onChange([])}>Clear drawing</button></div>
   </div>;
 }
