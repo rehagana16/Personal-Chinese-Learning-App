@@ -641,7 +641,7 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
               {step ? (
                 <button
                   type="button"
-                  className="study-button"
+                  className={question && !lockedAnswer ? 'study-button' : 'study-button primary'}
                   disabled={pending || !!unavailable || pendingReferences.size > 0 || drawing || !lessonAdvanceInput(view)}
                   onClick={advance}
                 >
