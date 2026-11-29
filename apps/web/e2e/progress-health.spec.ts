@@ -99,7 +99,7 @@ test.describe('map', () => {
     await page.getByRole('button', { name: 'Next atoms' }).click();
     await expect(page).toHaveURL(/cursor=/);
     await expect(choices).not.toHaveCount(0);
-    expect(await choices.first().getAttribute('aria-label')).not.toBe(first);
+    await expect(choices.first()).not.toHaveAttribute('aria-label', first!);
     expect(await choices.count()).toBeLessThanOrEqual(50);
     // Changing a filter drops the cursor but keeps the other filter.
     await page.getByLabel('State').selectOption('locked');

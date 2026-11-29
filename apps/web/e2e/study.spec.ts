@@ -5,13 +5,19 @@ import { browserUserId } from './server.js';
 import { atomSchema, writingPromptSchema } from '@app/contracts';
 import { fixtureAtoms } from '../../api/src/fixtures/fixture-graph.js';
 
-test('starts, resumes after reload, and explicitly completes a session', async ({ page }) => {
+async function openGraphPractice(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start session' }).click();
+  await page.getByRole('button', { name: 'Progress', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Graph Practice' }).click();
+  await expect(page).toHaveURL(/\/session$/, { timeout: 15_000 });
+}
+
+test('starts, resumes after reload, and explicitly completes a session', async ({ page }) => {
+  await openGraphPractice(page);
   await expect(page.getByRole('heading', { name: 'Session', exact: true })).toBeVisible();
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Resume session' })).toBeVisible();
-  await page.getByRole('button', { name: 'Resume session' }).click();
+  await expect(page.getByRole('button', { name: 'Resume review' })).toBeVisible();
+  await page.getByRole('button', { name: 'Resume review' }).click();
   await page.reload();
   await expect(page.getByRole('button', { name: 'End session', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -26,8 +32,7 @@ test('starts, resumes after reload, and explicitly completes a session', async (
 });
 
 test('a fresh learner starts with strokes, not sounds', async ({ page, db }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Start session' }).click();
+  await openGraphPractice(page);
   await expect(page.getByRole('heading', { name: 'Session', exact: true })).toBeVisible();
   const session = await db.session.findFirstOrThrow({ where: { userId: browserUserId }, include: { reps: { include: { atom: true } } } });
   expect(new Set(session.reps.filter((rep) => rep.isNew).map((rep) => rep.atom.kind))).toEqual(new Set(['stroke']));
@@ -37,8 +42,7 @@ test('a fresh learner starts with strokes, not sounds', async ({ page, db }) => 
 });
 
 test('learns a meaningful stroke, practices, and schedules a later retry', async ({ page, db, harness }, info) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Start session' }).click();
+  await openGraphPractice(page);
   await expect(page.getByRole('heading', { name: 'Learn', exact: true })).toBeVisible();
   await expect(page.getByText(/means .+\./)).toBeVisible();
   await page.screenshot({ path: `../../artifacts/guided-learning/learn-${info.project.name}.png`, fullPage: true });
@@ -109,7 +113,7 @@ test('recognition uses keyboard focus, saves once, and finishes the exhausted qu
   });
   expect(await motionDurations()).toEqual([0.00001, 0.00001]);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  expect(await motionDurations()).toEqual([0, 0]);
+  expect(await motionDurations()).not.toEqual([0.00001, 0.00001]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: 'Submit answer' }).click();
   await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();

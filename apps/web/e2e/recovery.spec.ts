@@ -9,7 +9,7 @@ for (const outcome of ['lost', 'pending', 'unresolved', 'closed', 'skipped'] as 
     await page.goto('/session');
     await page.getByRole('radio', { name: rep.choices.find((choice) => choice.id === atom.id)!.label, exact: true }).check();
     await page.getByRole('combobox', { name: 'Effort' }).selectOption('easy');
-    await page.getByRole('banner').getByText('Hanzi Study', { exact: true }).click();
+    await page.getByRole('banner').getByText('Practice Courtyard', { exact: true }).click();
     await expect(page).toHaveURL(/\/session$/);
     await expect(page.getByRole('radio', { name: rep.choices.find((choice) => choice.id === atom.id)!.label, exact: true })).toBeChecked();
     await expect(page.getByRole('combobox', { name: 'Effort' })).toHaveValue('easy');
@@ -46,11 +46,11 @@ for (const outcome of ['lost', 'pending', 'unresolved', 'closed', 'skipped'] as 
     await page.getByRole('button', { name: 'Submit answer' }).click();
     if (outcome === 'lost') {
       await expect(page.getByText('Submitting answer...')).toBeVisible();
-      await page.getByRole('banner').getByText('Hanzi Study', { exact: true }).click();
+      await page.getByRole('banner').getByText('Practice Courtyard', { exact: true }).click();
       await expect(page).toHaveURL(/\/session$/);
       releasePost();
       await expect.poll(() => receiptStarted).toBe(true);
-      await page.getByRole('banner').getByText('Hanzi Study', { exact: true }).click();
+      await page.getByRole('banner').getByText('Practice Courtyard', { exact: true }).click();
       await expect(page).toHaveURL(/\/session$/);
       releaseReceipt();
       await expect(page.getByText(/Answer saved/)).toBeVisible();
@@ -61,7 +61,7 @@ for (const outcome of ['lost', 'pending', 'unresolved', 'closed', 'skipped'] as 
       if (outcome === 'unresolved') {
         await expect(page.getByText(/Outcome unresolved/)).toBeVisible();
         await expect(page.getByRole('link', { name: 'Back to Today' })).toHaveCount(0);
-        await page.getByRole('banner').getByText('Hanzi Study', { exact: true }).click();
+        await page.getByRole('banner').getByText('Practice Courtyard', { exact: true }).click();
         await expect(page).toHaveURL(/\/session$/);
         await page.unroute('**/api/sessions/*/reps/*');
         await page.getByRole('button', { name: 'Check answer outcome' }).click();
@@ -88,13 +88,13 @@ for (const outcome of ['lost', 'pending', 'unresolved', 'closed', 'skipped'] as 
 }
 
 for (const failure of ['startup', 'schema'] as const) {
-  test(`Today recovers from ${failure} API failure`, async ({ page }) => {
+  test(`Cover recovers from ${failure} API failure`, async ({ page }) => {
     await page.route('**/api/stats', (route) => failure === 'startup' ? route.abort() : route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
     await page.goto('/');
     await expect(page.getByRole('alert')).toBeVisible();
     await page.unroute('**/api/stats');
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Start session' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Begin Journey' })).toBeVisible();
   });
 }
 

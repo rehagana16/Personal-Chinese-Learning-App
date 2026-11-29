@@ -31,12 +31,12 @@ export function CoverView(): React.JSX.Element {
 
   useWorldScene({
     glbUrl: overworldGlbUrl,
-    mode: 'cover',
+    mode: drawer ? 'map' : 'cover',
     camera: coverCamera,
     panBounds: null,
     lockedBarriers,
     flightMs: 0,
-  }, [load.kind, lockedBarriers.size]);
+  }, [load.kind, lockedBarriers.size, drawer]);
 
   useEffect(() => {
     if (load.kind !== 'ready') return;

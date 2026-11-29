@@ -38,7 +38,7 @@ export function WorldDrawerRoute({ kind }: { kind: 'notebook' | 'atom' | 'health
   const emptyBarriers = useMemo(() => new Set<string>(), []);
   useWorldScene({
     glbUrl: overworldGlbUrl,
-    mode: 'cover',
+    mode: 'map',
     camera: overworldCamera,
     panBounds: null,
     lockedBarriers: emptyBarriers,
