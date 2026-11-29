@@ -84,6 +84,7 @@ Use server-owned stable objective IDs for vocabulary and contextual skills that 
 - [x] Author [Classroom](../../curriculum/2026-11-21-hsk-1-classroom.md) for Level 1 task 12 with subject desks, spoken study plans and a weekly timetable.
 - [x] Add a school-and-study-skills activity at Classroom with elementary, middle and university models, a study board, spoken language-skill profiles and separate listening and reading reviews.
 - [x] Author [School Yard](../../curriculum/2026-11-21-hsk-1-school-yard.md) for Level 1 task 13 with after-class listening and student card reading.
+- [x] Add a campus-rooms and daily-routines activity at School Yard with a study desk, chairs, question lectern, campus routine board, spoken daily routines and separate listening and reading reviews.
 - [x] Author [Workshop](../../curriculum/2026-11-21-hsk-1-workshop.md) for Level 1 task 14 with basic work information, independent assessment and later review.
 - [x] Author [Festival Kitchen](../../curriculum/2026-11-21-hsk-1-festival-kitchen.md) for Level 1 task 15 with traditional food and drink preferences and menu reading.
 - [ ] Add speaking evaluation with Mandarin-speaker review or a validated scorer.

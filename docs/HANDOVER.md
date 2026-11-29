@@ -1,5 +1,24 @@
 # Handover
 
+## November 29 School Yard campus rooms and routines
+
+**Describe campus rooms and routines** (`school-yard-1-2`) adds a second activity at the **School Yard** landmark in chapter 14, bringing the catalog to 32 lessons across 18 landmarks.
+Pass **Meet after class** and select **Describe campus rooms and routines** on the result screen or choose the second activity under **School Yard** on the village map.
+The first School Yard result retains **Travel to the next chapter** to Workshop.
+
+A Blender campus routine stand (`CampusRead`, `CampusTalk`, `CampusAsk`) and an ivory campus board (`CampusSchedule`) stand east of School Yard at `(12.80, -7.60)`.
+Eighteen words in nine two-word steps precede the exchange 学校房间里有桌子、椅子吗？有。大家早上起床上学，中午在房间里读书，下课大家问问题、说话。
+Spoken campus schedules and written routine boards pair early morning (`早上`), noon (`中午`) and after class (`下课`) with reading books (`读书`), talking together (`说话`) and asking questions (`问问题`), with separate quizzes, targeted corrections and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 187 of 300 Level 1 vocabulary rows directly to taught forms, adding direct matches for 大家 (26), 读书 (43), 房间 (52), 里 (110), 起床 (161), 上学 (179), 说话 (197), 问 (219), 问题 (220), 下课 (228), 椅子 (262), 早上 (275), 中午 (291) and 桌子 (295).
+The next proposed [descriptor task](curriculum/2026-11-22-hsk-1-task-descriptors.md) extends Workshop with occupations, daily work schedules and workplace preferences (14.1, 14.2, 14.3 and 14.4).
+
+Verification on `codex/curated-first-numbers`: workspace typecheck, 47 focused API tests (`context-curriculum`, `lesson-session`, `media-routes`, `lesson-preservation`, `schema-lesson`), 127 web tests, production web build, and 4 Playwright School Yard journeys on desktop and 360-pixel mobile Chromium passed.
+Also guarded the original School Yard journey in `apps/web/e2e/lesson.spec.ts` to wait for listening choice radios to enable after `Play sound` before mesh picking.
+All 24 new Kokoro recordings (`yard-campus-01.mp3` through `yard-campus-24.mp3`) decoded cleanly with FFmpeg.
+The exported 10,397,372-byte GLB preserves all 24 existing stop, sound and lantern transforms exactly and adds the four campus-stand nodes.
+OCR delegate rule review found zero defects across all nine changed source files.
+The isolated port-5174 preview was not refreshed here; Mandarin-speaker review of synthesized audio, assessed speaking and the unseen Level 1 mock remain open.
+
 ## November 28 Classroom school and study skills
 
 **Describe school and study skills** (`classroom-1-2`) adds a second activity at the **Classroom** landmark in chapter 13, bringing the catalog to 31 lessons across 18 landmarks.

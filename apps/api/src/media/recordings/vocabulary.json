@@ -1,4 +1,24 @@
 {
+  "yard-campus": [
+    {"id":"07","text":"学校","pinyin":"xuéxiào","meaning":"school"},
+    {"id":"08","text":"房间","pinyin":"fángjiān","meaning":"room"},
+    {"id":"09","text":"桌子","pinyin":"zhuōzi","meaning":"desk, table"},
+    {"id":"10","text":"椅子","pinyin":"yǐzi","meaning":"chair"},
+    {"id":"11","text":"里","pinyin":"lǐ","meaning":"inside"},
+    {"id":"12","text":"有","pinyin":"yǒu","meaning":"there is, to have"},
+    {"id":"13","text":"早上","pinyin":"zǎoshang","meaning":"early morning"},
+    {"id":"14","text":"起床","pinyin":"qǐchuáng","meaning":"to get up"},
+    {"id":"15","text":"上学","pinyin":"shàngxué","meaning":"to go to school"},
+    {"id":"16","text":"中午","pinyin":"zhōngwǔ","meaning":"noon"},
+    {"id":"17","text":"下课","pinyin":"xiàkè","meaning":"to finish class"},
+    {"id":"18","text":"大家","pinyin":"dàjiā","meaning":"everyone"},
+    {"id":"19","text":"读书","pinyin":"dúshū","meaning":"to read books, study"},
+    {"id":"20","text":"说话","pinyin":"shuōhuà","meaning":"to speak, talk"},
+    {"id":"21","text":"问","pinyin":"wèn","meaning":"to ask"},
+    {"id":"22","text":"问题","pinyin":"wèntí","meaning":"question"},
+    {"id":"23","text":"在","pinyin":"zài","meaning":"at, in"},
+    {"id":"24","text":"吗","pinyin":"ma","meaning":"turns a statement into a yes-no question"}
+  ],
   "class-studies": [
     {"id":"07","text":"小学","pinyin":"xiǎoxué","meaning":"elementary school"},
     {"id":"08","text":"中学","pinyin":"zhōngxué","meaning":"middle school"},

@@ -2735,6 +2735,7 @@ test('follows after-class plans and reads student cards at School Yard', async (
   await next();
   await expect(yard.getByRole('radio').first()).toBeDisabled();
   await yard.getByRole('button', { name: 'Play sound' }).click();
+  await expect(yard.getByRole('radio').first()).toBeEnabled();
   for (const [name, x, y] of [['Write characters', .723, .667], ['Sing', .488, .619], ['Read a book', .253, .653]] as const) {
     await pick(x, y);
     await expect(yard.getByRole('radio', { name })).toBeChecked();
@@ -2803,6 +2804,94 @@ test('follows after-class plans and reads student cards at School Yard', async (
     await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
+});
+
+test('describes campus rooms and daily routines at School Yard and reviews both skills', async ({ page, db, harness }, info) => {
+  test.setTimeout(180_000);
+  const mobile = info.project.name === 'mobile';
+  const passed = await db.session.create({ data: { userId: browserUserId, goalReps: 40, lessonId: 'school-yard-1-1',
+    lessonVersion: 1, lessonPhase: 'passed', completedAt: new Date() } });
+  await page.goto(harness.webUrl);
+  await page.getByRole('button', { name: /Yard, Describe campus rooms and routines, Ready/ }).click();
+  await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+  await page.goto(harness.webUrl + '/lesson-session/' + passed.id);
+  await expect(page.getByRole('button', { name: 'Travel to the next chapter' })).toBeVisible();
+  await page.getByRole('button', { name: 'Describe campus rooms and routines' }).click();
+  const scene = page.locator('.village-campus');
+  const { next, check } = sceneControls(page, scene, mobile);
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  const board = scene.getByRole('group', { name: 'Campus routine', exact: true });
+  const open = scene.getByText('Read campus board', { exact: true });
+  for (const [index, word] of ['学校', '桌子', '里', '早上', '上学', '下课', '读书', '问', '在'].entries()) {
+    const sound = scene.getByRole('button', { name: 'Hear ' + word, exact: true });
+    await expect(sound).toBeVisible();
+    await sound.click();
+    const audio = sound.locator('..').locator('audio');
+    await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(0);
+    expect(await audio.evaluate((a: HTMLAudioElement) => [a.playbackRate, a.preservesPitch])).toEqual([.65, true]);
+    expect(decodeURIComponent(await audio.getAttribute('src') ?? '')).toContain('dialogue:yard-campus:' + ['07', '09', '11', '13', '15', '17', '19', '21', '23'][index]);
+    await next();
+  }
+  await scene.getByRole('button', { name: 'Play line 1' }).click();
+  await next();
+  await expect(page.getByRole('heading', { name: 'Read the campus routine board' })).toBeVisible();
+  await page.reload();
+  await expect(scene).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  await expect(board).toBeHidden();
+  await open.click();
+  await expect(board).toContainText('早上　读书');
+  await verifyLayout(page);
+  await page.screenshot({ path: info.outputPath('yard-campus-board.png'), fullPage: true });
+  async function practice(hearing: boolean) {
+    if (hearing) await scene.getByRole('button', { name: 'Play sound' }).click();
+    else await open.click();
+    await scene.getByRole('radio', { name: 'Ask questions', exact: true }).check();
+    await check();
+  }
+  await next();
+  await practice(true);
+  await next();
+  await practice(false);
+  await next();
+  await page.getByRole('button', { name: 'Start group quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Group quiz', exact: true })).toBeVisible();
+  await answer(page, harness.apiUrl, mobile ? 'Talk together' : 'Read books', mobile, mobile);
+  await open.focus();
+  await page.keyboard.press('Enter');
+  await expect(board).toContainText('下课　读书');
+  await answer(page, harness.apiUrl, mobile ? 'Talk together' : 'Read books', mobile, !mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: mobile ? 'Read the campus routine board' : 'Describe your school rooms and day' })).toBeVisible();
+  if (mobile) {
+    await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }));
+    await page.reload();
+    await expect(scene).toHaveAttribute('data-world', 'fallback');
+  }
+  await next();
+  await practice(!mobile);
+  await page.getByRole('button', { name: 'Start corrective quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Corrective quiz', exact: true })).toBeVisible();
+  if (mobile) await open.click();
+  await answer(page, harness.apiUrl, mobile ? 'Ask questions' : 'Read books', mobile);
+  await page.getByRole('button', { name: 'See quiz result' }).click();
+  await expect(page.getByRole('heading', { name: 'Chapter passed' })).toBeVisible();
+  const reviews = await db.reviewState.findMany({ where: { userId: browserUserId } });
+  expect(reviews.map((r) => r.atomId).sort()).toEqual(['objective:yard-campus:hear-campus-routine', 'objective:yard-campus:read-campus-board']);
+  harness.setNow(new Date(Math.max(...reviews.map((r) => r.dueAt!.getTime())) + 1000));
+  await page.getByRole('link', { name: 'Back to Today' }).click();
+  await openDueReview(page);
+  for (let i = 0; i < 2; i++) {
+    await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
+    const sound = page.getByRole('button', { name: 'Play sound', exact: true });
+    const hearing = await sound.count() > 0;
+    if (hearing) await sound.click();
+    else await expect(page.getByRole('group', { name: 'Campus routine', exact: true })).toContainText('中午　问问题');
+    await page.getByRole('radio', { name: hearing ? 'Talk together' : 'Ask questions', exact: true }).check();
+    await page.getByRole('button', { name: 'Submit answer' }).click();
+    await expect(page.getByRole('heading', { name: 'Correct', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  expect(await db.session.findUnique({ where: { id: passed.id } })).toEqual(passed);
 });
 
 test('finds workplaces by ear and reads shifts at Workshop', async ({ page, db, harness }, info) => {

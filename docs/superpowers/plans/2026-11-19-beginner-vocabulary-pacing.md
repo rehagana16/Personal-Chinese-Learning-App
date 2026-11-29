@@ -40,7 +40,8 @@ Market now also has a shopping stall with clothes, fruit and mobile phone models
 Clinic now also has a care table with a medical kit, evening pillow, water pitcher and care note for medical advice, reassurance and visiting a sick friend.
 Garden now also has a weekend plans bench with a film reel, gramophone, garden kite and Sunday invitation card for leisure plans and evaluations.
 Classroom now also has a study profile stand with elementary, middle and university halls and a study board for student identity and Chinese study skills.
-The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending School Yard with campus rooms and daily school routines next.
+School Yard now also has a campus routine stand with a study desk, pair of chairs, question lectern and routine board for school rooms and daily routines.
+The [descriptor audit](../../curriculum/2026-11-22-hsk-1-task-descriptors.md) proposes extending Workshop with occupations, daily work schedules and workplace preferences next.
 The comparison below records the starting point before this increment.
 See the [latest handover](../../HANDOVER.md) for the playable preview, desktop and mobile checks, and the next HSK 1 destination.
 

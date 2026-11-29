@@ -971,6 +971,38 @@ study_profile = prop_group('StudyProfile', (studies_x, studies_y - .46, .89))
 box('Ivory study board', (0, 0, 0), (.84, .07, .32), sand_light, .025, study_profile)
 for z, width in [(.075, .58), (0, .52), (-.075, .56)]:
     box('Study board print', (0, -.039, z), (width, .012, .022), slate, .004, study_profile)
+# A campus routine stand east of School Yard holds a study desk, pair of chairs, question lectern and routine board.
+campus_x, campus_y = 12.80, -7.60
+box('Campus stand base', (campus_x, campus_y, .58), (2.88, .72, .80), dark_wood, .055)
+box('Campus stand top', (campus_x, campus_y, 1.00), (3.02, .90, .10), sand_light, .035)
+campus_read = prop_group('CampusRead', (campus_x - .96, campus_y, 1.05))
+box('Campus desk top', (0, 0, .34), (.72, .50, .06), tile, .02, campus_read)
+for dx in (-.28, .28):
+    for dy in (-.18, .18):
+        box('Campus desk leg', (dx, dy, .16), (.06, .06, .32), dark_wood, .01, campus_read)
+for side in (-1, 1):
+    box('Campus book cover', (side * .15, -.02, .41), (.28, .36, .04), porcelain, .015, campus_read).rotation_euler.y = side * .12
+    box('Campus book page', (side * .15, -.02, .44), (.24, .32, .03), sand_light, .01, campus_read).rotation_euler.y = side * .12
+campus_talk = prop_group('CampusTalk', (campus_x, campus_y, 1.05))
+for side in (-1, 1):
+    chair_x = side * .25
+    box('Campus chair seat', (chair_x, 0, .22), (.30, .32, .05), tile, .015, campus_talk)
+    box('Campus chair back', (chair_x + side * .12, 0, .40), (.05, .32, .34), dark_wood, .015, campus_talk)
+    for lx in (-.10, .10):
+        for ly in (-.11, .11):
+            box('Campus chair leg', (chair_x + lx, ly, .10), (.045, .045, .20), dark_wood, .008, campus_talk)
+box('Campus chat table', (0, 0, .15), (.16, .24, .28), sand_light, .02, campus_talk)
+sphere('Campus chat token', (0, 0, .35), (.08, .08, .08), gold, campus_talk)
+campus_ask = prop_group('CampusAsk', (campus_x + .96, campus_y, 1.05))
+box('Question lectern base', (0, 0, .20), (.50, .42, .40), dark_wood, .03, campus_ask)
+box('Question lectern top', (0, -.02, .43), (.60, .46, .07), rough_brass, .02, campus_ask).rotation_euler.x = .18
+box('Question placard', (0, .06, .64), (.46, .07, .34), porcelain, .02, campus_ask)
+box('Question bar', (0, .02, .69), (.07, .025, .15), gold, .01, campus_ask)
+sphere('Question dot', (0, .02, .56), (.045, .025, .045), amber, campus_ask)
+campus_schedule = prop_group('CampusSchedule', (campus_x, campus_y - .46, .89))
+box('Ivory campus board', (0, 0, 0), (.84, .07, .32), sand_light, .025, campus_schedule)
+for z, width in [(.075, .56), (0, .52), (-.075, .60)]:
+    box('Campus board print', (0, -.039, z), (width, .012, .022), slate, .004, campus_schedule)
 for x in [-.38, 3.14]:
     for y in [.85, 3.04]:
         box('Column plinth', (x, y, .42), (.43, .43, .2), slate, .035)

@@ -10,6 +10,9 @@ const scripts: Record<string, [string, string][]> = JSON.parse(readFileSync(
 
 it('maps every word and scored listening prompt to its intended recording', () => {
   const expected: Record<string, string> = {
+    'yard-campus/quiz-hear': '学校房间里有桌子、椅子。早上大家问问题，中午大家读书，下课大家说话。',
+    'yard-campus/correct-hear': '大家早上起床上学，在房间里说话。中午大家问问题，下课大家读书。',
+    'yard-campus/review-hear': '学校房间里有桌子、椅子。早上大家说话，中午大家读书，下课大家问问题。',
     'class-studies/quiz-hear': '中学学习读汉字，大学学习写汉字。',
     'class-studies/correct-hear': '小学学习说汉语，大学学习写汉字。',
     'class-studies/review-hear': '小学学习说汉语，大学学习读汉字。',
@@ -769,6 +772,35 @@ it('matches yard plans to the requested person and student cards to the right ac
       expect(rows.map(([, action]) => action).sort()).toEqual(Object.values(activities).sort());
       const target = Object.entries(students).find(([level]) => q.prompt.includes(level))![1];
       expect(rows.find(([student]) => student === target)).toEqual([target, activity]);
+    }
+  }
+});
+
+it('matches campus routines by school-day time in speech and on the routine board', () => {
+  const campus = getLessonDefinition('school-yard-1-2', 1);
+  expect(campus?.prerequisiteLessonIds).toEqual(['school-yard-1-1']);
+  expect(getLessonDefinition('workshop-1-1', 1)?.prerequisiteLessonIds).toEqual(['school-yard-1-1']);
+  const routines: Record<string, string> = { read: '读书', talk: '说话', ask: '问问题' };
+  const periods = [['early morning', '早上'], ['noon', '中午'], ['class ends', '下课']] as const;
+  const steps = [...campus!.learningSteps, ...campus!.corrections.flatMap((c) => c.steps)];
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...campus!.quiz, ...campus!.reviews,
+    ...campus!.corrections.map((c) => c.question)]) {
+    if ('number' in q) throw new Error('Expected a School Yard campus question');
+    const routine = routines[q.correctChoiceId!]!;
+    expect(routine, q.id).toBeTruthy();
+    const period = periods.find(([cue]) => q.prompt.toLowerCase().includes(cue))![1];
+    if (q.audioId) {
+      const script = scripts['yard-campus']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const segments = script.split(/[，。]/).filter(Boolean);
+      const match = segments.find((seg) => seg.includes(period));
+      expect(match, q.id + ': missing period ' + period).toBeTruthy();
+      const scope = match!.includes(routine) ? match! : segments[segments.indexOf(match!) + 1] ?? '';
+      expect(scope, q.id).toContain(routine);
+    } else {
+      const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+      expect(rows.map(([time]) => time).sort()).toEqual(['早上', '中午', '下课'].sort());
+      expect(rows.map(([, action]) => action).sort()).toEqual(Object.values(routines).sort());
+      expect(rows.find(([time]) => time === period)).toEqual([period, routine]);
     }
   }
 });

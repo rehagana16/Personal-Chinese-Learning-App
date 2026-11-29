@@ -15,7 +15,7 @@ The [Market chapter](2026-11-20-hsk-1-market.md) assesses listening for a produc
 The [Clinic chapter](2026-11-20-hsk-1-clinic.md) assesses a speaker's wish when ill and adds reassurance, medical advice and visit offers in speech and supplementary care notes.
 The [Garden chapter](2026-11-20-hsk-1-garden.md) assesses family leisure preferences and activity times and places, then adds weekend invitations and evaluations (好看, 好听, 好玩儿) in speech and written Sunday plans.
 The [Classroom chapter](2026-11-21-hsk-1-classroom.md) assesses hearing classes by time of day and reading a weekly timetable, then adds school levels (小学, 中学, 大学) and Chinese study skills (说汉语, 读汉字, 写汉字) in speech and on a study board.
-The [School Yard chapter](2026-11-21-hsk-1-school-yard.md) assesses listening for a particular person's after-class plan and reading an activity on the matching student card.
+The [School Yard chapter](2026-11-21-hsk-1-school-yard.md) assesses listening for a particular person's after-class plan and reading an activity on the matching student card, then adds school room furnishings (房间, 桌子, 椅子) and daily campus routines (早上, 中午, 下课) in speech and on a routine board.
 The [Workshop chapter](2026-11-21-hsk-1-workshop.md) assesses hearing where one parent works and reading family work shifts.
 The [Festival Kitchen chapter](2026-11-21-hsk-1-festival-kitchen.md) assesses traditional food preferences by ear and dish and drink pairings on a menu.
 Sixteen playable chapters cover parts of all 15 Level 1 task groups. [HSK 1 chapter map](2026-11-18-hsk-1-chapter-map.md)
@@ -49,8 +49,8 @@ Follow the official HSK 3.0 sample papers when selecting the skills, interaction
 
 The [Level 1 descriptor audit](2026-11-22-hsk-1-task-descriptors.md) maps all 59 syllabus bullets to existing lesson evidence and open work.
 The [Level 1 vocabulary inventory](2026-11-21-hsk-1-vocabulary.csv) lists all 300 source rows, readings, page numbers and matching lesson references.
-One hundred seventy-three rows match the written form of an isolated word card or a First Numbers word.
-The other 127 need checking against phrases, dialogue and assessments before assigning new teaching.
+One hundred eighty-seven rows match the written form of an isolated word card or a First Numbers word.
+The other 113 need checking against phrases, dialogue and assessments before assigning new teaching.
 For example, 写 appears inside 写字, so its row has an empty direct-match field.
 An individual word card establishes teaching evidence only. Independent recall, contextual understanding and the relevant sense need separate evidence.
 To reproduce the CSV, run the source-check command above with `--level-one-vocabulary` and capture UTF-8 standard output.

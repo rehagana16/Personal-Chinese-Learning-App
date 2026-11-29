@@ -71,11 +71,11 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 12.2 | Ask and answer about one's studies. | Private practice asks about afternoon classes and asks 你是学生吗？你在大学学习汉语吗？ with answers detailing school and skills. Assessed speaking remains open. |
 | 12.3 | Describe one's studies to another person. | Learners privately describe their class schedule, student identity, school level and Chinese skills (会说汉语, 会读汉字, 会写汉字). Assessed speaking remains open. |
 | 12.4 | Read subject and time information in a timetable. | Quizzes use weekday and period to find a class on a timetable and match school levels to Chinese skills on a study board. |
-| **13** | **School and after-class activities, p. 8** | [School Yard](../../apps/api/src/lesson/school-yard.ts) |
-| 13.1 | Understand school information and after-class arrangements. | Quiz identifies the requested person's activity. Broader school information is open. |
-| 13.2 | Ask and answer about school or after-class activities. | Private practice asks and answers about a plan. School questions and spoken assessment are open. |
-| 13.3 | Describe one's school and after-class arrangements. | Learners privately describe an activity. Describing the school and its people is open. |
-| 13.4 | Read school or activity information on timetables and student forms. | Quiz finds the activity for a student on a card. Classroom supplies timetable practice. |
+| **13** | **School and after-class activities, p. 8** | [After-class plans](../../apps/api/src/lesson/school-yard.ts) and [campus routines](../../apps/api/src/lesson/yard-campus.ts) |
+| 13.1 | Understand school information and after-class arrangements. | Quizzes identify a requested person's after-class activity and match morning, noon and after-class times to reading, talking and asking questions in spoken campus descriptions. |
+| 13.2 | Ask and answer about school or after-class activities. | Private practice asks about after-class plans and asks 学校房间里有桌子、椅子吗？ with answers detailing daily school routines. Assessed speaking remains open. |
+| 13.3 | Describe one's school and after-class arrangements. | Learners privately describe school rooms, furnishings (桌子, 椅子), morning routines (早上起床上学), noon reading and after-class discussions. Assessed speaking remains open. |
+| 13.4 | Read school or activity information on timetables and student forms. | Quizzes find an after-class plan on a student card and match morning, noon and after-class times to activities on a campus routine board. Classroom supplies timetable practice. |
 | **14** | **Work, p. 8** | [Workshop](../../apps/api/src/lesson/workshop.ts) |
 | 14.1 | Understand simple work questions and descriptions. | Quiz identifies a parent's workplace. Job duties and preferences are open. |
 | 14.2 | Ask and answer about work or occupations. | Private practice asks where someone works and answers. Broader occupational exchanges are open. |
@@ -86,5 +86,5 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
 
-The next proposed activity extends School Yard with campus rooms, daily school routines and describing one's school (13.1, 13.2 and 13.3).
+The next proposed activity extends Workshop with occupations, daily work schedules and workplace preferences (14.1, 14.2, 14.3 and 14.4).
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.
