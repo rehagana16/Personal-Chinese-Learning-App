@@ -106,8 +106,29 @@ box('Festival menu board', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, k
 box('Festival menu header', (0, -.04, .06), (.56, .012, .03), pal['amber'], .005, k_menu)
 anchor(scene, 'Stop_FestivalKitchen', (fk_x, fk_y, 3.95))
 
-# Open banquet terrace reserved for future festival-kitchen-1-2
-terrace('Kitchen expansion terrace', 5.2, -3.6, .24, 1.9, 1.3, .18, pal['sand_light'], pal['edge'], vertices=8)
+# Family Festival Banquet Stand (festival-kitchen-1-2) on the reserved south banquet terrace
+fb_x, fb_y = 5.2, -3.6
+terrace('Kitchen feast terrace', fb_x, fb_y, .26, 2.3, 1.5, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Feast stand base', (fb_x, fb_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Feast stand top', (fb_x, fb_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+f_buns = prop_group(scene, 'FeastBuns', (fb_x - .84, fb_y, 1.08))
+cylinder('Feast steamer lower', (0, 0, .12), .26, .20, pal['dark_wood'], vertices=20, parent=f_buns)
+cylinder('Feast steamer upper', (0, 0, .28), .24, .14, pal['tile'], vertices=20, parent=f_buns)
+for bx, by in [(-.08, -.05), (.08, -.05), (0.0, .08)]:
+    sphere('Feast bun', (bx, by, .37), (.08, .08, .07), pal['sand_light'], parent=f_buns)
+f_dump = prop_group(scene, 'FeastDumplings', (fb_x, fb_y, 1.08))
+cylinder('Feast gold platter', (0, 0, .05), .30, .07, pal['gold'], vertices=22, parent=f_dump)
+for dx_d, dy_d in [(-.11, -.06), (.11, -.06), (0.0, .10), (0.0, -.02)]:
+    sphere('Feast dumpling', (dx_d, dy_d, .12), (.10, .065, .065), pal['sand_light'], parent=f_dump)
+f_nood = prop_group(scene, 'FeastNoodles', (fb_x + .84, fb_y, 1.08))
+cylinder('Feast noodle bowl', (0, 0, .15), .25, .26, pal['porcelain'], vertices=20, parent=f_nood)
+torus('Feast bowl gold rim', (0, 0, .28), .24, .018, pal['gold'], parent=f_nood)
+torus('Feast noodle swirl', (0, 0, .26), .12, .04, pal['amber'], parent=f_nood)
+segment('Feast chopstick 1', (.04, 0, .28), (.28, .05, .46), .015, pal['gold'], parent=f_nood)
+segment('Feast chopstick 2', (.08, -.05, .28), (.32, .00, .46), .015, pal['gold'], parent=f_nood)
+f_bd = prop_group(scene, 'FeastHabitBoard', (fb_x, fb_y - .48, .92))
+box('Feast habit placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, f_bd)
+box('Feast habit header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, f_bd)
 
 # ---------------------------------------------------------------------------
 # Path, progression barrier, lantern posts & autumn trees
@@ -136,6 +157,7 @@ required = [
     'WorkRoster', 'WorkSchool', 'WorkHospital', 'WorkCompany',
     'JobTeacher', 'JobDoctor', 'JobOffice', 'JobScheduleBoard',
     'KitchenMenu', 'KitchenBuns', 'KitchenDumplings', 'KitchenNoodles',
+    'FeastBuns', 'FeastDumplings', 'FeastNoodles', 'FeastHabitBoard',
     'Barrier_FestivalKitchen',
     'Path_Festival_00', 'Path_Festival_01',
 ]

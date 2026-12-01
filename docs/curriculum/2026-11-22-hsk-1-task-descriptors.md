@@ -81,10 +81,10 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 14.2 | Ask and answer about work or occupations. | Private practice asks where someone works and asks 女士，现在正在上班吗？觉得工作忙吗？ with answers detailing daily hours and job preferences. Assessed speaking remains open. |
 | 14.3 | Describe one's own or another person's occupation or work. | Models describe a doctor's workplace and a teacher's daily schedule (白天上班三小时, 现在正在做老师, 半小时下班, 非常爱做老师). Assessed speaking remains open. |
 | 14.4 | Read job, time or workplace details. | Quizzes find a parent's workplace for a shift and match job titles (`老师`, `医生`, `公司工作`) to daily schedule details on a three-row workshop board. |
-| **15** | **Traditional Chinese food, p. 8** | [Festival Kitchen](../../apps/api/src/lesson/festival-kitchen.ts) |
-| 15.1 | Understand questions or descriptions about traditional eating habits. | Quiz distinguishes a family member's liked and disliked dishes. Other eating habits are open. |
-| 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks and answers about food and drink. Describing wider traditions and assessed speaking are open. |
-| 15.3 | Read simple traditional food and drink information on a menu. | Quiz finds the dish paired with a given drink. |
+| **15** | **Traditional Chinese food, p. 8** | [Festival dishes](../../apps/api/src/lesson/festival-kitchen.ts) and [festival dining habits](../../apps/api/src/lesson/kitchen-feast.ts) |
+| 15.1 | Understand questions or descriptions about traditional eating habits. | Quizzes distinguish liked and disliked family dishes and match last year, this year and next year cues to steamed buns, dumplings or noodles in spoken family festival habits. |
+| 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks what a guest likes to eat and asks 今年家人吃饭，儿子吃一点儿饺子，女儿呢？ with answers comparing family dining habits across years. Assessed speaking remains open. |
+| 15.3 | Read simple traditional food and drink information on a menu. | Quizzes find the dish paired with a given drink on a festival menu and match last year, this year and next year to family dishes on a banquet board. |
 
-The next proposed activity extends Festival Kitchen with traditional Chinese festival dishes, eating habits and dining preferences (15.1, 15.2 and 15.3) on Region 5's reserved banquet terrace.
+All 15 HSK 1 task groups across all 5 thematic regions (35 curated lessons) now include multi-activity contextual practice, independent quizzes, targeted corrections, and spaced reviews.
 Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.

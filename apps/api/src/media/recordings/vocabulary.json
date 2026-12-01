@@ -1,4 +1,26 @@
 {
+  "kitchen-feast": [
+    {"id":"07","text":"家人","pinyin":"jiārén","meaning":"family members"},
+    {"id":"08","text":"孩子","pinyin":"háizi","meaning":"child, children"},
+    {"id":"09","text":"儿子","pinyin":"érzi","meaning":"son"},
+    {"id":"10","text":"女儿","pinyin":"nǚ’ér","meaning":"daughter"},
+    {"id":"11","text":"去年","pinyin":"qùnián","meaning":"last year"},
+    {"id":"12","text":"今年","pinyin":"jīnnián","meaning":"this year"},
+    {"id":"13","text":"明年","pinyin":"míngnián","meaning":"next year"},
+    {"id":"14","text":"再","pinyin":"zài","meaning":"again"},
+    {"id":"15","text":"一点儿","pinyin":"yìdiǎnr","meaning":"a little bit"},
+    {"id":"16","text":"一些","pinyin":"yìxiē","meaning":"some"},
+    {"id":"17","text":"真","pinyin":"zhēn","meaning":"really, truly"},
+    {"id":"18","text":"还","pinyin":"hái","meaning":"also, still, in addition"},
+    {"id":"19","text":"饭","pinyin":"fàn","meaning":"meal, cooked rice"},
+    {"id":"20","text":"菜","pinyin":"cài","meaning":"dish, cooked food"},
+    {"id":"21","text":"吃","pinyin":"chī","meaning":"to eat"},
+    {"id":"22","text":"呢","pinyin":"ne","meaning":"question particle (how about…?)"},
+    {"id":"23","text":"包子","pinyin":"bāozi","meaning":"steamed bun"},
+    {"id":"24","text":"饺子","pinyin":"jiǎozi","meaning":"dumpling"},
+    {"id":"25","text":"面条儿","pinyin":"miàntiáor","meaning":"noodles"},
+    {"id":"26","text":"好吃","pinyin":"hǎochī","meaning":"delicious"}
+  ],
   "work-jobs": [
     {"id":"07","text":"先生","pinyin":"xiānsheng","meaning":"sir, Mr."},
     {"id":"08","text":"女士","pinyin":"nǚshì","meaning":"ma’am, Ms."},

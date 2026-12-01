@@ -21,4 +21,12 @@ The menu lists three dish and drink pairings and asks for the dish served with a
 Listening and reading each have a quiz item, targeted correction, a fresh corrective question and scheduled review. [Lesson definition](../../apps/api/src/lesson/festival-kitchen.ts)
 
 Learners privately practice asking and answering a food preference question.
-Assessed speaking, wider discussion of traditional eating habits and Mandarin-speaker pronunciation review remain open.
+
+## Second activity - Family festival dining habits (`festival-kitchen-1-2`)
+
+Pass **Serve a festival meal** to unlock **Share festival dining habits** on the south Festival Kitchen banquet terrace in Region 5 (`region-festival.glb`: `FeastBuns`, `FeastDumplings`, `FeastNoodles`, `FeastHabitBoard`).
+Twenty self-contained words across ten two-word steps introduce family diners (`家人`, `孩子`, `儿子`, `女儿`), year comparisons (`去年`, `今年`, `明年`, `再`), portions and praise (`一点儿`, `一些`, `真`, `还`), and dining words (`饭`, `菜`, `吃`, `呢`, `包子`, `饺子`, `面条儿`, `好吃`).
+Learners hear 今年家人吃饭，儿子吃一点儿饺子，女儿呢？ and 去年孩子吃一些包子，今年女儿还吃面条儿。菜真好吃，明年再吃！
+Spoken yearly festival plans and three-row family banquet boards pair last year (`去年`), this year (`今年`), and next year (`明年`) with steamed buns (`包子`), dumplings (`饺子`), and noodles (`面条儿`), each with separate quizzes, targeted corrections, and spaced reviews. [Lesson definition](../../apps/api/src/lesson/kitchen-feast.ts)
+
+Assessed speaking and Mandarin-speaker pronunciation review remain open.

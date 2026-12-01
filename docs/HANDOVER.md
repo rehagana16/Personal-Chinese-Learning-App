@@ -1,5 +1,19 @@
 # Handover
 
+## November 29 Festival Kitchen dining habits (`festival-kitchen-1-2`)
+
+**Share festival dining habits** (`festival-kitchen-1-2`) adds a second activity at the **Festival Kitchen** landmark inside Region 5 (**Crafts & Festival Hall**, `region-festival.glb`), bringing the catalog to 35 lessons across all 18 landmarks and 5 thematic Draco sub-maps.
+Pass **Serve a festival meal** and select **Share festival dining habits** on the result screen or choose the second activity tab under **Festival Kitchen** in Region 5.
+All 15 HSK 1 task groups across all 5 regions now have multi-activity contextual practice, independent quizzes, targeted corrections, and spaced reviews.
+
+A headless Blender 5.2 family banquet stand (`FeastBuns`, `FeastDumplings`, `FeastNoodles`, `FeastHabitBoard`) now occupies the reserved south Festival Kitchen terrace in `art/blender/build-region-festival.py` (`region-festival.glb`, 414.9 KB, 21 required nodes verified).
+Twenty self-contained words in ten two-word steps precede the exchange 今年家人吃饭，儿子吃一点儿饺子，女儿呢？ and 去年孩子吃一些包子，今年女儿还吃面条儿。菜真好吃，明年再吃！
+Spoken yearly dining plans and three-row family banquet boards pair last year (`去年`), this year (`今年`), and next year (`明年`) with steamed buns (`包子`), dumplings (`饺子`), and noodles (`面条儿`), each with separate quizzes, targeted corrections, and scheduled reviews.
+The [curriculum inventory](curriculum/2026-11-21-hsk-1-vocabulary.csv) now matches 215 of 300 Level 1 vocabulary rows directly to taught forms (+14 new rows: 儿子, 饭, 孩子, 还, 家人, 今年, 明年, 呢, 女儿, 去年, 一点儿, 一些, 再, 真).
+Mandarin-speaker pronunciation review, assessed speaking, remaining HSK 1 vocabulary expansion, and an unseen Level 1 mock remain open.
+
+Verification on `master`: workspace typecheck (5/5 packages), 49 focused API tests (`context-curriculum` 33, `lesson-session` 8, `media-routes` 6, `lesson-preservation` 1, `schema-lesson` 1), 125 web unit tests, production web build (`region-festival.glb` 414.88 KB), 2 Playwright desktop and 360px mobile `festival-kitchen-1-2` Region 5 journeys (with screenshot verification of the new 3D banquet stand and board cleanly framed above the floating plaza card), 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s (`kitchen-feast-01.mp3` through `kitchen-feast-26.mp3`), and OCR delegate review (0 findings after fixing two em dashes in English dialogue translations).
+
 ## November 29 Workshop occupations and daily work schedules (`workshop-1-2`)
 
 **Describe jobs and work schedules** (`workshop-1-2`) adds a second activity at the **Workshop** landmark inside Region 5 (**Crafts & Festival Hall**, `region-festival.glb`), bringing the catalog to 34 lessons across 18 landmarks and 5 thematic Draco sub-maps.

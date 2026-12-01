@@ -38,6 +38,7 @@ Use `--chapter yard-campus` for the campus-room exchange and four daily-routine 
 Use `--chapter workshop` for the doctor exchange and four family workplace recordings, and add `--vocabulary` for the fourteen isolated words.
 Use `--chapter work-jobs` for the occupation-and-schedule exchange and four daily work-schedule recordings, and add `--vocabulary` for the twenty isolated words.
 Use `--chapter festival-kitchen` for the guest exchange and four family food preferences, and add `--vocabulary` for the fifteen isolated words.
+Use `--chapter kitchen-feast` for the family festival-dining exchange and four yearly festival-habit recordings, and add `--vocabulary` for the twenty isolated words.
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.

@@ -348,3 +348,26 @@ it('offers the optional work-jobs lesson alongside next-chapter travel after Wor
     expect.objectContaining({ method: 'POST' }),
   ));
 });
+
+it('offers the optional kitchen-feast lesson after Festival Kitchen', async () => {
+  const passed: LessonSessionView = {
+    ...lesson, lessonId: 'festival-kitchen-1-1', title: 'Serve a festival meal', phase: 'passed',
+    question: null, answered: 2, total: 2, completedAt: '2026-11-29T11:00:00Z',
+    nextLessonId: null, chapterComplete: true,
+  };
+  const fetchMock = vi.fn(async (path: string) => {
+    if (path === '/api/lessons/festival-kitchen-1-2/start') {
+      return new Response(JSON.stringify({ ...lesson, id: 'feast-session', lessonId: 'festival-kitchen-1-2' }), { status: 201 });
+    }
+    return new Response(JSON.stringify(passed));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  renderLesson();
+  const feastButton = await screen.findByRole('button', { name: 'Share festival dining habits' });
+  expect(feastButton).toBeVisible();
+  fireEvent.click(feastButton);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+    '/api/lessons/festival-kitchen-1-2/start',
+    expect.objectContaining({ method: 'POST' }),
+  ));
+});

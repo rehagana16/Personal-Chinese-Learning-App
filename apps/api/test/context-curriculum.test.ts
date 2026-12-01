@@ -44,6 +44,9 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'school-country/quiz-hear': '我是英国人。', 'school-country/correct-hear': '我是美国人。', 'school-country/review-hear': '我不是美国人。我是中国人。',
     'school-age/quiz-hear': '我六岁。', 'school-age/correct-hear': '我十岁。', 'school-age/review-hear': '我九岁。',
     'festival-kitchen/quiz-hear': '爸爸不喜欢吃包子，喜欢吃面条儿。', 'festival-kitchen/correct-hear': '妈妈不喜欢吃面条儿，喜欢吃饺子。', 'festival-kitchen/review-hear': '爸爸喜欢吃包子，不喜欢吃面条儿。',
+    'kitchen-feast/quiz-hear': '去年孩子吃一些饺子。今年家人吃一点儿面条儿，真好吃。明年再吃一些包子。',
+    'kitchen-feast/correct-hear': '去年女儿吃一点儿面条儿。今年儿子吃一些包子，真好吃。明年家人还再吃饺子。',
+    'kitchen-feast/review-hear': '去年儿子吃一些面条儿。今年家人吃一点儿包子，真好吃。明年孩子还再吃饺子。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -834,6 +837,37 @@ it('matches occupations by daily work schedule in speech and on the workshop boa
       expect(rows.map(([, job]) => job).sort()).toEqual(Object.values(roles).sort());
       const match = rows.find(([slot]) => Boolean(slot?.includes(cue)));
       expect(match?.[1], q.id).toBe(role);
+      seen.add(q.skill + '/' + q.prompt + '/' + q.notice!.detail);
+    }
+  }
+  expect(seen.size).toBe(8);
+});
+
+it('matches festival dishes by year in speech and on the family banquet board', () => {
+  const feast = getLessonDefinition('festival-kitchen-1-2', 1);
+  expect(feast?.prerequisiteLessonIds).toEqual(['festival-kitchen-1-1']);
+  const dishes: Record<string, string> = { buns: '包子', dumplings: '饺子', noodles: '面条儿' };
+  const years = [['last year', '去年'], ['this year', '今年'], ['next year', '明年']] as const;
+  const steps = [...feast!.learningSteps, ...feast!.corrections.flatMap((c) => c.steps)];
+  const seen = new Set<string>();
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...feast!.quiz, ...feast!.reviews,
+    ...feast!.corrections.map((c) => c.question)]) {
+    if ('number' in q) throw new Error('Expected a Festival Kitchen feast question');
+    const dish = dishes[q.correctChoiceId!]!;
+    expect(dish, q.id).toBeTruthy();
+    const year = years.find(([cue]) => q.prompt.toLowerCase().includes(cue))![1];
+    if (q.audioId) {
+      const script = scripts['kitchen-feast']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const clauses = script.split('。').filter(Boolean);
+      const match = clauses.find((clause) => clause.includes(year));
+      expect(match, q.id + ': missing year ' + year).toBeTruthy();
+      expect(match, q.id).toContain(dish);
+      seen.add(q.skill + '/' + script);
+    } else {
+      const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+      expect(rows.map(([period]) => period).sort()).toEqual(['去年', '今年', '明年'].sort());
+      expect(rows.map(([, item]) => item).sort()).toEqual(Object.values(dishes).sort());
+      expect(rows.find(([period]) => period === year)?.[1], q.id).toBe(dish);
       seen.add(q.skill + '/' + q.prompt + '/' + q.notice!.detail);
     }
   }

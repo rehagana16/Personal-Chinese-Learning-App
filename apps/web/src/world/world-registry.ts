@@ -268,8 +268,8 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
   {
     id: 'festival-kitchen', regionId: 'festival', order: 18, label: 'Cook', name: 'Festival Kitchen',
     anchor: 'Stop_FestivalKitchen', mesh: 'KitchenMenu', barrier: 'Barrier_FestivalKitchen', position: [4.6, 1.3, -0.8],
-    plazaCamera: { target: [4.6, 1.3, -0.6], offset: closeOffset, span: 6.0, nearMargin: 1.8 },
-    lessonIds: ['festival-kitchen-1-1'],
+    plazaCamera: { target: [4.9, 1.25, 1.2], offset: closeOffset, span: 6.8, nearMargin: 1.8 },
+    lessonIds: ['festival-kitchen-1-1', 'festival-kitchen-1-2'],
   },
 ];
 
@@ -313,6 +313,7 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'workshop-1-1', landmarkId: 'workshop', regionId: 'festival', sceneKey: 'workshop', camera: { target: [-4.8, 1.2, 0.6], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { school: 'WorkSchool', hospital: 'WorkHospital', company: 'WorkCompany' }, noticeObject: { mesh: 'WorkRoster', label: 'Read the shift board' } },
   { lessonId: 'workshop-1-2', landmarkId: 'workshop', regionId: 'festival', sceneKey: 'jobs', camera: { target: [-5.4, 1.15, 4.4], offset: closeOffset, span: 3.9, nearMargin: 1.8 }, choiceMeshes: { teacher: 'JobTeacher', doctor: 'JobDoctor', office: 'JobOffice' }, noticeObject: { mesh: 'JobScheduleBoard', label: 'Read work schedule' }, inspectNotice: true },
   { lessonId: 'festival-kitchen-1-1', landmarkId: 'festival-kitchen', regionId: 'festival', sceneKey: 'kitchen', camera: { target: [4.6, 1.25, -0.8], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { buns: 'KitchenBuns', dumplings: 'KitchenDumplings', noodles: 'KitchenNoodles' }, noticeObject: { mesh: 'KitchenMenu', label: 'Open the festival menu' } },
+  { lessonId: 'festival-kitchen-1-2', landmarkId: 'festival-kitchen', regionId: 'festival', sceneKey: 'feast', camera: { target: [5.2, 1.1, 4.2], offset: closeOffset, span: 4.2, nearMargin: 1.8 }, choiceMeshes: { buns: 'FeastBuns', dumplings: 'FeastDumplings', noodles: 'FeastNoodles' }, noticeObject: { mesh: 'FeastHabitBoard', label: 'Read banquet board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));
