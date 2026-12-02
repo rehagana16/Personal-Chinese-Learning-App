@@ -56,3 +56,9 @@ The [requests lesson](../../apps/api/src/lesson/welcome-requests.ts) teaches 12 
 | Review | Identify a spoken request and a written feeling when each skill falls due. |
 
 Scored speaking, broader choices or help requests, and Mandarin-speaker review remain open.
+
+## Activity 3 - Take calls and introduce circles (`welcome-pavilion-1-3`)
+
+Passing **Make requests and share feelings** unlocks **Take calls and introduce circles** on the north Welcome Pavilion desk in Region 2 (`region-gate.glb`: `CallBoyfriend`, `CallGirlfriend`, `CallKid`, `SocialGuestBoard`).
+Twenty self-contained words across ten two-word steps cover polite calls (`叫`, `认识`, `您`, `喂`, `电话`), social circles (`男`, `女`, `男朋友`, `女朋友`, `小朋友`), plural pronouns (`们`, `你们`, `他们`, `她们`), household terms (`口`, `住`, `事`), and anchors (`家`, `人`, `有`).
+Spoken phone updates and three-row guest boards match `电话`, `住家`, and `有事` to `男朋友`, `女朋友`, and `小朋友`, each with separate quizzes, targeted corrections, and spaced reviews. [Lesson definition](../../apps/api/src/lesson/social-calls.ts)

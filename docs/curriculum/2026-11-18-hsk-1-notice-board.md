@@ -70,3 +70,10 @@ Each question offers four combinations of two hours and two venues, so either de
 | Reading | 2 PM at the bookshop | 1 PM at the bookshop | 1 PM at school | 3 PM at the bookshop |
 
 In private speaking practice, learners ask both questions, change roles and supply a different hour and venue.
+
+## Third activity - Dates, minutes and big numbers (`notice-board-1-3`)
+
+Pass **Find the class time and place** to unlock **Read dates, minutes and big numbers** on the sunlit south Calendar & Clock stand in Region 1 (`region-courtyard.glb`: `CalEarlyClock`, `CalHalfDial`, `CalLateLantern`, `CalScheduleBoard`).
+Twenty self-contained words across ten two-word steps introduce remaining numbers and ordinals (`零`, `四`, `百`, `千`, `第`, `一半`), full calendar words (`年`, `月`, `日`, `号`, `天`, `昨天`, `星期`, `星期日`), exact minutes and timing notes (`分`, `分钟`, `早`, `晚`), and anchors (`点`, `明天`).
+Learners hear 二千零二四年四月四日，星期日。第一天，三点四分！ and 昨天三号，早四分钟。明天星期一，晚三分钟。四百分钟，一半！
+Spoken daily schedule announcements and three-row calendar boards pair yesterday (`昨天`), Sunday (`星期日`), and tomorrow (`明天`) with early (`早`), halfway (`一半`), and late (`晚`) timing notes, each with separate quizzes, targeted corrections, and spaced reviews. [Lesson definition](../../apps/api/src/lesson/calendar-time.ts)

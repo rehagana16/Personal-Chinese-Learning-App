@@ -86,5 +86,6 @@ Examples in the syllabus describe the breadth of the task, so a passing quiz on 
 | 15.2 | Ask about traditional foods or describe habits and personal or family preferences. | Private practice asks what a guest likes to eat and asks 今年家人吃饭，儿子吃一点儿饺子，女儿呢？ with answers comparing family dining habits across years. Assessed speaking remains open. |
 | 15.3 | Read simple traditional food and drink information on a menu. | Quizzes find the dish paired with a given drink on a festival menu and match last year, this year and next year to family dishes on a banquet board. |
 
-All 15 HSK 1 task groups across all 5 thematic regions (35 curated lessons) now include multi-activity contextual practice, independent quizzes, targeted corrections, and spaced reviews.
-Recheck each new item against the vocabulary inventory and attach an independent quiz, correction and later review before upgrading its evidence here.
+All 15 HSK 1 task groups across all 5 thematic regions (40 curated lessons, 300 of 300 HSK 1 vocabulary rows directly matched) now include multi-activity contextual practice, independent quizzes, targeted corrections, and spaced reviews.
+Five vocabulary-completion activities (`notice-board-1-3`, `welcome-pavilion-1-3`, `village-gate-1-3`, `market-1-3`, and `classroom-1-3`) close the remaining 85 HSK 1 syllabus entries covering calendar dates and exact minutes, polite phone calls and plural pronouns, spatial directions and home devices, demonstratives/counters and pets, and study perception/rest.
+An unseen HSK 1 integrated mock, assessed speaking, and Mandarin-speaker pronunciation review remain open before moving to HSK 2.

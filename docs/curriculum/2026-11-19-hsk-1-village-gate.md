@@ -31,3 +31,9 @@ The [pinned HSK 3.0 syllabus](2026-11-18-hsk-3-0-coverage.md) includes familiar 
 The [location lesson](../../apps/api/src/lesson/village-gate.ts) and [place-descriptions lesson](../../apps/api/src/lesson/gate-places.ts) schedule listening and reading as separate skills.
 The arrows carry the route directions visually, so the first lesson assesses reading the place name and following its arrow, while the second assesses spoken place likes/dislikes and matching written descriptions on a village guide.
 Spoken compass or turn directions, assessed speaking, and Mandarin-speaker review remain open.
+
+## Activity 3 - Locate devices and give directions (`village-gate-1-3`)
+
+Passing **Describe village places** unlocks **Locate devices and give directions** on the east Village Gate stand in Region 2 (`region-gate.glb`: `HomeCar`, `HomeComputer`, `HomeTv`, `HomeErrandBoard`).
+Twenty self-contained words across ten two-word steps introduce spatial sides (`边`, `这边`, `那边`, `这儿`, `那儿`, `外`, `外边`, `前`, `后`), errands and vehicles (`车`, `到`, `开`, `找`, `给`, `电脑`, `电视`, `见`), and anchors (`在`, `来`, `去`).
+Spoken location reports and three-row errand boards match `外边`, `这边`, and `那边` to `车`, `电脑`, and `电视`, each with separate quizzes, targeted corrections, and spaced reviews. [Lesson definition](../../apps/api/src/lesson/home-directions.ts)

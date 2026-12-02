@@ -105,6 +105,31 @@ p_board = prop_group(scene, 'GatePlaceBoard', (vp_x, vp_y - .50, .92))
 box('Places guide placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, p_board)
 box('Places placard line', (0, -.04, .04), (.60, .012, .025), pal['slate'], .004, p_board)
 
+# Home Directions & Devices Stand (village-gate-1-3) east of Village Gate at (3.4, 3.8)
+hd_x, hd_y = 3.4, 3.8
+terrace('Home directions terrace', hd_x, hd_y, .26, 2.25, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Home stand base', (hd_x, hd_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Home stand top', (hd_x, hd_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+h_car = prop_group(scene, 'HomeCar', (hd_x - .84, hd_y, 1.08))
+box('Home car body', (0, 0, .14), (.58, .34, .20), pal['amber'], .03, h_car)
+box('Home car cab', (0, 0, .28), (.34, .30, .14), pal['porcelain'], .02, h_car)
+for wx in (-.18, .18):
+    for wy in (-.17, .17):
+        w = cylinder('Home car wheel', (wx, wy, .06), .06, .04, pal['slate'], vertices=14, parent=h_car)
+        w.rotation_euler.x = pi / 2
+h_pc = prop_group(scene, 'HomeComputer', (hd_x, hd_y, 1.08))
+box('Home pc base', (0, 0, .05), (.50, .36, .07), pal['slate'], .015, h_pc)
+box('Home pc screen', (0, .15, .24), (.50, .06, .34), pal['dark_wood'], .015, h_pc)
+box('Home pc glow', (0, .11, .24), (.40, .02, .25), pal['porcelain'], .008, h_pc)
+h_tv = prop_group(scene, 'HomeTv', (hd_x + .84, hd_y, 1.08))
+box('Home tv frame', (0, 0, .24), (.56, .26, .42), pal['dark_wood'], .025, h_tv)
+box('Home tv screen', (0, -.14, .24), (.44, .03, .30), pal['sand_light'], .01, h_tv)
+cylinder('Home tv antenna l', (-.10, 0, .52), .012, .18, pal['gold'], vertices=8, parent=h_tv)
+cylinder('Home tv antenna r', (.10, 0, .52), .012, .18, pal['gold'], vertices=8, parent=h_tv)
+h_bd = prop_group(scene, 'HomeErrandBoard', (hd_x, hd_y - .48, .92))
+box('Home errand placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, h_bd)
+box('Home errand header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, h_bd)
+
 # ---------------------------------------------------------------------------
 # 3. Welcome Pavilion (welcome-pavilion-1-1 & 1-2) at (6.8, -1.8)
 # ---------------------------------------------------------------------------
@@ -145,6 +170,27 @@ g_note = prop_group(scene, 'GuestNote', (gd_x, gd_y - .48, .92))
 box('Guest note card', (0, 0, 0), (.82, .07, .30), pal['sand_light'], .02, g_note)
 box('Guest note line', (0, -.04, .04), (.52, .012, .025), pal['slate'], .004, g_note)
 
+# Social Calls & Circle Desk (welcome-pavilion-1-3) north of Welcome Pavilion at (7.6, 1.8)
+sc_x, sc_y = 7.6, 1.8
+terrace('Social calls terrace', sc_x, sc_y, .26, 2.25, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Social desk base', (sc_x, sc_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Social desk top', (sc_x, sc_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+c_bf = prop_group(scene, 'CallBoyfriend', (sc_x - .84, sc_y, 1.08))
+cylinder('Boyfriend robe', (0, 0, .24), .17, .46, pal['porcelain'], vertices=16, parent=c_bf)
+torus('Boyfriend collar', (0, 0, .44), .13, .025, pal['jade'], parent=c_bf)
+sphere('Boyfriend head', (0, 0, .58), (.13, .13, .14), pal['sand_light'], parent=c_bf)
+c_gf = prop_group(scene, 'CallGirlfriend', (sc_x, sc_y, 1.08))
+cylinder('Girlfriend robe', (0, 0, .24), .17, .46, pal['amber'], vertices=16, parent=c_gf)
+sphere('Girlfriend head', (0, 0, .58), (.13, .13, .14), pal['sand_light'], parent=c_gf)
+torus('Girlfriend hairpin', (0, 0, .70), .09, .02, pal['gold'], parent=c_gf)
+c_kd = prop_group(scene, 'CallKid', (sc_x + .84, sc_y, 1.08))
+cylinder('Kid robe', (0, 0, .17), .14, .32, pal['jade'], vertices=16, parent=c_kd)
+sphere('Kid head', (0, 0, .42), (.12, .12, .12), pal['sand_light'], parent=c_kd)
+sphere('Kid charm', (.16, -.06, .26), (.06, .06, .06), pal['gold'], parent=c_kd)
+c_bd = prop_group(scene, 'SocialGuestBoard', (sc_x, sc_y - .48, .92))
+box('Social guest placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, c_bd)
+box('Social guest header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, c_bd)
+
 # ---------------------------------------------------------------------------
 # Paths, progression barriers, lantern posts & autumn trees
 # ---------------------------------------------------------------------------
@@ -174,8 +220,10 @@ required = [
     'WeatherCanopy', 'RainTodayRain', 'RainTodaySnow', 'RainTomorrowRain', 'RainTomorrowSnow', 'RainWeatherSlip',
     'GateRoof', 'GateLeftArrow', 'GateRightArrow',
     'GatePlaceShop', 'GatePlaceRestaurant', 'GatePlaceCinema', 'GatePlaceBoard',
+    'HomeCar', 'HomeComputer', 'HomeTv', 'HomeErrandBoard',
     'WelcomeRoof', 'WelcomeLetter', 'WelcomeVisitor', 'WelcomeHost',
     'GuestPhone', 'GuestHappy', 'GuestBusy', 'GuestNote',
+    'CallBoyfriend', 'CallGirlfriend', 'CallKid', 'SocialGuestBoard',
     'Barrier_Gate', 'Barrier_Welcome',
     'Path_Gate_00', 'Path_Gate_02',
 ]

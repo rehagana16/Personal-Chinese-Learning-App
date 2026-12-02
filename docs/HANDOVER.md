@@ -1,5 +1,18 @@
 # Handover
 
+## December 2 HSK 1 300/300 vocabulary completion (40 lessons across Regions 1-5)
+
+Five new contextual activities (`notice-board-1-3`, `welcome-pavilion-1-3`, `village-gate-1-3`, `market-1-3`, and `classroom-1-3`) close all 85 remaining HSK 3.0 Level 1 vocabulary rows, bringing the course catalog to 40 curated lessons across all 18 landmarks and 5 thematic Draco sub-maps with 300 of 300 HSK 1 vocabulary rows directly matched in [2026-11-21-hsk-1-vocabulary.csv](curriculum/2026-11-21-hsk-1-vocabulary.csv).
+Each new activity adds 20 self-contained words across ten two-word steps, a two-line model exchange, 8 unique listening and reading stimuli, separate quizzes, targeted corrections, spaced reviews, 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s (130 new recordings total), and a dedicated headless Blender 5.2 3D stand in its region GLB.
+`notice-board-1-3` (`calendar-time`, Region 1 `region-courtyard.glb` 907.9 KB, 43 nodes verified) covers `零`, `四`, `百`, `千`, `第`, `一半`, `年`, `月`, `日`, `号`, `天`, `昨天`, `星期`, `星期日`, `分`, `分钟`, `早`, and `晚` (+18 rows) on the south Calendar & Clock stand (`CalEarlyClock`, `CalHalfDial`, `CalLateLantern`, `CalScheduleBoard`).
+`welcome-pavilion-1-3` (`social-calls`, Region 2 `region-gate.glb` 526.8 KB) covers `叫`, `认识`, `您`, `喂`, `电话`, `男`, `女`, `男朋友`, `女朋友`, `小朋友`, `们`, `你们`, `他们`, `她们`, `口`, `住`, and `事` (+17 rows) on the north Welcome Pavilion desk (`CallBoyfriend`, `CallGirlfriend`, `CallKid`, `SocialGuestBoard`).
+`village-gate-1-3` (`home-directions`, Region 2 `region-gate.glb`) covers `边`, `这边`, `那边`, `这儿`, `那儿`, `外`, `外边`, `前`, `后`, `车`, `到`, `开`, `找`, `给`, `电脑`, `电视`, and `见` (+17 rows) on the east Village Gate stand (`HomeCar`, `HomeComputer`, `HomeTv`, `HomeErrandBoard`).
+`market-1-3` (`shop-pets`, Region 3 `region-market.glb` 584.0 KB) covers `店`, `东西`, `穿`, `件`, `个`, `只`, `猫`, `狗`, `它`, `它们`, `这个`, `那个`, `哪个`, `些`, `这些`, `那些`, `哪些`, and `少` (+18 rows) on the south Market stand (`PetClothes`, `PetCat`, `PetDog`, `PetPickBoard`).
+`classroom-1-3` (`study-senses`, Region 4 `region-academy.glb` 464.7 KB, 39 nodes verified) covers `中文`, `字`, `课`, `学`, `知道`, `对`, `能`, `看见`, `听见`, `一下`, `有的`, `有点儿`, `有些`, `病`, and `睡` (+15 rows) on the northwest Classroom desk (`SenseBook`, `SenseListen`, `SenseRest`, `SenseNoteBoard`).
+
+Verification on `master` (uncommitted): workspace typecheck (5/5 packages), `packages/domain` (91/91), `packages/scheduler` (9/9), `apps/api` PostgreSQL suite (51/51: `context-curriculum` 35, `lesson-session` 8, `media-routes` 6, `lesson-preservation` 1, `schema-lesson` 1), `apps/web` unit tests (126/126 covering all 40 lessons), production web build (all 6 Draco GLBs bundled cleanly, 3.57 MB total), Playwright Chromium E2E (8/8: `notice-board-1-3` desktop and 360px mobile with visual inspection of `region-courtyard-calendar-stand.png` cleanly clearing the floating card, plus `journey.spec.ts` 6/6 live WebGL2 verification across all 5 updated regions), CSV direct-match check (`300/300`, 0 missing), 130 FFmpeg-verified Kokoro 1.1 Mandarin MP3s, and OCR delegate review (0 findings).
+Next before HSK 2: commit, push, and rebuild live Docker (`api` + `web`), then add an unseen HSK 1 integrated mock (`hsk1-mock-1-1`) on Region 5 before beginning HSK 2 (rows 301-500, 17 task groups).
+
 ## November 29 Festival Kitchen dining habits (`festival-kitchen-1-2`)
 
 **Share festival dining habits** (`festival-kitchen-1-2`) adds a second activity at the **Festival Kitchen** landmark inside Region 5 (**Crafts & Festival Hall**, `region-festival.glb`), bringing the catalog to 35 lessons across all 18 landmarks and 5 thematic Draco sub-maps.

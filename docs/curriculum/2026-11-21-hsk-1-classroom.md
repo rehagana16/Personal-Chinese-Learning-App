@@ -54,3 +54,9 @@ The [studies lesson](../../apps/api/src/lesson/class-studies.ts) teaches 16 word
 | Review | Match a spoken study profile and a written study board when each skill falls due. |
 
 Assessed speaking and Mandarin-speaker review remain open.
+
+## Activity 3 - Check Chinese lessons, senses and rest (`classroom-1-3`)
+
+Passing **Describe school and study skills** unlocks **Check Chinese lessons, senses and rest** on the northwest Classroom study desk in Region 4 (`region-academy.glb`: `SenseBook`, `SenseListen`, `SenseRest`, `SenseNoteBoard`).
+Twenty self-contained words across ten two-word steps introduce Chinese study roots (`中文`, `字`, `课`, `学`, `知道`, `对`), perception and brief actions (`能`, `看见`, `听见`, `一下`), partial qualifiers and rest (`有的`, `有点儿`, `有些`, `病`, `睡`), and anchors (`我`, `你`, `听`, `看`, `休息`).
+Spoken study updates and three-row classroom boards match `有的`, `有些`, and `有点儿病` to `看见字`, `听见课`, and `睡一下休息`, each with separate quizzes, targeted corrections, and spaced reviews, completing direct vocabulary coverage of all 300 HSK 1 rows. [Lesson definition](../../apps/api/src/lesson/study-senses.ts)

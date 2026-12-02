@@ -104,6 +104,26 @@ for name, dx, h, mat in [
 s_pr = prop_group(scene, 'StudyProfile', (su_x, su_y - .48, .92))
 box('Study profile board', (0, 0, 0), (.84, .07, .30), pal['sand_light'], .02, s_pr)
 
+# Study Senses & Rest Desk (classroom-1-3) northwest of Classroom at (-1.4, 5.4)
+sn_x, sn_y = -1.4, 5.4
+terrace('Study senses terrace', sn_x, sn_y, .26, 2.25, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Senses desk base', (sn_x, sn_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Senses desk top', (sn_x, sn_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+s_bk = prop_group(scene, 'SenseBook', (sn_x - .84, sn_y, 1.08))
+box('Sense book cover', (0, 0, .07), (.54, .40, .10), pal['porcelain'], .02, s_bk)
+box('Sense book page', (0, 0, .14), (.46, .34, .05), pal['sand_light'], .01, s_bk)
+box('Sense book ink', (0, -.04, .175), (.30, .05, .015), pal['slate'], .005, s_bk)
+s_ls = prop_group(scene, 'SenseListen', (sn_x, sn_y, 1.08))
+cylinder('Listen stand', (0, 0, .18), .07, .32, pal['dark_wood'], vertices=14, parent=s_ls)
+sphere('Listen bell', (0, 0, .38), (.18, .18, .20), pal['gold'], parent=s_ls)
+torus('Listen ring', (0, 0, .38), .22, .018, pal['amber'], parent=s_ls)
+s_rs = prop_group(scene, 'SenseRest', (sn_x + .84, sn_y, 1.08))
+box('Rest cushion', (0, 0, .11), (.54, .38, .18), pal['sand_light'], .05, s_rs)
+cylinder('Rest teacup', (.14, -.06, .24), .08, .14, pal['jade'], vertices=16, parent=s_rs)
+s_bd = prop_group(scene, 'SenseNoteBoard', (sn_x, sn_y - .48, .92))
+box('Sense note placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, s_bd)
+box('Sense note header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, s_bd)
+
 # ---------------------------------------------------------------------------
 # 3. School Yard (school-yard-1-1 & 1-2) at (6.8, -1.8)
 # ---------------------------------------------------------------------------
@@ -173,6 +193,7 @@ required = [
     'PlanMovie', 'PlanMusic', 'PlanPlay', 'PlanInvite',
     'ClassTimetable', 'ClassPhrasebook', 'ClassComputer', 'ClassBrush',
     'StudyPrimary', 'StudyMiddle', 'StudyUniversity', 'StudyProfile',
+    'SenseBook', 'SenseListen', 'SenseRest', 'SenseNoteBoard',
     'YardRack', 'YardBook', 'YardSong', 'YardSlate',
     'YardCard1', 'YardCard2', 'YardCard3',
     'CampusRead', 'CampusTalk', 'CampusAsk', 'CampusSchedule',

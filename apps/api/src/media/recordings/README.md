@@ -18,6 +18,7 @@ The files support the local preview and await Mandarin-speaker review before cou
 Reproduce them with `uv run --with kokoro-onnx==0.6.1 --with "misaki[zh]==0.9.4" --with scipy python art/render-introductions.py model.onnx voices.bin apps/api/src/media/recordings`.
 The renderer checks the input hashes before generating audio.
 Pass `--chapter notice-board` to generate the six Notice Board MP3s with the same pinned assets and runtime.
+Use `--chapter calendar-time` for the calendar-and-minutes exchange and four daily schedule recordings, and add `--vocabulary` for the twenty isolated words.
 
 The [dialogue scripts](dialogue.json) also include the six Supply Stall order recordings.
 Use `--chapter supply-stall` for those clips.
@@ -25,14 +26,17 @@ Use `--chapter weather-pavilion` for the six forecasts.
 Use `--chapter weather-rain` for the rain-and-snow exchange and four precipitation forecasts, and add `--vocabulary` for the nine isolated words.
 Use `--chapter village-gate` for the gate exchange and four location reports.
 Use `--chapter gate-places` for the place-description exchange and four preference reports, and add `--vocabulary` for the twelve isolated words.
+Use `--chapter home-directions` for the home-directions exchange and four spatial-location recordings, and add `--vocabulary` for the twenty isolated words.
 Use `--chapter welcome-pavilion` for the visitor and host exchange and four visitor prompts.
 Use `--chapter welcome-requests` for the polite-request exchange and four guest voice prompts, and add `--vocabulary` for the twelve isolated words.
+Use `--chapter social-calls` for the phone-calls exchange and four household-update recordings, and add `--vocabulary` for the twenty isolated words.
 Use `--chapter tea-house` for the host and guest exchange and four spoken food and drink preferences.
 Use `--chapter tea-meals` for the cooking exchange and four daily meal plans, and add `--vocabulary` for the fourteen isolated words.
 Use `--chapter garden` for the family preference exchange and four listening prompts, and add `--vocabulary` for the twelve isolated chunks.
 Use `--chapter garden-plans` for the Sunday invitation exchange and four weekend-plan recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter classroom` for the question, reply and four spoken study plans, and add `--vocabulary` for the eleven isolated chunks.
 Use `--chapter class-studies` for the school-identity exchange and four spoken skill profiles, and add `--vocabulary` for the sixteen isolated words.
+Use `--chapter study-senses` for the comprehension-and-rest exchange and four qualifier-action recordings, and add `--vocabulary` for the twenty isolated words.
 Use `--chapter school-yard` for the exchange and four after-class plans, and add `--vocabulary` for the thirteen isolated chunks.
 Use `--chapter yard-campus` for the campus-room exchange and four daily-routine recordings, and add `--vocabulary` for the eighteen isolated words.
 Use `--chapter workshop` for the doctor exchange and four family workplace recordings, and add `--vocabulary` for the fourteen isolated words.
@@ -44,6 +48,7 @@ Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medi
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.
 Add `--vocabulary` for the ten isolated words.
 Use `--chapter market-shopping` for the stock-and-value exchange and four shopping-intent recordings, and add `--vocabulary` for the sixteen isolated words.
+Use `--chapter shop-pets` for the shop-demonstratives exchange and four pet-and-clothing recordings, and add `--vocabulary` for the twenty isolated words.
 Use `--chapter village-station` for the departure-time exchange and four two-leg travel plans.
 Use `--chapter station-trips` for the route-and-companion exchange and four destination reports, and add `--vocabulary` for the fourteen isolated words.
 Add `--vocabulary` with any chapter to render its isolated words from the [vocabulary manifest](vocabulary.json).

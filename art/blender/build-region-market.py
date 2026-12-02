@@ -152,6 +152,29 @@ box('Phone screen', (0, -.045, .24), (.20, .02, .34), pal['porcelain'], .008, s_
 s_tag = prop_group(scene, 'ShopTag', (sh_x, sh_y - .48, .92))
 box('Shop tag board', (0, 0, 0), (.84, .07, .30), pal['sand_light'], .02, s_tag)
 
+# Boutique Clothes & Pets Stand (market-1-3) south of Market at (7.2, -3.8)
+pt_x, pt_y = 7.2, -3.8
+terrace('Shop pets terrace', pt_x, pt_y, .26, 2.25, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Pets stand base', (pt_x, pt_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Pets stand top', (pt_x, pt_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+p_cl = prop_group(scene, 'PetClothes', (pt_x - .84, pt_y, 1.08))
+box('Garment tunic', (0, 0, .18), (.50, .38, .30), pal['jade'], .03, p_cl)
+box('Garment trim', (0, 0, .20), (.52, .12, .32), pal['gold'], .015, p_cl)
+p_cat = prop_group(scene, 'PetCat', (pt_x, pt_y, 1.08))
+sphere('Cat body', (0, 0, .16), (.16, .18, .16), pal['porcelain'], parent=p_cat)
+sphere('Cat head', (0, -.06, .34), (.12, .12, .11), pal['porcelain'], parent=p_cat)
+for ex in (-.07, .07):
+    box('Cat ear', (ex, -.06, .45), (.045, .04, .07), pal['porcelain'], .01, p_cat)
+p_dog = prop_group(scene, 'PetDog', (pt_x + .84, pt_y, 1.08))
+sphere('Dog body', (0, 0, .16), (.17, .22, .16), pal['amber'], parent=p_dog)
+sphere('Dog head', (0, -.08, .35), (.13, .14, .12), pal['amber'], parent=p_dog)
+torus('Dog collar', (0, -.04, .26), .11, .02, pal['gold'], parent=p_dog)
+for ex in (-.10, .10):
+    box('Dog ear', (ex, -.08, .34), (.045, .06, .11), pal['dark_wood'], .01, p_dog)
+p_bd = prop_group(scene, 'PetPickBoard', (pt_x, pt_y - .48, .92))
+box('Pets pick placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, p_bd)
+box('Pets pick header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, p_bd)
+
 # ---------------------------------------------------------------------------
 # 4. Clinic (clinic-1-1 & 1-2) at (-2.2, 4.0)
 # ---------------------------------------------------------------------------
@@ -227,6 +250,7 @@ required = [
     'MarketAwning', 'MarketMilk', 'MarketBread', 'MarketCup',
     'MarketPrice3', 'MarketPrice5', 'MarketPrice8', 'MarketLabels',
     'ShopClothes', 'ShopFruit', 'ShopPhone', 'ShopTag',
+    'PetClothes', 'PetCat', 'PetDog', 'PetPickBoard',
     'ClinicSign', 'ClinicDoctor', 'ClinicBed', 'ClinicWater', 'ClinicClipboard',
     'CareDoctor', 'CareSleep', 'CareWater', 'CareCard',
     'Barrier_Station', 'Barrier_Market', 'Barrier_Clinic',

@@ -371,3 +371,26 @@ it('offers the optional kitchen-feast lesson after Festival Kitchen', async () =
     expect.objectContaining({ method: 'POST' }),
   ));
 });
+
+it('offers the optional calendar-time lesson after Notice Board class-location', async () => {
+  const passed: LessonSessionView = {
+    ...lesson, lessonId: 'notice-board-1-2', title: 'Find the class time and place', phase: 'passed',
+    question: null, answered: 2, total: 2, completedAt: '2026-12-02T11:00:00Z',
+    nextLessonId: null, chapterComplete: true,
+  };
+  const fetchMock = vi.fn(async (path: string) => {
+    if (path === '/api/lessons/notice-board-1-3/start') {
+      return new Response(JSON.stringify({ ...lesson, id: 'cal-session', lessonId: 'notice-board-1-3' }), { status: 201 });
+    }
+    return new Response(JSON.stringify(passed));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  renderLesson();
+  const calButton = await screen.findByRole('button', { name: 'Read dates, minutes and big numbers' });
+  expect(calButton).toBeVisible();
+  fireEvent.click(calButton);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+    '/api/lessons/notice-board-1-3/start',
+    expect.objectContaining({ method: 'POST' }),
+  ));
+});

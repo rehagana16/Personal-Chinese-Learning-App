@@ -47,6 +47,21 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'kitchen-feast/quiz-hear': '去年孩子吃一些饺子。今年家人吃一点儿面条儿，真好吃。明年再吃一些包子。',
     'kitchen-feast/correct-hear': '去年女儿吃一点儿面条儿。今年儿子吃一些包子，真好吃。明年家人还再吃饺子。',
     'kitchen-feast/review-hear': '去年儿子吃一些面条儿。今年家人吃一点儿包子，真好吃。明年孩子还再吃饺子。',
+    'calendar-time/quiz-hear': '昨天二月三日，四点二分，晚四分钟。星期日二月四号，一点三分，早三分钟。明天三月一日，二百分钟，一半。',
+    'calendar-time/correct-hear': '昨天一月二号，三百分钟，一半。星期日一月三日，二点四分，晚三分钟。明天一月四号，四点一分，早四分钟。',
+    'calendar-time/review-hear': '昨天三月二日，一点四分，早三分钟。星期日三月三号，四点二分，晚四分钟。明天三月四日，一千分钟，一半。',
+    'social-calls/quiz-hear': '小朋友住家。男朋友有事。女朋友有电话。',
+    'social-calls/correct-hear': '女朋友有事。小朋友有电话。男朋友住家。',
+    'social-calls/review-hear': '女朋友有电话。男朋友住家。小朋友有事。',
+    'home-directions/quiz-hear': '电视在外边。车在这边。电脑在那边。',
+    'home-directions/correct-hear': '电脑在外边。电视在这边。车在那边。',
+    'home-directions/review-hear': '车在外边。电视在这边。电脑在那边。',
+    'shop-pets/quiz-hear': '这个店一只狗。那个店穿一件衣服。那些买一只猫。',
+    'shop-pets/correct-hear': '这个店一只猫。那个店一只狗。那些买一件衣服。',
+    'shop-pets/review-hear': '这个店一件衣服。那个店一只狗。那些买一只猫。',
+    'study-senses/quiz-hear': '有的能听见课。有些睡一下休息。有点儿病看一下字。',
+    'study-senses/correct-hear': '有的睡一下休息。有些能看见字。有点儿病听见课。',
+    'study-senses/review-hear': '有的睡一下休息。有些能听见课。有点儿病看见字。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -872,6 +887,88 @@ it('matches festival dishes by year in speech and on the family banquet board', 
     }
   }
   expect(seen.size).toBe(8);
+});
+
+it('matches calendar days to timing notes in speech and on the calendar board', () => {
+  const cal = getLessonDefinition('notice-board-1-3', 1);
+  expect(cal?.prerequisiteLessonIds).toEqual(['notice-board-1-2']);
+  const markers: Record<string, string> = { early: '早', half: '一半', late: '晚' };
+  const days = [['yesterday', '昨天'], ['sunday', '星期日'], ['tomorrow', '明天']] as const;
+  const steps = [...cal!.learningSteps, ...cal!.corrections.flatMap((c) => c.steps)];
+  const seen = new Set<string>();
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...cal!.quiz, ...cal!.reviews,
+    ...cal!.corrections.map((c) => c.question)]) {
+    if ('number' in q) throw new Error('Expected a calendar-time question');
+    const marker = markers[q.correctChoiceId!]!;
+    expect(marker, q.id).toBeTruthy();
+    const day = days.find(([cue]) => q.prompt.toLowerCase().includes(cue))![1];
+    if (q.audioId) {
+      const script = scripts['calendar-time']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const clauses = script.split('。').filter(Boolean);
+      const match = clauses.find((clause) => clause.includes(day));
+      expect(match, q.id + ': missing day ' + day).toBeTruthy();
+      expect(match, q.id).toContain(marker);
+      seen.add(q.skill + '/' + script);
+    } else {
+      const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+      expect(rows.map(([period]) => period).sort()).toEqual(['昨天', '星期日', '明天'].sort());
+      const cell = rows.find(([period]) => period === day)?.[1] ?? '';
+      expect(cell, q.id).toContain(marker);
+      seen.add(q.skill + '/' + q.prompt + '/' + q.notice!.detail);
+    }
+  }
+  expect(seen.size).toBe(8);
+});
+
+it('matches all four remaining HSK 1 completion lessons across speech and boards with 8 unique stimuli each', () => {
+  const specs = [
+    {
+      lessonId: 'welcome-pavilion-1-3', prereq: 'welcome-pavilion-1-2', chapter: 'social-calls',
+      answers: { boyfriend: '男朋友', girlfriend: '女朋友', child: '小朋友' },
+      cues: [['phone', '电话'], ['home', '住家'], ['errand', '有事']],
+    },
+    {
+      lessonId: 'village-gate-1-3', prereq: 'village-gate-1-2', chapter: 'home-directions',
+      answers: { car: '车', computer: '电脑', tv: '电视' },
+      cues: [['outside', '外边'], ['over here', '这边'], ['over there', '那边']],
+    },
+    {
+      lessonId: 'market-1-3', prereq: 'market-1-2', chapter: 'shop-pets',
+      answers: { clothes: '衣服', cat: '猫', dog: '狗' },
+      cues: [['this shop', '这个店'], ['that shop', '那个店'], ['those items', '那些']],
+    },
+    {
+      lessonId: 'classroom-1-3', prereq: 'classroom-1-2', chapter: 'study-senses',
+      answers: { see: '看见字', hear: '听见课', rest: '睡一下休息' },
+      cues: [['有的', '有的'], ['有些', '有些'], ['有点儿病', '有点儿病']],
+    },
+  ] as const;
+  for (const spec of specs) {
+    const lesson = getLessonDefinition(spec.lessonId, 1);
+    expect(lesson?.prerequisiteLessonIds).toEqual([spec.prereq]);
+    const steps = [...lesson!.learningSteps, ...lesson!.corrections.flatMap((c) => c.steps)];
+    const seen = new Set<string>();
+    for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz, ...lesson!.reviews,
+      ...lesson!.corrections.map((c) => c.question)]) {
+      if ('number' in q) throw new Error('Expected contextual question for ' + spec.lessonId);
+      const ans = (spec.answers as Record<string, string>)[q.correctChoiceId!]!;
+      expect(ans, q.id).toBeTruthy();
+      const cue = spec.cues.find(([needle]) => q.prompt.toLowerCase().includes(needle.toLowerCase()))![1];
+      if (q.audioId) {
+        const script = scripts[spec.chapter]![Number(q.audioId.split(':').at(-1)) - 1]![1];
+        const clauses = script.split('。').filter(Boolean);
+        const match = clauses.find((clause) => clause.includes(cue));
+        expect(match, q.id + ': missing cue ' + cue).toBeTruthy();
+        expect(match, q.id).toContain(ans);
+        seen.add(q.skill + '/' + script);
+      } else {
+        const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+        expect(rows.find(([k]) => k === cue)?.[1], q.id).toContain(ans);
+        seen.add(q.skill + '/' + q.prompt + '/' + q.notice!.detail);
+      }
+    }
+    expect(seen.size, spec.lessonId).toBe(8);
+  }
 });
 
 it('keeps each issued question and saved version resolvable', () => {

@@ -153,6 +153,40 @@ sphere('SchoolBell', (nb_x - .92, nb_y - .36, 1.88), (.24, .24, .29), pal['gold'
 cylinder('Bell rim', (nb_x - .92, nb_y - .36, 1.71), .27, .08, pal['rough_brass'], vertices=20)
 anchor(scene, 'Stop_NoticeBoard', (nb_x, nb_y + .22, 2.85))
 
+# Calendar & Exact-Time Stand (notice-board-1-3) on the sunlit south terrace opposite Notice Board
+cal_x, cal_y = .4, -.4
+terrace('Calendar stand terrace', cal_x, cal_y, .26, 2.25, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Calendar stand base', (cal_x, cal_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Calendar stand top', (cal_x, cal_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+c_early = prop_group(scene, 'CalEarlyClock', (cal_x - .84, cal_y, 1.08))
+box('Early clock plinth', (0, 0, .06), (.42, .26, .12), pal['dark_wood'], .02, c_early)
+early_dial = cylinder('Early clock dial', (0, 0, .30), .24, .10, pal['sand_light'], vertices=24, bevel=.02, parent=c_early)
+early_dial.rotation_euler.x = pi / 2
+early_rim = torus('Early clock rim', (0, 0, .30), .24, .022, pal['gold'], parent=c_early)
+early_rim.rotation_euler.x = pi / 2
+segment('Early clock hand 1', (0, -.06, .30), (0, -.06, .47), .016, pal['slate'], parent=c_early)
+segment('Early clock hand 2', (0, -.06, .30), (.11, -.06, .37), .017, pal['dark_wood'], parent=c_early)
+sphere('Early bell left', (-.16, 0, .54), (.07, .07, .06), pal['gold'], parent=c_early)
+sphere('Early bell right', (.16, 0, .54), (.07, .07, .06), pal['gold'], parent=c_early)
+c_half = prop_group(scene, 'CalHalfDial', (cal_x, cal_y, 1.08))
+cylinder('Half glass base', (0, 0, .04), .22, .08, pal['dark_wood'], vertices=20, parent=c_half)
+cylinder('Half glass top', (0, 0, .48), .22, .08, pal['dark_wood'], vertices=20, parent=c_half)
+cylinder('Half glass column', (0, 0, .26), .16, .38, pal['porcelain'], vertices=20, parent=c_half)
+cylinder('Half sand lower', (0, 0, .16), .13, .16, pal['amber'], vertices=18, parent=c_half)
+torus('Half brass waist', (0, 0, .26), .165, .022, pal['gold'], parent=c_half)
+for hx in (-.17, .17):
+    cylinder('Half pillar rod', (hx, 0, .26), .022, .40, pal['rough_brass'], vertices=10, parent=c_half)
+c_late = prop_group(scene, 'CalLateLantern', (cal_x + .84, cal_y, 1.08))
+box('Late lantern base', (0, 0, .06), (.38, .38, .12), pal['slate'], .02, c_late)
+sphere('Late lantern globe', (0, 0, .32), (.22, .22, .24), pal['amber'], parent=c_late)
+for lz, lr in [(.18, .15), (.32, .22), (.46, .15)]:
+    torus('Late lantern ring', (0, 0, lz), lr, .016, pal['gold'], parent=c_late)
+cylinder('Late lantern cap', (0, 0, .55), .14, .06, pal['dark_wood'], vertices=16, parent=c_late)
+sphere('Late lantern finial', (0, 0, .61), (.045, .045, .055), pal['gold'], parent=c_late)
+c_bd = prop_group(scene, 'CalScheduleBoard', (cal_x, cal_y - .48, .92))
+box('Calendar timing placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, c_bd)
+box('Calendar timing header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, c_bd)
+
 # ---------------------------------------------------------------------------
 # 6. Supply Stall Plaza (supply-stall-1-1 + supply-stall-1-2) at (7.4, 1.8)
 # ---------------------------------------------------------------------------
@@ -234,6 +268,7 @@ required = [
     'Village school roof', 'Student desk', 'Student card',
     'Notice board paper', 'Notice board walnut frame', 'Notice board awning',
     'CalendarLeft', 'CalendarRight', 'SchoolClock', 'SchoolBell',
+    'CalEarlyClock', 'CalHalfDial', 'CalLateLantern', 'CalScheduleBoard',
     'SupplyCounter', 'BookStock', 'PenStock',
     'SizeLargeBag', 'SizeSmallBag', 'SizeLargeCup', 'SizeSmallCup', 'SizeShelfLabel',
     'Barrier_Recognition', 'Barrier_Writing', 'Barrier_Introductions',

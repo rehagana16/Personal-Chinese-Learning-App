@@ -408,3 +408,73 @@ test('completes Festival Kitchen dining habits on Region 5 with 3D banquet stand
   await expect(page.getByRole('heading', { name: /passed/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Back to Crafts & Festival Hall' })).toBeVisible();
 });
+
+test('completes Notice Board dates and exact minutes on Region 1 with 3D calendar stand and board', async ({ page, db, harness }, info) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const now = new Date();
+  for (const lessonId of [
+    'first-numbers-1-1', 'first-numbers-1-2', 'first-numbers-1-3',
+    'introductions-1-1', 'notice-board-1-1', 'notice-board-1-2',
+  ]) {
+    await db.session.create({
+      data: {
+        userId: browserUserId,
+        goalReps: 40,
+        lessonId,
+        lessonVersion: 1,
+        lessonPhase: 'passed',
+        completedAt: now,
+      },
+    });
+  }
+
+  await page.goto('/region/courtyard?stop=notice-board');
+  await expect(page.locator('.world-stage')).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  await expect(page.getByRole('button', { name: /Read dates, minutes and big numbers/ })).toBeVisible();
+  await page.getByRole('button', { name: /Read dates, minutes and big numbers/ }).click();
+  await page.screenshot({ path: info.outputPath('region-courtyard-calendar-stand.png') });
+  await page.getByRole('button', { name: 'Enter lesson' }).click();
+
+  let view = await savedLesson(page, harness.apiUrl);
+  while (view.step) {
+    const { step } = view;
+    await expect(page.getByRole('heading', { name: step.title, exact: true })).toBeVisible();
+    await verifyLayout(page);
+    if (step.practice) {
+      if (step.practice.audioUrl) {
+        await page.getByRole('button', { name: 'Play sound', exact: true }).click();
+        expect(await page.locator('.lesson-choice audio').evaluate((audio: HTMLAudioElement) => audio.playbackRate)).toBe(0.65);
+      }
+      const label = step.practice.presentation === 'audio-choice' ? 'Halfway (一半)' : 'Late (晚)';
+      await page.getByRole('radio', { name: label, exact: true }).check();
+      await page.getByRole('button', { name: 'Check practice', exact: true }).click();
+      await expect(page.getByText('Correct', { exact: true })).toBeVisible();
+    }
+    const nextLabel = view.stepIndex + 1 < view.learningTotal ? 'Continue' : 'Start group quiz';
+    await clickAdvanceButton(page, nextLabel);
+    view = await savedLesson(page, harness.apiUrl);
+  }
+
+  await expect(page.getByText('Review words')).toHaveCount(0);
+  while (view.phase !== 'passed') {
+    if (view.question) {
+      if (view.question.audioUrl) {
+        await page.getByRole('button', { name: 'Play sound', exact: true }).click();
+        expect(await page.locator('.lesson-choice audio').evaluate((audio: HTMLAudioElement) => audio.playbackRate)).toBe(0.65);
+      }
+      const quizLabel = view.question.presentation === 'audio-choice' ? 'Late (晚)' : 'Early (早)';
+      await page.getByRole('radio', { name: quizLabel, exact: true }).check();
+      await page.getByRole('button', { name: 'Check answer', exact: true }).click();
+      await expect(page.getByText('Correct', { exact: true })).toBeVisible();
+      const refreshed = page.waitForResponse((r) => /\/api\/lesson-sessions\/[^/]+$/.test(new URL(r.url()).pathname) && r.request().method() === 'GET');
+      await page.getByRole('button', { name: 'Continue', exact: true }).click();
+      expect((await refreshed).ok()).toBe(true);
+    } else {
+      await clickAdvanceButton(page, 'See quiz result');
+    }
+    view = await savedLesson(page, harness.apiUrl);
+  }
+  await expect(page.getByRole('heading', { name: /passed/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back to Courtyard & School' })).toBeVisible();
+});
