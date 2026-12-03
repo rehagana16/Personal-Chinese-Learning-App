@@ -131,19 +131,54 @@ box('Feast habit placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, f
 box('Feast habit header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, f_bd)
 
 # ---------------------------------------------------------------------------
+# 3. HSK 1 Mastery Hall (hsk1-mock-1-1) on the north ceremonial hilltop at (0.0, 4.2)
+# ---------------------------------------------------------------------------
+mk_x, mk_y = 0.0, 4.2
+terrace('Mastery hall terrace', mk_x, mk_y, .36, 3.8, 2.7, .34, pal['sand_light'], pal['gold'], pal['edge'], vertices=10)
+for dx in (-1.65, 1.65):
+    for dy in (-1.05, 1.05):
+        box('Mastery plinth', (mk_x + dx, mk_y + dy, .48), (.34, .34, .22), pal['slate'], .025)
+        cylinder('Mastery pillar', (mk_x + dx, mk_y + dy, 1.48), .10, 1.88, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'MockPavilionRoof', mk_x, mk_y, 2.44, 4.35, 3.00, .94, pal['jade'])
+curved_roof(scene, 'Mastery upper roof', mk_x, mk_y, 3.12, 2.50, 1.70, .68, pal['gold'])
+sphere('Mastery finial', (mk_x, mk_y, 3.92), (.12, .12, .14), pal['amber'])
+box('Mastery exam table', (mk_x, mk_y - .18, .70), (3.00, .86, .60), pal['dark_wood'], .04)
+box('Mastery exam top', (mk_x, mk_y - .18, 1.04), (3.12, .96, .09), pal['sand'], .03)
+m_tr = prop_group(scene, 'MockTravel', (mk_x - 1.08, mk_y - .18, 1.10))
+box('Mock train car', (0, 0, .15), (.56, .28, .26), pal['porcelain'], .025, m_tr)
+box('Mock train roof', (0, 0, .30), (.52, .26, .06), pal['slate'], .015, m_tr)
+m_mk = prop_group(scene, 'MockMarket', (mk_x - .36, mk_y - .18, 1.10))
+cylinder('Mock basket', (0, 0, .12), .24, .20, pal['gold'], vertices=18, parent=m_mk)
+for fx, fy in [(-.07, -.04), (.08, -.04), (0.0, .07)]:
+    sphere('Mock fruit', (fx, fy, .25), (.08, .08, .08), pal['amber'], parent=m_mk)
+m_st = prop_group(scene, 'MockStudy', (mk_x + .36, mk_y - .18, 1.10))
+box('Mock scroll', (0, 0, .07), (.48, .34, .10), pal['sand_light'], .015, m_st)
+cylinder('Mock ink pot', (.16, .10, .18), .08, .18, pal['jade'], vertices=14, parent=m_st)
+m_fe = prop_group(scene, 'MockFeast', (mk_x + 1.08, mk_y - .18, 1.10))
+cylinder('Mock feast platter', (0, 0, .05), .27, .07, pal['gold'], vertices=20, parent=m_fe)
+for dx_d, dy_d in [(-.09, -.05), (.09, -.05), (0.0, .08)]:
+    sphere('Mock dumpling', (dx_d, dy_d, .12), (.09, .06, .06), pal['sand_light'], parent=m_fe)
+m_bd = prop_group(scene, 'MockExamBoard', (mk_x, mk_y - .72, .94))
+box('Mock exam placard', (0, 0, 0), (.96, .07, .34), pal['sand_light'], .02, m_bd)
+box('Mock exam header', (0, -.04, .06), (.64, .012, .03), pal['gold'], .005, m_bd)
+anchor(scene, 'Stop_Hsk1Mock', (mk_x, mk_y, 4.15))
+
+# ---------------------------------------------------------------------------
 # Path, progression barrier, lantern posts & autumn trees
 # ---------------------------------------------------------------------------
 stone_path(scene, 'Festival', [
     (wk_x, wk_y - 1.0, .24),
     (fk_x, fk_y - 1.1, .24),
+    (mk_x, mk_y - 1.3, .24),
 ], .64, pal)
 
 barrier_gate(scene, 'Barrier_FestivalKitchen', (-.1, -.3, .22), .14, pal, span=1.42, height=1.52)
+barrier_gate(scene, 'Barrier_Hsk1Mock', (2.3, 2.3, .22), -.68, pal, span=1.38, height=1.48)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.0, 2.4, 2.20, 1.18), (-8.4, -3.8, 2.00, 1.08),
-    (-.6, 4.8, 2.25, 1.22), (8.8, 3.8, 2.15, 1.15),
-    (9.0, -3.2, 2.05, 1.10), (.4, -5.0, 1.95, 1.05),
+    (-4.2, 5.0, 2.20, 1.18), (4.4, 5.2, 2.15, 1.15),
+    (8.8, 3.8, 2.15, 1.15), (9.0, -3.2, 2.05, 1.10), (.4, -5.0, 1.95, 1.05),
 ]):
     stylized_tree(scene, f'Festival tree {idx}', (tx, ty, .22), h, sp, pal, seed=600 + idx)
 
@@ -153,12 +188,13 @@ for idx, (lx, ly) in enumerate([
     lantern_post(scene, f'Festival lantern {idx}', (lx, ly, .24), pal, scale=.96)
 
 required = [
-    'Stop_Workshop', 'Stop_FestivalKitchen',
+    'Stop_Workshop', 'Stop_FestivalKitchen', 'Stop_Hsk1Mock',
     'WorkRoster', 'WorkSchool', 'WorkHospital', 'WorkCompany',
     'JobTeacher', 'JobDoctor', 'JobOffice', 'JobScheduleBoard',
     'KitchenMenu', 'KitchenBuns', 'KitchenDumplings', 'KitchenNoodles',
     'FeastBuns', 'FeastDumplings', 'FeastNoodles', 'FeastHabitBoard',
-    'Barrier_FestivalKitchen',
-    'Path_Festival_00', 'Path_Festival_01',
+    'MockPavilionRoof', 'MockTravel', 'MockMarket', 'MockStudy', 'MockFeast', 'MockExamBoard',
+    'Barrier_FestivalKitchen', 'Barrier_Hsk1Mock',
+    'Path_Festival_00', 'Path_Festival_01', 'Path_Festival_02',
 ]
 export_draco_glb(scene, args.output.resolve(), required)

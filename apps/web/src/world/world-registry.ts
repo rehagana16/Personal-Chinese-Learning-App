@@ -271,6 +271,12 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
     plazaCamera: { target: [4.9, 1.25, 1.2], offset: closeOffset, span: 6.8, nearMargin: 1.8 },
     lessonIds: ['festival-kitchen-1-1', 'festival-kitchen-1-2'],
   },
+  {
+    id: 'hsk1-mock', regionId: 'festival', order: 19, label: 'Exam', name: 'HSK 1 Mastery Hall',
+    anchor: 'Stop_Hsk1Mock', mesh: 'MockPavilionRoof', barrier: 'Barrier_Hsk1Mock', position: [0.0, 1.4, -4.2],
+    plazaCamera: { target: [0.0, 1.35, -3.5], offset: closeOffset, span: 6.4, nearMargin: 1.8 },
+    lessonIds: ['hsk1-mock-1-1'],
+  },
 ];
 
 const activities: readonly ActivitySceneSpec[] = [
@@ -319,6 +325,7 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'workshop-1-2', landmarkId: 'workshop', regionId: 'festival', sceneKey: 'jobs', camera: { target: [-5.4, 1.15, 4.4], offset: closeOffset, span: 3.9, nearMargin: 1.8 }, choiceMeshes: { teacher: 'JobTeacher', doctor: 'JobDoctor', office: 'JobOffice' }, noticeObject: { mesh: 'JobScheduleBoard', label: 'Read work schedule' }, inspectNotice: true },
   { lessonId: 'festival-kitchen-1-1', landmarkId: 'festival-kitchen', regionId: 'festival', sceneKey: 'kitchen', camera: { target: [4.6, 1.25, -0.8], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { buns: 'KitchenBuns', dumplings: 'KitchenDumplings', noodles: 'KitchenNoodles' }, noticeObject: { mesh: 'KitchenMenu', label: 'Open the festival menu' } },
   { lessonId: 'festival-kitchen-1-2', landmarkId: 'festival-kitchen', regionId: 'festival', sceneKey: 'feast', camera: { target: [5.2, 1.1, 4.2], offset: closeOffset, span: 4.2, nearMargin: 1.8 }, choiceMeshes: { buns: 'FeastBuns', dumplings: 'FeastDumplings', noodles: 'FeastNoodles' }, noticeObject: { mesh: 'FeastHabitBoard', label: 'Read banquet board' }, inspectNotice: true },
+  { lessonId: 'hsk1-mock-1-1', landmarkId: 'hsk1-mock', regionId: 'festival', sceneKey: 'mock', camera: { target: [0.0, 1.2, -3.4], offset: closeOffset, span: 4.8, nearMargin: 1.8 }, choiceMeshes: { travel: 'MockTravel', market: 'MockMarket', study: 'MockStudy', feast: 'MockFeast' }, noticeObject: { mesh: 'MockExamBoard', label: 'Read HSK 1 exam board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

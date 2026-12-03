@@ -1,4 +1,26 @@
 {
+  "hsk1-mock": [
+    {"id":"07","text":"明天","pinyin":"míngtiān","meaning":"tomorrow"},
+    {"id":"08","text":"天气","pinyin":"tiānqì","meaning":"weather"},
+    {"id":"09","text":"下雨","pinyin":"xià yǔ","meaning":"to rain"},
+    {"id":"10","text":"朋友","pinyin":"péngyou","meaning":"friend"},
+    {"id":"11","text":"坐","pinyin":"zuò","meaning":"to sit, travel by"},
+    {"id":"12","text":"火车","pinyin":"huǒchē","meaning":"train"},
+    {"id":"13","text":"医院","pinyin":"yīyuàn","meaning":"hospital"},
+    {"id":"14","text":"商店","pinyin":"shāngdiàn","meaning":"shop, store"},
+    {"id":"15","text":"买","pinyin":"mǎi","meaning":"to buy"},
+    {"id":"16","text":"水果","pinyin":"shuǐguǒ","meaning":"fruit"},
+    {"id":"17","text":"便宜","pinyin":"piányi","meaning":"inexpensive, cheap"},
+    {"id":"18","text":"大学","pinyin":"dàxué","meaning":"university"},
+    {"id":"19","text":"学习","pinyin":"xuéxí","meaning":"to study, learn"},
+    {"id":"20","text":"汉语","pinyin":"Hànyǔ","meaning":"Chinese language"},
+    {"id":"21","text":"老师","pinyin":"lǎoshī","meaning":"teacher"},
+    {"id":"22","text":"公司","pinyin":"gōngsī","meaning":"company"},
+    {"id":"23","text":"工作","pinyin":"gōngzuò","meaning":"work, job"},
+    {"id":"24","text":"家人","pinyin":"jiārén","meaning":"family members"},
+    {"id":"25","text":"吃","pinyin":"chī","meaning":"to eat"},
+    {"id":"26","text":"饺子","pinyin":"jiǎozi","meaning":"dumpling"}
+  ],
   "study-senses": [
     {"id":"07","text":"中文","pinyin":"Zhōngwén","meaning":"Chinese language"},
     {"id":"08","text":"字","pinyin":"zì","meaning":"written character, word"},

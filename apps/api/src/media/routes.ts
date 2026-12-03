@@ -26,7 +26,7 @@ const dialogueClips = new Set(
     ['01', '02', '03', '04', '05', '06', ...words.map((word) => word.id)].map((line) => chapter + '-' + line)),
 );
 export function lessonDialogueBasename(id: string): string | null {
-  const match = /^dialogue:([a-z-]+):([0-9]{2})$/.exec(id);
+  const match = /^dialogue:([a-z0-9-]+):([0-9]{2})$/.exec(id);
   if (!match) return null;
   const basename = match[1] + '-' + match[2];
   return dialogueClips.has(basename) ? basename : null;

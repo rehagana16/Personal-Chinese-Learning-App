@@ -43,6 +43,7 @@ Use `--chapter workshop` for the doctor exchange and four family workplace recor
 Use `--chapter work-jobs` for the occupation-and-schedule exchange and four daily work-schedule recordings, and add `--vocabulary` for the twenty isolated words.
 Use `--chapter festival-kitchen` for the guest exchange and four family food preferences, and add `--vocabulary` for the fifteen isolated words.
 Use `--chapter kitchen-feast` for the family festival-dining exchange and four yearly festival-habit recordings, and add `--vocabulary` for the twenty isolated words.
+Use `--chapter hsk1-mock` for the unseen HSK 1 integrated mock briefing and four multi-domain scenarios, and add `--vocabulary` for the twenty review warm-up words.
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.

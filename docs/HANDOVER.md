@@ -1,5 +1,17 @@
 # Handover
 
+## December 2 Unseen HSK 1 Integrated Mock Exam (`hsk1-mock-1-1`) - HSK 1 software curriculum complete
+
+**HSK 1 Integrated Mock Exam** (`hsk1-mock-1-1`) adds a 19th landmark (**HSK 1 Mastery Hall**, `Stop_Hsk1Mock`, guarded by `Barrier_Hsk1Mock`) on the north ceremonial hilltop of Region 5 (**Crafts & Festival Hall**, `region-festival.glb` 527.8 KB, 30 nodes verified), bringing the HSK 1 catalog to 41 curated lessons across 19 landmarks and 5 thematic Draco sub-maps with 300 of 300 HSK 1 vocabulary rows directly matched.
+Pass **Serve a festival meal** (`festival-kitchen-1-1`) to unlock **HSK 1 Mastery Hall** and attempt the unseen four-choice integrated listening and reading exam spanning weather, transit, market shopping, university Chinese studies, workplace, and family dining.
+
+Twenty cross-region review words precede an unseen briefing and eight unique four-choice stimuli (four spoken multi-domain clips `hsk1-mock-03.mp3` through `hsk1-mock-06.mp3` and four four-row exam boards pairing `下雨`, `明天`, `老师`, and `朋友` with `坐火车医院`, `商店买便宜水果`, `大学学习汉语`, and `家人吃饺子`), with separate quizzes, targeted corrections, and spaced reviews.
+`lessonDialogueBasename` in `apps/api/src/media/routes.ts` now accepts digits in chapter slugs (`([a-z0-9-]+)`) while keeping its strict `dialogueClips` allowlist, supporting `hsk1-mock` and upcoming HSK 2 and HSK 3 chapters.
+
+Verification on `master` (uncommitted): workspace typecheck (5/5 packages, re-verified `@app/api` after `routes.ts` fix), `apps/api` PostgreSQL suite (52/52: `context-curriculum` 36, `lesson-session` 8, `media-routes` 6, `lesson-preservation` 1, `schema-lesson` 1), `apps/web` unit tests (126/126 covering all 19 landmarks and 41 lessons), production web build (`region-festival.glb` 527.81 KB), Playwright Chromium E2E (`hsk1-mock-1-1` 2/2 desktop and 360px mobile with visual inspection of `region-festival-hsk1-mock.png` showing all four exam props and board cleanly framed above the floating card on both desktop and mobile), CSV direct-match check (`300/300`), 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s (`hsk1-mock-01.mp3` through `hsk1-mock-26.mp3`), and OCR delegate review (0 findings).
+Part 1 (`0624a6a`, 40 lessons / `300/300` HSK 1 vocab) is committed, pushed to `origin/master`, and live in Docker (`HEALTH={"status":"ok"} LESSONS=40 PORT_3000=0`, learner DB untouched).
+All software-implementable HSK 1 requirements are now complete (Mandarin-speaker pronunciation review and scored speaking remain external/human gates); next milestone is committing/deploying `hsk1-mock-1-1` and starting **HSK 2** (rows 301-500, 17 task groups, World 2).
+
 ## December 2 HSK 1 300/300 vocabulary completion (40 lessons across Regions 1-5)
 
 Five new contextual activities (`notice-board-1-3`, `welcome-pavilion-1-3`, `village-gate-1-3`, `market-1-3`, and `classroom-1-3`) close all 85 remaining HSK 3.0 Level 1 vocabulary rows, bringing the course catalog to 40 curated lessons across all 18 landmarks and 5 thematic Draco sub-maps with 300 of 300 HSK 1 vocabulary rows directly matched in [2026-11-21-hsk-1-vocabulary.csv](curriculum/2026-11-21-hsk-1-vocabulary.csv).

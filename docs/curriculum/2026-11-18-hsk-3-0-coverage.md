@@ -49,8 +49,8 @@ Follow the official HSK 3.0 sample papers when selecting the skills, interaction
 
 The [Level 1 descriptor audit](2026-11-22-hsk-1-task-descriptors.md) maps all 59 syllabus bullets to existing lesson evidence and open work.
 The [Level 1 vocabulary inventory](2026-11-21-hsk-1-vocabulary.csv) lists all 300 source rows, readings, page numbers and matching lesson references.
-All 300 of 300 Level 1 vocabulary rows now match the written form of an isolated word card or a First Numbers word across 40 curated lessons in Regions 1 through 5.
-An individual word card establishes teaching evidence only, and each of the 40 lessons pairs its taught vocabulary with contextual dialogue, supported practice, independent listening and reading quizzes, targeted correction, and spaced review.
+All 300 of 300 Level 1 vocabulary rows now match the written form of an isolated word card or a First Numbers word across 41 curated lessons (19 landmarks, including the unseen four-choice `hsk1-mock-1-1` integrated mock at Region 5 Mastery Hall) in Regions 1 through 5.
+An individual word card establishes teaching evidence only, and each lesson pairs its taught vocabulary with contextual dialogue, supported practice, independent listening and reading quizzes, targeted correction, and spaced review.
 To reproduce the CSV, run the source-check command above with `--level-one-vocabulary` and capture UTF-8 standard output.
 
 | Requirement | Evidence today | Work remaining |
