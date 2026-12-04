@@ -55,6 +55,7 @@ Use `--chapter hsk2-family` for the HSK 2 Harbor Family Courtyard exchange and f
 Use `--chapter hsk2-school` for the HSK 2 Harbor High School & Hall exchange and four classroom-direction recordings, and add `--vocabulary` for the eighteen isolated HSK 2 words.
 Use `--chapter hsk2-online` for the HSK 2 Harbor Study Lounge exchange and four online-study recordings, and add `--vocabulary` for the eighteen isolated HSK 2 words.
 Use `--chapter hsk2-mock` for the unseen HSK 2 integrated mock briefing and four cross-harbor scenarios, and add `--vocabulary` for the twenty review warm-up words.
+Use `--chapter hsk3-errands` for the HSK 3 Jade Citadel office-errands exchange and four floor-service recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.

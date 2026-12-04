@@ -1,4 +1,26 @@
 {
+  "hsk3-errands": [
+    {"id":"07","text":"办公室","pinyin":"bàngōngshì","meaning":"office"},
+    {"id":"08","text":"办","pinyin":"bàn","meaning":"to handle, process"},
+    {"id":"09","text":"办法","pinyin":"bànfǎ","meaning":"method, way"},
+    {"id":"10","text":"帮助","pinyin":"bāngzhù","meaning":"to help, assistance"},
+    {"id":"11","text":"搬","pinyin":"bān","meaning":"to move, carry"},
+    {"id":"12","text":"搬家","pinyin":"bānjiā","meaning":"to move house"},
+    {"id":"13","text":"打扫","pinyin":"dǎsǎo","meaning":"to clean, sweep"},
+    {"id":"14","text":"干净","pinyin":"gānjìng","meaning":"clean, tidy"},
+    {"id":"15","text":"安静","pinyin":"ānjìng","meaning":"quiet, peaceful"},
+    {"id":"16","text":"安全","pinyin":"ānquán","meaning":"safe, safety"},
+    {"id":"17","text":"电梯","pinyin":"diàntī","meaning":"elevator, lift"},
+    {"id":"18","text":"层","pinyin":"céng","meaning":"floor, story, layer"},
+    {"id":"19","text":"丢","pinyin":"diū","meaning":"to lose, misplace"},
+    {"id":"20","text":"查","pinyin":"chá","meaning":"to check, look up"},
+    {"id":"21","text":"服务","pinyin":"fúwù","meaning":"service, to serve"},
+    {"id":"22","text":"方便","pinyin":"fāngbiàn","meaning":"convenient"},
+    {"id":"23","text":"放心","pinyin":"fàngxīn","meaning":"to rest assured, feel relieved"},
+    {"id":"24","text":"必须","pinyin":"bìxū","meaning":"must, have to"},
+    {"id":"25","text":"把","pinyin":"bǎ","meaning":"disposal marker (ba)"},
+    {"id":"26","text":"被","pinyin":"bèi","meaning":"passive marker (bei)"}
+  ],
   "hsk2-mock": [
     {"id":"07","text":"地铁","pinyin":"dìtiě","meaning":"subway, metro"},
     {"id":"08","text":"机场","pinyin":"jīchǎng","meaning":"airport"},

@@ -5,6 +5,7 @@ import marketRegionUrl from '../assets/worlds/region-market.glb?url';
 import academyRegionUrl from '../assets/worlds/region-academy.glb?url';
 import festivalRegionUrl from '../assets/worlds/region-festival.glb?url';
 import harborRegionUrl from '../assets/worlds/region-hsk2-harbor.glb?url';
+import citadelRegionUrl from '../assets/worlds/region-hsk3-citadel.glb?url';
 import type { NoticeObject } from '../drills/lesson-choice.js';
 
 export type Vec3 = readonly [number, number, number];
@@ -15,7 +16,7 @@ export type CameraPose = {
   nearMargin?: number;
 };
 
-export type RegionId = 'courtyard' | 'gate' | 'market' | 'academy' | 'festival' | 'harbor';
+export type RegionId = 'courtyard' | 'gate' | 'market' | 'academy' | 'festival' | 'harbor' | 'citadel';
 
 export type RegionSpec = {
   id: RegionId;
@@ -154,7 +155,7 @@ export const worldRegions: readonly RegionSpec[] = [
     order: 6,
     title: 'HSK 2 · Cloud Harbor',
     subtitle: 'City transit, directions and waterfront life',
-    hskBand: 'HSK 2 · Chapters 18+',
+    hskBand: 'HSK 2 · Chapters 18-23',
     glbUrl: harborRegionUrl,
     overworldMesh: 'Region_HSK2',
     overworldAnchor: 'Anchor_Region_HSK2',
@@ -164,10 +165,25 @@ export const worldRegions: readonly RegionSpec[] = [
     overview: { target: [0.0, 1.0, 0.2], offset: regionOverviewOffset, span: 16.5 },
     pathPrefix: 'Path_Harbor_',
   },
+  {
+    id: 'citadel',
+    order: 7,
+    title: 'HSK 3 · Jade Citadel',
+    subtitle: 'Office errands, careers, dining, rail and wellness',
+    hskBand: 'HSK 3 · Chapters 24+',
+    glbUrl: citadelRegionUrl,
+    overworldMesh: 'Region_HSK3',
+    overworldAnchor: 'Anchor_Region_HSK3',
+    overworldBarrier: 'Barrier_Region_HSK3',
+    overworldPosition: [-1.8, 1.75, -9.2],
+    overworldDive: { target: [-1.8, 2.15, -9.2], offset: [2.8, 4.5, 6.2], span: 4.8 },
+    overview: { target: [0.0, 1.0, 0.2], offset: regionOverviewOffset, span: 16.5 },
+    pathPrefix: 'Path_Citadel_',
+  },
 ];
 
 export const futureIslands = [
-  { id: 'hsk3', title: 'HSK 3 · Jade Citadel', subtitle: 'Coming in Level 3', anchor: 'Anchor_Region_HSK3', mesh: 'Region_HSK3' },
+  { id: 'hsk4', title: 'HSK 4 · Sky Summit', subtitle: 'Coming in Level 4', anchor: 'Anchor_Region_HSK4', mesh: 'Region_HSK4' },
 ] as const;
 
 export const overworldGlbUrl = overworldUrl;
@@ -329,6 +345,13 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
     plazaCamera: { target: [0.0, 1.3, 0.3], offset: closeOffset, span: 6.4, nearMargin: 1.8 },
     lessonIds: ['hsk2-mock-2-1'],
   },
+  // Region 7: HSK 3 Jade Citadel (region-hsk3-citadel.glb)
+  {
+    id: 'hsk3-errands', regionId: 'citadel', order: 26, label: 'Errands', name: 'Citadel Errands Office',
+    anchor: 'Stop_Hsk3Errands', mesh: 'CitadelRoof', position: [-4.8, 1.3, 1.8],
+    plazaCamera: { target: [-4.8, 1.2, 2.5], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
+    lessonIds: ['hsk3-errands-3-1'],
+  },
 ];
 
 const activities: readonly ActivitySceneSpec[] = [
@@ -390,6 +413,8 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk2-school-2-1', landmarkId: 'hsk2-school', regionId: 'harbor', sceneKey: 'school2', camera: { target: [-3.6, 1.15, -3.1], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { notebook: 'SchoolNotebook', vocab: 'SchoolLexicon', exam: 'SchoolExamScroll' }, noticeObject: { mesh: 'SchoolHallBoard', label: 'Read harbor school board' }, inspectNotice: true },
   { lessonId: 'hsk2-school-2-2', landmarkId: 'hsk2-school', regionId: 'harbor', sceneKey: 'online', camera: { target: [-4.0, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { online: 'OnlineLaptop', remember: 'OnlineMemo', reason: 'OnlineLogic' }, noticeObject: { mesh: 'OnlineStudyBoard', label: 'Read harbor lounge board' }, inspectNotice: true },
   { lessonId: 'hsk2-mock-2-1', landmarkId: 'hsk2-mock', regionId: 'harbor', sceneKey: 'mock2', camera: { target: [0.0, 1.25, 0.3], offset: closeOffset, span: 4.8, nearMargin: 1.8 }, choiceMeshes: { travel: 'Hsk2MockTravel', cafe: 'Hsk2MockCafe', sports: 'Hsk2MockSports', school: 'Hsk2MockSchool' }, noticeObject: { mesh: 'Hsk2MockBoard', label: 'Read HSK 2 exam board' }, inspectNotice: true },
+  // Region 7: HSK 3 Jade Citadel
+  { lessonId: 'hsk3-errands-3-1', landmarkId: 'hsk3-errands', regionId: 'citadel', sceneKey: 'errands', camera: { target: [-4.8, 1.15, 2.5], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { move: 'CitadelBoxes', clean: 'CitadelBroom', check: 'CitadelLedger' }, noticeObject: { mesh: 'CitadelErrandsBoard', label: 'Read citadel service board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

@@ -98,6 +98,9 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk2-mock/quiz-hear': '过年打篮球跳舞。爷爷高中考试上网。晴地铁机场出国旅游。药店饭馆咖啡商场手表。',
     'hsk2-mock/correct-hear': '过年饭馆咖啡商场手表。爷爷打篮球跳舞。晴高中考试上网。药店地铁机场出国旅游。',
     'hsk2-mock/review-hear': '过年高中考试上网。爷爷地铁机场出国旅游。晴饭馆咖啡商场手表。药店打篮球跳舞。',
+    'hsk3-errands/quiz-hear': '一层查丢。二层搬家。三层打扫。',
+    'hsk3-errands/correct-hear': '一层打扫。二层查丢。三层搬家。',
+    'hsk3-errands/review-hear': '一层搬家。二层查丢。三层打扫。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1115,6 +1118,11 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
       lessonId: 'hsk2-school-2-2', prereq: 'hsk2-school-2-1', chapter: 'hsk2-online',
       answers: { online: '上网', remember: '记得', reason: '因为所以' },
       cues: [['coming up', '上来'], ['coming down', '下来'], ['going down', '下去']],
+    },
+    {
+      lessonId: 'hsk3-errands-3-1', prereq: 'hsk2-mock-2-1', chapter: 'hsk3-errands',
+      answers: { move: '搬家', clean: '打扫', check: '查丢' },
+      cues: [['first floor', '一层'], ['second floor', '二层'], ['third floor', '三层']],
     },
   ] as const;
   for (const spec of specs) {

@@ -95,11 +95,20 @@ cylinder('HSK2 beacon tower', (.95, -.35, .52), .24, .92, pal['dark_wood'], vert
 sphere('HSK2 beacon glow', (.95, -.35, 1.06), (.18, .18, .20), pal['keeper_glow'], parent=h2)
 anchor(scene, 'Anchor_Region_HSK2', (h2_x, h2_y, h2_z + 1.85))
 
-# Distant mist-shrouded future island (HSK 3 horizon)
-h3 = prop_group(scene, 'Region_HSK3', (-1.8, 9.2, 1.75))
-terrace('HSK3 island', 0, 0, 0, 2.65, 2.05, 2.20, pal['horizon'], pal['slate'], parent=h3)
-curved_roof(scene, 'HSK3 citadel', 0, 0, .65, 1.65, 1.25, .86, pal['horizon'], parent=h3)
-anchor(scene, 'Anchor_Region_HSK3', (-1.8, 9.2, 3.45))
+# 7. Region 7: HSK 3 Jade Citadel (High North - now playable!)
+h3_x, h3_y, h3_z = -1.8, 9.2, 1.75
+h3 = prop_group(scene, 'Region_HSK3', (h3_x, h3_y, h3_z))
+terrace('HSK3 island', 0, 0, 0, 2.85, 2.20, 2.20, pal['meadow'], pal['slate'], pal['gold'], parent=h3)
+box('HSK3 citadel keep', (0, .15, .52), (1.42, .96, .82), pal['porcelain'], .03, h3)
+curved_roof(scene, 'HSK3 citadel', 0, .15, .96, 1.82, 1.28, .72, pal['gold'], parent=h3)
+sphere('HSK3 citadel beacon', (0, .15, 1.74), (.16, .16, .18), pal['keeper_glow'], parent=h3)
+anchor(scene, 'Anchor_Region_HSK3', (h3_x, h3_y, h3_z + 2.05))
+
+# Distant mist-shrouded future island (HSK 4 horizon)
+h4 = prop_group(scene, 'Region_HSK4', (5.4, 9.6, 2.05))
+terrace('HSK4 island', 0, 0, 0, 2.45, 1.95, 2.50, pal['horizon'], pal['slate'], parent=h4)
+curved_roof(scene, 'HSK4 summit', 0, 0, .68, 1.55, 1.18, .82, pal['horizon'], parent=h4)
+anchor(scene, 'Anchor_Region_HSK4', (5.4, 9.6, 3.85))
 
 # Connecting bridges and progression barriers between consecutive regions.
 links = [
@@ -108,13 +117,14 @@ links = [
     ('Academy', (3.7, .15, .90), (4.4, 1.05, 1.00), (4.05, .60, .96)),
     ('Festival', (3.4, 3.6, 1.12), (2.2, 4.3, 1.20), (2.8, 3.95, 1.18)),
     ('HSK2', (-2.1, 5.3, 1.30), (-3.9, 5.35, 1.36), (-3.0, 5.32, 1.34)),
+    ('HSK3', (-4.8, 6.8, 1.50), (-3.4, 7.9, 1.68), (-4.1, 7.35, 1.60)),
 ]
 for target_name, p1, p2, mid in links:
     arched_bridge(scene, f'Bridge_To_{target_name}', p1, p2, .86, .34, pal, steps=7)
     ang = atan2(p2[1] - p1[1], p2[0] - p1[0])
     barrier_gate(scene, f'Barrier_Region_{target_name}', mid, ang, pal, span=1.05, height=1.25)
 
-# Road spline waypoints connecting the 6 playable regions.
+# Road spline waypoints connecting the 7 playable regions.
 stone_path(scene, 'Overworld', [
     (c_x, c_y, c_z + .05),
     (g_x, g_y, g_z + .05),
@@ -122,6 +132,7 @@ stone_path(scene, 'Overworld', [
     (a_x, a_y, a_z + .05),
     (f_x, f_y, f_z + .05),
     (h2_x, h2_y, h2_z + .05),
+    (h3_x, h3_y, h3_z + .05),
 ], .42, pal)
 
 # Warm accent trees and lantern posts across terraces.
@@ -140,10 +151,11 @@ for idx, (lx, ly, lz) in enumerate([
 
 required = [
     'Region_Courtyard', 'Region_Gate', 'Region_Market', 'Region_Academy', 'Region_Festival',
-    'Region_HSK2', 'Region_HSK3',
+    'Region_HSK2', 'Region_HSK3', 'Region_HSK4',
     'Anchor_Region_Courtyard', 'Anchor_Region_Gate', 'Anchor_Region_Market',
-    'Anchor_Region_Academy', 'Anchor_Region_Festival', 'Anchor_Region_HSK2', 'Anchor_Region_HSK3',
-    'Barrier_Region_Gate', 'Barrier_Region_Market', 'Barrier_Region_Academy', 'Barrier_Region_Festival', 'Barrier_Region_HSK2',
-    'Path_Overworld_00', 'Path_Overworld_05',
+    'Anchor_Region_Academy', 'Anchor_Region_Festival', 'Anchor_Region_HSK2', 'Anchor_Region_HSK3', 'Anchor_Region_HSK4',
+    'Barrier_Region_Gate', 'Barrier_Region_Market', 'Barrier_Region_Academy', 'Barrier_Region_Festival',
+    'Barrier_Region_HSK2', 'Barrier_Region_HSK3',
+    'Path_Overworld_00', 'Path_Overworld_06',
 ]
 export_draco_glb(scene, args.output.resolve(), required)

@@ -1,5 +1,18 @@
 # Handover
 
+## December 4 HSK 3 kickoff - Region 7 Jade Citadel & Citadel Errands Office (`hsk3-errands-3-1`)
+
+**HSK 3 · Jade Citadel** (`region-hsk3-citadel.glb`, 357.5 KB, 8 required nodes verified) promotes `Region_HSK3` on the 3D Overworld (`overworld.glb`, 882.0 KB, 24 nodes verified) from mist horizon to a playable 7th island connected from Cloud Harbor by an arched bridge (`Bridge_To_HSK3`) and progression gate (`Barrier_Region_HSK3`), while introducing `Region_HSK4` (**HSK 4 · Sky Summit**) on the distant horizon.
+Pass **HSK 2 Integrated Mock Exam** (`hsk2-mock-2-1`) to cross into Jade Citadel and unlock **Landmark 26: Citadel Errands Office** (`hsk3-errands-3-1`: **Handle office errands, moving and lost items**), bringing the course catalog to **53 curated lessons across 26 landmarks and 7 thematic Draco sub-maps**.
+
+All 500 official HSK 3.0 Level 3 syllabus entries (rows 501-1000, PDF pp. 92-112) and 20 Level 3 communicative task groups (pp. 14-20) were extracted directly from the SHA-256 verified syllabus PDF (`d8b6646599bc9a0c9616a4cb06d4b37461f8792f70a3171016d00fcd8eda09ad`) into [2026-12-04-hsk-3-vocabulary.csv](curriculum/2026-12-04-hsk-3-vocabulary.csv) and mapped across Region 7 (Jade Citadel) and Region 8 (Emerald Peaks) in [2026-12-04-hsk-3-chapter-map.md](curriculum/2026-12-04-hsk-3-chapter-map.md).
+`hsk3-errands-3-1` introduces 20 brand-new HSK 3 words (`办公室`, `办`, `办法`, `帮助`, `搬`, `搬家`, `打扫`, `干净`, `安静`, `安全`, `电梯`, `层`, `丢`, `查`, `服务`, `方便`, `放心`, `必须`, `把`, `被`), advancing HSK 3 direct matches to **30 of 500** rows while retaining **300 of 300 HSK 1** and **200 of 200 HSK 2** direct matches.
+Spoken floor assignments and three-row service boards pair `一层`, `二层`, and `三层` with `搬家` (`CitadelBoxes`), `打扫` (`CitadelBroom`), and `查丢` (`CitadelLedger`), backed by 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s (`hsk3-errands-01.mp3` through `hsk3-errands-26.mp3`), targeted corrections, and spaced reviews.
+
+Verification on `master` (uncommitted): workspace typecheck (5/5 packages), `apps/api` PostgreSQL suite (55/55: `context-curriculum` 39, `lesson-session` 8, `media-routes` 6, `lesson-preservation` 1, `schema-lesson` 1), `apps/web` unit tests (126/126 covering all 7 regions, 26 landmarks, and 53 lessons), production web build (all 8 Draco GLBs bundled cleanly), Playwright Chromium E2E (`hsk3-errands-3-1` 2/2 desktop and 360px mobile via `127.0.0.1:5434` with visual inspection of `region-citadel-errands.png` showing the moving crates, broom/pail, service ledger, and gold-trimmed plaque cleanly framed above the floating card, plus `journey.spec.ts` 6/6 verifying Overworld and Regions 1-6), CSV direct-match checks (`hsk1=300/300`, `hsk2=200/200`, `hsk3=30/500`), 26 FFmpeg-verified Kokoro MP3s, and OCR delegate review (0 findings).
+Earlier HSK 2 Mastery Hall capstone (`e8d4719`, 52 lessons) is committed, pushed to `origin/master`, and live in Docker (`HEALTH={"status":"ok"} LESSONS=52 PORT_3000=0`, learner DB untouched).
+Next: commit, push, and rebuild live Docker (`api` + `web`), then continue building Region 7 Jade Citadel (`hsk3-errands-3-2` + Landmark 27 **Citadel Office & Career Tower** `hsk3-office-3-1`).
+
 ## December 4 Unseen HSK 2 Integrated Mock Exam (`hsk2-mock-2-1`) - HSK 2 software curriculum complete
 
 **HSK 2 Integrated Mock Exam** (`hsk2-mock-2-1`) adds **Landmark 25: HSK 2 Mastery Hall** (`Stop_Hsk2Mock`, guarded by `Barrier_Hsk2Mock`) on the central ceremonial crest of **Region 6: HSK 2 · Cloud Harbor** (`region-hsk2-harbor.glb`, 899.8 KB, 64 nodes verified), bringing the full HSK 1-2 catalog to **52 curated lessons across 25 landmarks and 6 thematic Draco sub-maps** with **300 of 300 HSK 1** and **200 of 200 HSK 2** syllabus rows directly matched.

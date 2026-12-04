@@ -1,0 +1,18 @@
+# HSK 3 chapter map - Jade Citadel & Emerald Peaks (World 3)
+
+HSK 3.0 Level 3 adds 500 new vocabulary entries (syllabus rows 501-1000, PDF pp. 92-112) and 20 communicative task groups (PDF pp. 14-20) from the SHA-256 verified official syllabus baseline (`d8b6646599bc9a0c9616a4cb06d4b37461f8792f70a3171016d00fcd8eda09ad`).
+Ten entries already match earlier homographs or phrases (`得`, `地`, `地点`, etc.), leaving 490 brand-new Level 3 vocabulary entries tracked in [2026-12-04-hsk-3-vocabulary.csv](2026-12-04-hsk-3-vocabulary.csv).
+
+Passing **HSK 2 Mastery Hall** (`hsk2-mock-2-1`) opens the bridge to **Region 7: HSK 3 · Jade Citadel** (`region-hsk3-citadel.glb`), promoting `Region_HSK3` on the Overworld from mist horizon to a playable seventh island while shifting the mist horizon forward to `HSK 4 · Sky Summit`.
+Because Level 3 spans 490 new entries (~25 twenty-word contextual lessons), World 3 splits cleanly across **Region 7: Jade Citadel** (everyday services, office, dining, transit, health — ~240 new entries) and **Region 8: Emerald Peaks** (nature, seasons, modern city, arts, study, feelings, and HSK 3 Mastery Hall — ~250 new entries + unseen four-choice mock).
+
+| Region & Landmark | Planned HSK 3 lessons | Official HSK 3 task groups | Target new rows | Status |
+| --- | --- | --- | --- | --- |
+| R7 · 26. Citadel Errands Office | `hsk3-errands-3-1` (Office errands, moving & lost items), `hsk3-errands-3-2` (Profiles, borrowing & everyday favors) | 1, 2, 14 | 40 | `3-1` built (`30/500`) |
+| R7 · 27. Citadel Office & Career Tower | `hsk3-office-3-1`, `hsk3-office-3-2`, `hsk3-office-3-3` | 3, 14, 15 | 60 | Planned |
+| R7 · 28. Citadel Dining & Market Hall | `hsk3-market-3-1`, `hsk3-market-3-2`, `hsk3-market-3-3` | 4, 6 | 60 | Planned |
+| R7 · 29. Citadel High-Speed Rail Station | `hsk3-rail-3-1`, `hsk3-rail-3-2` | 5, 18 | 40 | Planned |
+| R7 · 30. Citadel Wellness & Home Clinic | `hsk3-clinic-3-1`, `hsk3-clinic-3-2` | 7, 8, 12 | 40 | Planned |
+| R8 · 31-36. Emerald Peaks & HSK 3 Mastery Hall | Nature, seasons, city/eco, arts, study, feelings + `hsk3-mock-3-1` | 9-13, 16-20 | 250 + Mock | Planned |
+
+Each HSK 3 lesson uses 20 self-contained syllabus words, 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s, 8 unique listening and reading stimuli, targeted corrections, spaced review, and dedicated headless Blender 5.2 3D props.
