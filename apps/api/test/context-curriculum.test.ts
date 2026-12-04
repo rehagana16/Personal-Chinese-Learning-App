@@ -65,6 +65,9 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk1-mock/quiz-hear': '明天家人吃饺子。朋友商店买便宜水果。老师大学学习汉语。下雨坐火车医院。',
     'hsk1-mock/correct-hear': '下雨家人吃饺子。朋友坐火车医院。老师商店买便宜水果。明天大学学习汉语。',
     'hsk1-mock/review-hear': '明天坐火车医院。老师商店买便宜水果。朋友大学学习汉语。下雨家人吃饺子。',
+    'hsk2-transit/quiz-hear': '左边打车近。右边地铁。机场公交车远。',
+    'hsk2-transit/correct-hear': '左边公交车近。右边打车。机场地铁远。',
+    'hsk2-transit/review-hear': '左边公交车近。右边地铁。机场打车远。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1000,6 +1003,35 @@ it('verifies the unseen four-choice HSK 1 integrated mock across speech and four
     } else {
       const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
       expect(rows).toHaveLength(4);
+      expect(rows.find(([k]) => k === cue)?.[1], q.id).toBe(ans);
+      seen.add(q.skill + '/' + q.prompt + '/' + q.notice!.detail);
+    }
+  }
+  expect(seen.size).toBe(8);
+});
+
+it('matches HSK 2 Cloud Harbor transit modes by direction and airport cue across speech and boards', () => {
+  const tr = getLessonDefinition('hsk2-transit-2-1', 1);
+  expect(tr?.prerequisiteLessonIds).toEqual(['hsk1-mock-1-1']);
+  const modes: Record<string, string> = { subway: '地铁', bus: '公交车', taxi: '打车' };
+  const cues = [['left side', '左边'], ['right side', '右边'], ['airport', '机场']] as const;
+  const steps = [...tr!.learningSteps, ...tr!.corrections.flatMap((c) => c.steps)];
+  const seen = new Set<string>();
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...tr!.quiz, ...tr!.reviews,
+    ...tr!.corrections.map((c) => c.question)]) {
+    if ('number' in q) throw new Error('Expected contextual question for hsk2-transit-2-1');
+    const ans = modes[q.correctChoiceId!]!;
+    expect(ans, q.id).toBeTruthy();
+    const cue = cues.find(([needle]) => q.prompt.toLowerCase().includes(needle))![1];
+    if (q.audioId) {
+      const script = scripts['hsk2-transit']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const clauses = script.split('。').filter(Boolean);
+      const match = clauses.find((clause) => clause.includes(cue));
+      expect(match, q.id + ': missing cue ' + cue).toBeTruthy();
+      expect(match, q.id).toContain(ans);
+      seen.add(q.skill + '/' + script);
+    } else {
+      const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
       expect(rows.find(([k]) => k === cue)?.[1], q.id).toBe(ans);
       seen.add(q.skill + '/' + q.prompt + '/' + q.notice!.detail);
     }

@@ -1,4 +1,26 @@
 {
+  "hsk2-transit": [
+    {"id":"07","text":"车站","pinyin":"chēzhàn","meaning":"station, bus or train stop"},
+    {"id":"08","text":"地铁","pinyin":"dìtiě","meaning":"subway, metro"},
+    {"id":"09","text":"公交车","pinyin":"gōngjiāochē","meaning":"city bus"},
+    {"id":"10","text":"打车","pinyin":"dǎchē","meaning":"to take a taxi"},
+    {"id":"11","text":"机场","pinyin":"jīchǎng","meaning":"airport"},
+    {"id":"12","text":"机票","pinyin":"jīpiào","meaning":"flight ticket"},
+    {"id":"13","text":"票","pinyin":"piào","meaning":"ticket"},
+    {"id":"14","text":"门票","pinyin":"ménpiào","meaning":"entrance ticket"},
+    {"id":"15","text":"走","pinyin":"zǒu","meaning":"to walk, go"},
+    {"id":"16","text":"走路","pinyin":"zǒulù","meaning":"to walk on foot"},
+    {"id":"17","text":"路","pinyin":"lù","meaning":"road, route"},
+    {"id":"18","text":"路上","pinyin":"lùshang","meaning":"on the way, on the road"},
+    {"id":"19","text":"远","pinyin":"yuǎn","meaning":"far"},
+    {"id":"20","text":"近","pinyin":"jìn","meaning":"near, close"},
+    {"id":"21","text":"离","pinyin":"lí","meaning":"distance from"},
+    {"id":"22","text":"往","pinyin":"wǎng","meaning":"toward"},
+    {"id":"23","text":"左","pinyin":"zuǒ","meaning":"left"},
+    {"id":"24","text":"左边","pinyin":"zuǒbian","meaning":"left side"},
+    {"id":"25","text":"右","pinyin":"yòu","meaning":"right"},
+    {"id":"26","text":"右边","pinyin":"yòubian","meaning":"right side"}
+  ],
   "hsk1-mock": [
     {"id":"07","text":"明天","pinyin":"míngtiān","meaning":"tomorrow"},
     {"id":"08","text":"天气","pinyin":"tiānqì","meaning":"weather"},

@@ -94,7 +94,7 @@ test('degrades cleanly when WebGL2 is unavailable', async ({ page, harness }) =>
   await checkNoHorizontalOverflow(page);
 });
 
-test('renders Regions 2 through 5 Draco sub-maps cleanly when unlocked', async ({ page, db, harness }, info) => {
+test('renders Regions 2 through 6 Draco sub-maps cleanly when unlocked', async ({ page, db, harness }, info) => {
   test.setTimeout(150_000);
   const prerequisiteChain = [
     'first-numbers-1-1', 'first-numbers-1-2', 'first-numbers-1-3',
@@ -102,6 +102,7 @@ test('renders Regions 2 through 5 Draco sub-maps cleanly when unlocked', async (
     'weather-pavilion-1-1', 'village-gate-1-1', 'welcome-pavilion-1-1',
     'tea-house-1-1', 'village-station-1-1', 'market-1-1', 'clinic-1-1',
     'garden-1-1', 'classroom-1-1', 'school-yard-1-1', 'workshop-1-1',
+    'festival-kitchen-1-1', 'hsk1-mock-1-1',
   ];
   const now = new Date();
   for (const lessonId of prerequisiteChain) {
@@ -123,6 +124,7 @@ test('renders Regions 2 through 5 Draco sub-maps cleanly when unlocked', async (
     { id: 'market', heading: 'Market & Station Quarter', landmark: /Tea House/ },
     { id: 'academy', heading: 'Garden & Academy District', landmark: /Garden/ },
     { id: 'festival', heading: 'Crafts & Festival Hall', landmark: /Festival Kitchen/ },
+    { id: 'harbor', heading: 'HSK 2 · Cloud Harbor', landmark: /Harbor Transit Hub/ },
   ]) {
     await page.goto(`${harness.webUrl}/region/${check.id}`);
     await expect(stage).toHaveAttribute('data-world', 'live', { timeout: 30_000 });

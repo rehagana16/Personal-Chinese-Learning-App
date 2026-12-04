@@ -4,6 +4,7 @@ import gateRegionUrl from '../assets/worlds/region-gate.glb?url';
 import marketRegionUrl from '../assets/worlds/region-market.glb?url';
 import academyRegionUrl from '../assets/worlds/region-academy.glb?url';
 import festivalRegionUrl from '../assets/worlds/region-festival.glb?url';
+import harborRegionUrl from '../assets/worlds/region-hsk2-harbor.glb?url';
 import type { NoticeObject } from '../drills/lesson-choice.js';
 
 export type Vec3 = readonly [number, number, number];
@@ -14,7 +15,7 @@ export type CameraPose = {
   nearMargin?: number;
 };
 
-export type RegionId = 'courtyard' | 'gate' | 'market' | 'academy' | 'festival';
+export type RegionId = 'courtyard' | 'gate' | 'market' | 'academy' | 'festival' | 'harbor';
 
 export type RegionSpec = {
   id: RegionId;
@@ -148,10 +149,24 @@ export const worldRegions: readonly RegionSpec[] = [
     overview: { target: [-0.1, 1.0, 0.1], offset: regionOverviewOffset, span: 14.5 },
     pathPrefix: 'Path_Festival_',
   },
+  {
+    id: 'harbor',
+    order: 6,
+    title: 'HSK 2 · Cloud Harbor',
+    subtitle: 'City transit, directions and waterfront life',
+    hskBand: 'HSK 2 · Chapters 18+',
+    glbUrl: harborRegionUrl,
+    overworldMesh: 'Region_HSK2',
+    overworldAnchor: 'Anchor_Region_HSK2',
+    overworldBarrier: 'Barrier_Region_HSK2',
+    overworldPosition: [-6.6, 1.40, -5.4],
+    overworldDive: { target: [-6.6, 1.80, -5.4], offset: [2.8, 4.5, 6.2], span: 4.8 },
+    overview: { target: [0.0, 1.0, 0.2], offset: regionOverviewOffset, span: 16.5 },
+    pathPrefix: 'Path_Harbor_',
+  },
 ];
 
 export const futureIslands = [
-  { id: 'hsk2', title: 'HSK 2 · Cloud Harbor', subtitle: 'Coming in Level 2', anchor: 'Anchor_Region_HSK2', mesh: 'Region_HSK2' },
   { id: 'hsk3', title: 'HSK 3 · Jade Citadel', subtitle: 'Coming in Level 3', anchor: 'Anchor_Region_HSK3', mesh: 'Region_HSK3' },
 ] as const;
 
@@ -277,6 +292,13 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
     plazaCamera: { target: [0.0, 1.35, -3.5], offset: closeOffset, span: 6.4, nearMargin: 1.8 },
     lessonIds: ['hsk1-mock-1-1'],
   },
+  // Region 6: HSK 2 Cloud Harbor (region-hsk2-harbor.glb)
+  {
+    id: 'hsk2-transit', regionId: 'harbor', order: 20, label: 'Transit', name: 'Harbor Transit Hub',
+    anchor: 'Stop_Hsk2Transit', mesh: 'HarborRoof', position: [-4.8, 1.3, 1.8],
+    plazaCamera: { target: [-4.8, 1.25, 2.5], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
+    lessonIds: ['hsk2-transit-2-1'],
+  },
 ];
 
 const activities: readonly ActivitySceneSpec[] = [
@@ -326,6 +348,8 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'festival-kitchen-1-1', landmarkId: 'festival-kitchen', regionId: 'festival', sceneKey: 'kitchen', camera: { target: [4.6, 1.25, -0.8], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { buns: 'KitchenBuns', dumplings: 'KitchenDumplings', noodles: 'KitchenNoodles' }, noticeObject: { mesh: 'KitchenMenu', label: 'Open the festival menu' } },
   { lessonId: 'festival-kitchen-1-2', landmarkId: 'festival-kitchen', regionId: 'festival', sceneKey: 'feast', camera: { target: [5.2, 1.1, 4.2], offset: closeOffset, span: 4.2, nearMargin: 1.8 }, choiceMeshes: { buns: 'FeastBuns', dumplings: 'FeastDumplings', noodles: 'FeastNoodles' }, noticeObject: { mesh: 'FeastHabitBoard', label: 'Read banquet board' }, inspectNotice: true },
   { lessonId: 'hsk1-mock-1-1', landmarkId: 'hsk1-mock', regionId: 'festival', sceneKey: 'mock', camera: { target: [0.0, 1.2, -3.4], offset: closeOffset, span: 4.8, nearMargin: 1.8 }, choiceMeshes: { travel: 'MockTravel', market: 'MockMarket', study: 'MockStudy', feast: 'MockFeast' }, noticeObject: { mesh: 'MockExamBoard', label: 'Read HSK 1 exam board' }, inspectNotice: true },
+  // Region 6: HSK 2 Cloud Harbor
+  { lessonId: 'hsk2-transit-2-1', landmarkId: 'hsk2-transit', regionId: 'harbor', sceneKey: 'transit', camera: { target: [-4.8, 1.15, 2.5], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { subway: 'HarborSubway', bus: 'HarborBus', taxi: 'HarborTaxi' }, noticeObject: { mesh: 'HarborTransitBoard', label: 'Read harbor transit board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

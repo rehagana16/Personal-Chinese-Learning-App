@@ -1,5 +1,18 @@
 # Handover
 
+## December 3 HSK 2 kickoff - Region 6 Cloud Harbor & Harbor Transit Hub (`hsk2-transit-2-1`)
+
+**HSK 2 · Cloud Harbor** (`region-hsk2-harbor.glb`, 358.2 KB, 8 required nodes verified) promotes `Region_HSK2` on the 3D Overworld (`overworld.glb`, 776.6 KB) from mist horizon to a playable 6th island connected from Crafts & Festival Hall by an arched bridge (`Bridge_To_HSK2`) and progression gate (`Barrier_Region_HSK2`).
+Pass **HSK 1 Integrated Mock Exam** (`hsk1-mock-1-1`) to cross into Cloud Harbor and unlock **Landmark 20: Harbor Transit Hub** (`hsk2-transit-2-1`: **Ride metro, bus and follow directions**), bringing the catalog to 42 lessons across 20 landmarks and 6 thematic Draco sub-maps.
+
+Official HSK 3.0 Level 2 syllabus rows 301-500 (200 entries, PDF pp. 87-92) and all 17 Level 2 task groups (pp. 9-13) were extracted directly from the SHA-256 verified syllabus PDF (`d8b6646599bc9a0c9616a4cb06d4b37461f8792f70a3171016d00fcd8eda09ad`) into [2026-12-03-hsk-2-vocabulary.csv](curriculum/2026-12-03-hsk-2-vocabulary.csv) and mapped onto Cloud Harbor landmarks in [2026-12-03-hsk-2-chapter-map.md](curriculum/2026-12-03-hsk-2-chapter-map.md).
+`hsk2-transit-2-1` introduces 20 brand-new HSK 2 words (`车站`, `地铁`, `公交车`, `打车`, `机场`, `机票`, `票`, `门票`, `走`, `走路`, `路`, `路上`, `远`, `近`, `离`, `往`, `左`, `左边`, `右`, `右边`) in ten two-word steps, advancing HSK 2 direct matches to 24 of 200 rows while retaining 300 of 300 HSK 1 direct matches.
+Spoken city transit directions and three-row harbor boards pair `左边`, `右边`, and `机场` with `地铁` (`HarborSubway`), `公交车` (`HarborBus`), and `打车` (`HarborTaxi`), backed by 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s (`hsk2-transit-01.mp3` through `hsk2-transit-26.mp3`), targeted corrections, and spaced reviews.
+
+Verification on `master` (uncommitted): workspace typecheck (5/5 packages), `apps/api` PostgreSQL suite (53/53: `context-curriculum` 37, `lesson-session` 8, `media-routes` 6, `lesson-preservation` 1, `schema-lesson` 1), `apps/web` unit tests (126/126 covering all 6 regions, 20 landmarks, and 42 lessons), production web build (all 7 Draco GLBs bundled cleanly), Playwright Chromium E2E (`hsk2-transit-2-1` 2/2 desktop and 360px mobile with visual inspection of `region-harbor-transit-hub.png` cleanly showing all three transit props and board above the floating card on both desktop and mobile, plus `journey.spec.ts` across Overworld and Regions 1-6), CSV checks (`hsk1=300/300`, `hsk2=24/200`), 26 FFmpeg-verified Kokoro MP3s, and OCR delegate review (0 findings).
+Earlier HSK 1 mock (`d843658`, 41 lessons) is committed, pushed to `origin/master`, and live in Docker (`HEALTH={"status":"ok"} LESSONS=41 PORT_3000=0`, learner DB untouched).
+Next: commit, push, and deploy Region 6 + `hsk2-transit-2-1`, then continue building the remaining Cloud Harbor HSK 2 chapters (`hsk2-transit-2-2` through `hsk2-mock-2-1`) to complete all 200 HSK 2 rows.
+
 ## December 2 Unseen HSK 1 Integrated Mock Exam (`hsk1-mock-1-1`) - HSK 1 software curriculum complete
 
 **HSK 1 Integrated Mock Exam** (`hsk1-mock-1-1`) adds a 19th landmark (**HSK 1 Mastery Hall**, `Stop_Hsk1Mock`, guarded by `Barrier_Hsk1Mock`) on the north ceremonial hilltop of Region 5 (**Crafts & Festival Hall**, `region-festival.glb` 527.8 KB, 30 nodes verified), bringing the HSK 1 catalog to 41 curated lessons across 19 landmarks and 5 thematic Draco sub-maps with 300 of 300 HSK 1 vocabulary rows directly matched.
