@@ -47,6 +47,8 @@ Use `--chapter hsk1-mock` for the unseen HSK 1 integrated mock briefing and four
 Use `--chapter hsk2-transit` for the HSK 2 Cloud Harbor transit exchange and four city-direction recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
 Use `--chapter hsk2-travel` for the HSK 2 Cloud Harbor flights-and-hotel exchange and four spatial-position recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
 Use `--chapter hsk2-cafe` for the HSK 2 Harbor Teahouse & Cafe exchange and four drink-pairing recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
+Use `--chapter hsk2-shop` for the HSK 2 Harbor Boutique colors-and-shopping exchange and four color-item recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
+Use `--chapter hsk2-sports` for the HSK 2 Harbor Sports Park exchange and four weather-sport recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.

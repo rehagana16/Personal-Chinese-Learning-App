@@ -1,5 +1,15 @@
 # Handover
 
+## December 4 HSK 2 Cloud Harbor expansion - Harbor Boutique & Harbor Sports Park (`hsk2-cafe-2-2` & `hsk2-sports-2-1`)
+
+Two new HSK 2 activities on **Region 6: HSK 2 · Cloud Harbor** (`region-hsk2-harbor.glb`, 576.1 KB, 30 nodes verified) add 40 direct matches to [2026-12-03-hsk-2-vocabulary.csv](curriculum/2026-12-03-hsk-2-vocabulary.csv), pushing HSK 2 coverage past the halfway mark to **105 of 200** rows (while keeping HSK 1 at 300/300) and bringing the catalog to **46 curated lessons across 22 landmarks and 6 thematic regions**.
+`hsk2-cafe-2-2` (`hsk2-shop`: **Pick colors, clothes and watches**) adds a second activity at **Harbor Teahouse & Cafe** with a south Harbor Boutique Counter (`ShopPants`, `ShopBag`, `ShopWatch`, `ShopColorBoard`) teaching 20 new HSK 2 words (`商场`, `颜色`, `红色`, `白色`, `黑色`, `绿色`, `裤子`, `条`, `包`, `手表`, `长`, `高`, `个子`, `坏`, `错`, `万`, `这么`, `那么`, `这样`, `那样`).
+`hsk2-sports-2-1` (`hsk2-sports`: **Plan running, swimming, ball games and weather**) opens **Landmark 22: Harbor Sports Park** (`Stop_Hsk2Sports`, guarded by `Barrier_Hsk2Sports`, with `SportsRoof`, `SportsTrack`, `SportsBasketball`, `SportsSoccer`, `SportsScheduleBoard`) teaching 20 new HSK 2 words (`运动`, `跑`, `跑步`, `游`, `游泳`, `球`, `篮球`, `足球`, `打`, `踢`, `晴`, `阴`, `动`, `累`, `开始`, `完`, `经常`, `有时`, `周`, `站`).
+
+Verification on `master` (uncommitted): workspace typecheck (5/5 packages), `apps/api` PostgreSQL suite (54/54: `context-curriculum` 38, `lesson-session` 8, `media-routes` 6, `lesson-preservation` 1, `schema-lesson` 1), `apps/web` unit tests (126/126 covering all 6 regions, 22 landmarks, and 46 lessons), production web build (`region-hsk2-harbor.glb` 576.15 KB), Playwright Chromium E2E (`hsk2-sports-2-1` 2/2 desktop and 360px mobile using `127.0.0.1:5434` to avoid Windows IPv6 `localhost` hangs, with visual inspection of `region-harbor-sports.png` showing all three sports props and schedule board cleanly above the floating card on both desktop and mobile), CSV checks (`hsk1=300/300`, `hsk2=105/200`), 52 FFmpeg-verified Kokoro 1.1 Mandarin MP3s (`hsk2-shop-01..26.mp3` and `hsk2-sports-01..26.mp3`), and OCR delegate review (0 findings).
+Earlier Harbor batch (`5d00aaa`, 44 lessons / `65/200` HSK 2) is committed, pushed to `origin/master`, and live in Docker (`HEALTH={"status":"ok"} LESSONS=44 PORT_3000=0`, learner DB untouched).
+Next: commit, push, and rebuild live Docker (`api` + `web`), then continue Cloud Harbor HSK 2 with `hsk2-sports-2-2` (Hobbies, dancing, painting & fun) and `hsk2-home-2-1` (Landmark 23: Harbor Pharmacy & Home).
+
 ## December 4 HSK 2 Cloud Harbor expansion - Travel Plans & Harbor Cafe (`hsk2-transit-2-2` & `hsk2-cafe-2-1`)
 
 Two new HSK 2 activities on **Region 6: HSK 2 · Cloud Harbor** (`region-hsk2-harbor.glb`, 463.1 KB, 19 nodes verified) add 41 direct matches to [2026-12-03-hsk-2-vocabulary.csv](curriculum/2026-12-03-hsk-2-vocabulary.csv), advancing HSK 2 coverage to **65 of 200** rows (while keeping HSK 1 at 300/300) and bringing the course catalog to **44 curated lessons across 21 landmarks and 6 thematic regions**.

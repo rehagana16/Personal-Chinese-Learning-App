@@ -120,23 +120,77 @@ box('Cafe board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, c_
 box('Cafe board header', (0, -.04, .06), (.60, .012, .03), pal['amber'], .005, c_bd)
 anchor(scene, 'Stop_Hsk2Cafe', (cf_x, cf_y, 3.40))
 
+# Harbor Boutique Counter (hsk2-cafe-2-2) south of Harbor Teahouse & Cafe at (0.9, -6.5)
+sb_x, sb_y = .9, -6.5
+terrace('Boutique terrace', sb_x, sb_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Boutique desk base', (sb_x, sb_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Boutique desk top', (sb_x, sb_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+s_pt = prop_group(scene, 'ShopPants', (sb_x - .84, sb_y, 1.08))
+box('Pants folded stack', (0, 0, .12), (.54, .36, .20), pal['jade'], .03, s_pt)
+box('Pants top fold', (0, 0, .25), (.48, .30, .09), pal['slate'], .02, s_pt)
+box('Pants belt accent', (0, -.16, .25), (.38, .02, .04), pal['gold'], .005, s_pt)
+s_bg = prop_group(scene, 'ShopBag', (sb_x, sb_y, 1.08))
+box('Bag body', (0, 0, .18), (.46, .26, .34), pal['roof_tiles'], .03, s_bg)
+box('Bag clasp', (0, -.14, .22), (.12, .03, .08), pal['gold'], .008, s_bg)
+torus('Bag handle', (0, 0, .36), .12, .024, pal['dark_wood'], parent=s_bg).rotation_euler.x = pi / 2
+s_wt = prop_group(scene, 'ShopWatch', (sb_x + .84, sb_y, 1.08))
+box('Watch cushion', (0, 0, .08), (.42, .34, .14), pal['slate'], .03, s_wt)
+cylinder('Watch bezel', (0, 0, .20), .16, .08, pal['gold'], vertices=20, parent=s_wt)
+cylinder('Watch dial', (0, 0, .25), .12, .02, pal['porcelain'], vertices=20, parent=s_wt)
+box('Watch strap', (0, 0, .17), (.48, .10, .04), pal['dark_wood'], .01, s_wt)
+s_bd = prop_group(scene, 'ShopColorBoard', (sb_x, sb_y - .48, .92))
+box('Boutique board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, s_bd)
+box('Boutique board header', (0, -.04, .06), (.56, .012, .028), pal['roof_tiles'], .005, s_bd)
+
 # ---------------------------------------------------------------------------
-# Reserved waterfront plots for upcoming HSK 2 landmarks (Sports, Home, School)
+# 3. Harbor Sports Park (hsk2-sports-2-1) on the east promenade at (6.4, -1.6)
 # ---------------------------------------------------------------------------
-terrace('Reserved Sports terrace', 6.4, -1.6, .26, 2.6, 1.9, .20, pal['sand_light'], pal['edge'], vertices=8)
+sp_x, sp_y = 6.4, -1.6
+terrace('Sports terrace', sp_x, sp_y, .32, 3.5, 2.6, .28, pal['sand_light'], pal['slate'], pal['edge'], vertices=10)
+for dx in (-1.45, 1.45):
+    for dy in (-1.00, 1.00):
+        box('Sports column plinth', (sp_x + dx, sp_y + dy, .44), (.30, .30, .18), pal['slate'], .02)
+        cylinder('Sports column', (sp_x + dx, sp_y + dy, 1.38), .09, 1.76, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'SportsRoof', sp_x, sp_y, 2.26, 3.95, 2.80, .86, pal['jade'])
+sphere('Sports finial', (sp_x, sp_y, 3.18), (.10, .10, .12), pal['gold'])
+box('Sports counter base', (sp_x, sp_y - .18, .66), (2.60, .84, .58), pal['dark_wood'], .04)
+box('Sports counter top', (sp_x, sp_y - .18, 1.00), (2.74, .94, .09), pal['sand'], .03)
+p_rn = prop_group(scene, 'SportsTrack', (sp_x - .84, sp_y - .18, 1.06))
+box('Track lane slab', (0, 0, .04), (.54, .36, .06), pal['roof_tiles'], .015, p_rn)
+box('Track stripe', (0, 0, .075), (.46, .04, .01), pal['sand_light'], .003, p_rn)
+cylinder('Sprint baton', (0, 0, .24), .055, .34, pal['gold'], vertices=16, parent=p_rn)
+p_bb = prop_group(scene, 'SportsBasketball', (sp_x, sp_y - .18, 1.06))
+sphere('Basketball sphere', (0, -.06, .18), (.18, .18, .18), pal['amber'], parent=p_bb)
+box('Hoop backboard', (0, .14, .34), (.40, .04, .26), pal['porcelain'], .01, p_bb)
+torus('Hoop rim', (0, .02, .26), .11, .018, pal['roof_tiles'], parent=p_bb)
+p_sc = prop_group(scene, 'SportsSoccer', (sp_x + .84, sp_y - .18, 1.06))
+sphere('Soccer ball', (0, -.04, .17), (.17, .17, .17), pal['porcelain'], parent=p_sc)
+sphere('Soccer patch', (0, -.19, .20), (.055, .035, .055), pal['slate'], parent=p_sc)
+box('Goal left post', (-.20, .12, .20), (.04, .04, .36), pal['sand_light'], .005, p_sc)
+box('Goal right post', (.20, .12, .20), (.04, .04, .36), pal['sand_light'], .005, p_sc)
+box('Goal crossbar', (0, .12, .38), (.44, .04, .04), pal['sand_light'], .005, p_sc)
+p_bd = prop_group(scene, 'SportsScheduleBoard', (sp_x, sp_y - .70, .90))
+box('Sports board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, p_bd)
+box('Sports board header', (0, -.04, .06), (.60, .012, .03), pal['jade'], .005, p_bd)
+anchor(scene, 'Stop_Hsk2Sports', (sp_x, sp_y, 3.40))
+
+# ---------------------------------------------------------------------------
+# Reserved waterfront plots for upcoming HSK 2 landmarks (Home, School)
+# ---------------------------------------------------------------------------
 terrace('Reserved Home terrace', 3.4, 3.6, .26, 2.6, 1.9, .20, pal['sand'], pal['edge'], vertices=8)
 terrace('Reserved School terrace', -3.6, 3.8, .26, 2.6, 1.9, .20, pal['sand_light'], pal['edge'], vertices=8)
 
-# Harbor cobblestone promenade, progression barrier, lantern posts & coastal trees
+# Harbor cobblestone promenade, progression barriers, lantern posts & coastal trees
 stone_path(scene, 'Harbor', [
     (ht_x, ht_y - 1.1, .24),
     (cf_x, cf_y - 1.0, .24),
-    (6.4, -1.6, .24),
+    (sp_x, sp_y - 1.0, .24),
     (3.4, 3.6, .24),
     (-3.6, 3.8, .24),
 ], .62, pal)
 
 barrier_gate(scene, 'Barrier_Hsk2Cafe', (-2.1, -3.0, .22), -.24, pal, span=1.35, height=1.45)
+barrier_gate(scene, 'Barrier_Hsk2Sports', (3.8, -2.5, .22), .31, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.8, 1.4, 2.10, 1.14), (-8.2, 5.4, 2.00, 1.08),
@@ -151,11 +205,13 @@ for idx, (lx, ly) in enumerate([
     lantern_post(scene, f'Harbor lantern {idx}', (lx, ly, .24), pal, scale=.94)
 
 required = [
-    'Stop_Hsk2Transit', 'Stop_Hsk2Cafe',
+    'Stop_Hsk2Transit', 'Stop_Hsk2Cafe', 'Stop_Hsk2Sports',
     'HarborRoof', 'HarborSubway', 'HarborBus', 'HarborTaxi', 'HarborTransitBoard',
     'TravelPlane', 'TravelHotel', 'TravelTour', 'TravelPlanBoard',
     'CafeRoof', 'CafeCoffee', 'CafeGreenTea', 'CafeMilkTea', 'CafeDrinkBoard',
-    'Barrier_Hsk2Cafe',
+    'ShopPants', 'ShopBag', 'ShopWatch', 'ShopColorBoard',
+    'SportsRoof', 'SportsTrack', 'SportsBasketball', 'SportsSoccer', 'SportsScheduleBoard',
+    'Barrier_Hsk2Cafe', 'Barrier_Hsk2Sports',
     'Path_Harbor_00', 'Path_Harbor_04',
 ]
 export_draco_glb(scene, args.output.resolve(), required)

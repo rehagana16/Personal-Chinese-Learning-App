@@ -74,6 +74,12 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk2-cafe/quiz-hear': '肉跟奶茶不错。鱼跟咖啡。送花已经拿绿茶。',
     'hsk2-cafe/correct-hear': '肉跟绿茶。鱼跟奶茶。送花一会儿拿咖啡。',
     'hsk2-cafe/review-hear': '肉跟咖啡。鱼跟奶茶最不错。送花拿绿茶。',
+    'hsk2-shop/quiz-hear': '商场颜色：红色手表。白色裤子。绿色包。',
+    'hsk2-shop/correct-hear': '商场颜色：红色包。白色手表。绿色裤子。',
+    'hsk2-shop/review-hear': '商场颜色：红色裤子。白色手表。绿色包。',
+    'hsk2-sports/quiz-hear': '一周运动：晴踢足球。阴跑步。有时打篮球。',
+    'hsk2-sports/correct-hear': '一周运动：晴打篮球。阴踢足球。有时跑步。',
+    'hsk2-sports/review-hear': '一周运动：晴跑步。阴踢足球。有时打篮球。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1056,6 +1062,16 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
       lessonId: 'hsk2-cafe-2-1', prereq: 'hsk2-transit-2-1', chapter: 'hsk2-cafe',
       answers: { coffee: '咖啡', greentea: '绿茶', milktea: '奶茶' },
       cues: [['meat', '肉'], ['fish', '鱼'], ['flower', '送花']],
+    },
+    {
+      lessonId: 'hsk2-cafe-2-2', prereq: 'hsk2-cafe-2-1', chapter: 'hsk2-shop',
+      answers: { pants: '裤子', bag: '包', watch: '手表' },
+      cues: [['red', '红色'], ['white', '白色'], ['green', '绿色']],
+    },
+    {
+      lessonId: 'hsk2-sports-2-1', prereq: 'hsk2-cafe-2-1', chapter: 'hsk2-sports',
+      answers: { running: '跑步', basketball: '打篮球', soccer: '踢足球' },
+      cues: [['sunny', '晴'], ['overcast', '阴'], ['sometimes', '有时']],
     },
   ] as const;
   for (const spec of specs) {

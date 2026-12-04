@@ -8,8 +8,8 @@ Passing **HSK 1 Mastery Hall** (`hsk1-mock-1-1`) opens the bridge to **Region 6:
 | Landmark | Planned HSK 2 lessons | Syllabus task groups | Target new HSK 2 rows | Status |
 | --- | --- | --- | --- | --- |
 | 20. Harbor Transit Hub | `hsk2-transit-2-1` (Metro, bus, taxi & directions), `hsk2-transit-2-2` (Flights, hotel & travel plans) | 5, 8 (Places & travel) | 40 | `2-1` + `2-2` built |
-| 21. Harbor Teahouse & Cafe | `hsk2-cafe-2-1` (Coffee, milk tea, black/green tea & dishes), `hsk2-cafe-2-2` (Colors, clothes, shopping & watches) | 3, 7, 9 (Objects, dining, shopping) | 40 | `2-1` built (`65/200`) |
-| 22. Harbor Sports Park | `hsk2-sports-2-1` (Running, swimming, basketball, soccer & weather), `hsk2-sports-2-2` (Hobbies, dancing, painting & fun) | 4, 11 (Weather & leisure) | 40 | Planned |
+| 21. Harbor Teahouse & Cafe | `hsk2-cafe-2-1` (Coffee, milk tea, black/green tea & dishes), `hsk2-cafe-2-2` (Colors, clothes, shopping & watches) | 3, 7, 9 (Objects, dining, shopping) | 40 | `2-1` + `2-2` built |
+| 22. Harbor Sports Park | `hsk2-sports-2-1` (Running, swimming, basketball, soccer & weather), `hsk2-sports-2-2` (Hobbies, dancing, painting & fun) | 4, 11 (Weather & leisure) | 40 | `2-1` built (`105/200`) |
 | 23. Harbor Pharmacy & Home | `hsk2-home-2-1` (Body, medicine, pharmacy & comfort), `hsk2-home-2-2` (Family titles, birthdays, New Year & home routines) | 1, 10, 12, 16, 17 (Health, family, titles, festivals) | 40 | Planned |
 | 24. Harbor High School & Hall | `hsk2-school-2-1` (High school, exams, teaching & directional complements), `hsk2-school-2-2` (Reasons, contrasts, work & online life) | 2, 6, 13, 14, 15 (Events, social, study, work) | 38 | Planned |
 | 25. HSK 2 Mastery Hall | `hsk2-mock-2-1` (Unseen four-choice HSK 2 integrated mock) | All 17 HSK 2 groups | Review synthesis | Planned |
