@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diorama_kit import (  # noqa: E402
-    anchor, box, build_palette, curved_roof, cylinder, export_draco_glb,
+    anchor, barrier_gate, box, build_palette, curved_roof, cylinder, export_draco_glb,
     lantern_post, prop_group, reset_scene, sphere, stone_path, stylized_tree,
     terrace, torus,
 )
@@ -69,22 +69,74 @@ box('Transit board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02,
 box('Transit board header', (0, -.04, .06), (.60, .012, .03), pal['jade'], .005, h_bd)
 anchor(scene, 'Stop_Hsk2Transit', (ht_x, ht_y, 3.45))
 
+# Harbor Travel Desk (hsk2-transit-2-2) south of Harbor Transit Hub at (-5.2, -5.4)
+tv_x, tv_y = -5.2, -5.4
+terrace('Travel desk terrace', tv_x, tv_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Travel desk base', (tv_x, tv_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Travel desk top', (tv_x, tv_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+t_pl = prop_group(scene, 'TravelPlane', (tv_x - .84, tv_y, 1.08))
+box('Travel jet body', (0, 0, .18), (.60, .16, .16), pal['porcelain'], .03, t_pl)
+box('Travel jet wings', (0, 0, .18), (.20, .66, .05), pal['gold'], .015, t_pl)
+box('Travel jet tail', (-.24, 0, .28), (.10, .06, .16), pal['jade'], .01, t_pl)
+t_ht = prop_group(scene, 'TravelHotel', (tv_x, tv_y, 1.08))
+box('Hotel tower base', (0, 0, .22), (.46, .38, .42), pal['sand_light'], .02, t_ht)
+box('Hotel tower upper', (0, 0, .48), (.36, .30, .20), pal['porcelain'], .02, t_ht)
+curved_roof(scene, 'Hotel roof', 0, 0, .58, .52, .44, .18, pal['jade'], parent=t_ht)
+t_tr = prop_group(scene, 'TravelTour', (tv_x + .84, tv_y, 1.08))
+cylinder('Tour compass base', (0, 0, .08), .24, .12, pal['slate'], vertices=20, parent=t_tr)
+cylinder('Tour compass face', (0, 0, .16), .20, .06, pal['amber'], vertices=20, parent=t_tr)
+sphere('Tour lantern orb', (0, 0, .34), (.14, .14, .16), pal['gold'], parent=t_tr)
+t_bd = prop_group(scene, 'TravelPlanBoard', (tv_x, tv_y - .48, .92))
+box('Travel plan placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, t_bd)
+box('Travel plan header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, t_bd)
+
 # ---------------------------------------------------------------------------
-# Reserved waterfront plots for upcoming HSK 2 landmarks (Cafe, Sports, Home, School)
+# 2. Harbor Teahouse & Cafe (hsk2-cafe-2-1) at (0.8, -3.4)
 # ---------------------------------------------------------------------------
-terrace('Reserved Cafe terrace', .8, -3.4, .26, 2.5, 1.8, .20, pal['sand'], pal['edge'], vertices=8)
+cf_x, cf_y = .8, -3.4
+terrace('Cafe terrace', cf_x, cf_y, .32, 3.5, 2.6, .28, pal['sand_light'], pal['slate'], pal['edge'], vertices=10)
+for dx in (-1.45, 1.45):
+    for dy in (-1.00, 1.00):
+        box('Cafe column plinth', (cf_x + dx, cf_y + dy, .44), (.30, .30, .18), pal['slate'], .02)
+        cylinder('Cafe column', (cf_x + dx, cf_y + dy, 1.38), .09, 1.76, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'CafeRoof', cf_x, cf_y, 2.26, 3.95, 2.80, .86, pal['roof_tiles'])
+sphere('Cafe finial', (cf_x, cf_y, 3.18), (.10, .10, .12), pal['gold'])
+box('Cafe counter base', (cf_x, cf_y - .18, .66), (2.60, .84, .58), pal['dark_wood'], .04)
+box('Cafe counter top', (cf_x, cf_y - .18, 1.00), (2.74, .94, .09), pal['sand'], .03)
+c_cf = prop_group(scene, 'CafeCoffee', (cf_x - .84, cf_y - .18, 1.06))
+cylinder('Coffee saucer', (0, 0, .03), .24, .05, pal['sand_light'], vertices=20, parent=c_cf)
+cylinder('Coffee mug', (0, 0, .18), .16, .28, pal['dark_wood'], vertices=18, parent=c_cf)
+torus('Coffee handle', (.17, 0, .18), .07, .02, pal['gold'], parent=c_cf).rotation_euler.x = pi / 2
+c_gt = prop_group(scene, 'CafeGreenTea', (cf_x, cf_y - .18, 1.06))
+sphere('Green teapot', (0, 0, .18), (.20, .20, .16), pal['jade'], parent=c_gt)
+cylinder('Green tea lid', (0, 0, .34), .09, .05, pal['gold'], vertices=16, parent=c_gt)
+cylinder('Green tea cup', (.24, -.06, .09), .08, .14, pal['porcelain'], vertices=16, parent=c_gt)
+c_mt = prop_group(scene, 'CafeMilkTea', (cf_x + .84, cf_y - .18, 1.06))
+cylinder('Milk tea cup', (0, 0, .20), .15, .36, pal['amber'], vertices=18, parent=c_mt)
+cylinder('Milk tea lid', (0, 0, .39), .16, .05, pal['sand_light'], vertices=18, parent=c_mt)
+cylinder('Milk tea straw', (.03, 0, .48), .022, .22, pal['dark_wood'], vertices=10, parent=c_mt)
+c_bd = prop_group(scene, 'CafeDrinkBoard', (cf_x, cf_y - .70, .90))
+box('Cafe board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, c_bd)
+box('Cafe board header', (0, -.04, .06), (.60, .012, .03), pal['amber'], .005, c_bd)
+anchor(scene, 'Stop_Hsk2Cafe', (cf_x, cf_y, 3.40))
+
+# ---------------------------------------------------------------------------
+# Reserved waterfront plots for upcoming HSK 2 landmarks (Sports, Home, School)
+# ---------------------------------------------------------------------------
 terrace('Reserved Sports terrace', 6.4, -1.6, .26, 2.6, 1.9, .20, pal['sand_light'], pal['edge'], vertices=8)
 terrace('Reserved Home terrace', 3.4, 3.6, .26, 2.6, 1.9, .20, pal['sand'], pal['edge'], vertices=8)
 terrace('Reserved School terrace', -3.6, 3.8, .26, 2.6, 1.9, .20, pal['sand_light'], pal['edge'], vertices=8)
 
-# Harbor cobblestone promenade, lantern posts & coastal trees
+# Harbor cobblestone promenade, progression barrier, lantern posts & coastal trees
 stone_path(scene, 'Harbor', [
     (ht_x, ht_y - 1.1, .24),
-    (.8, -3.4, .24),
+    (cf_x, cf_y - 1.0, .24),
     (6.4, -1.6, .24),
     (3.4, 3.6, .24),
     (-3.6, 3.8, .24),
 ], .62, pal)
+
+barrier_gate(scene, 'Barrier_Hsk2Cafe', (-2.1, -3.0, .22), -.24, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.8, 1.4, 2.10, 1.14), (-8.2, 5.4, 2.00, 1.08),
@@ -94,13 +146,16 @@ for idx, (tx, ty, h, sp) in enumerate([
     stylized_tree(scene, f'Harbor tree {idx}', (tx, ty, .22), h, sp, pal, seed=700 + idx)
 
 for idx, (lx, ly) in enumerate([
-    (-2.0, -3.2), (3.4, -3.2), (6.0, 1.2), (.2, 4.2), (-6.8, 1.2),
+    (-2.0, -3.8), (3.4, -3.2), (6.0, 1.2), (.2, 4.2), (-6.8, 1.2),
 ]):
     lantern_post(scene, f'Harbor lantern {idx}', (lx, ly, .24), pal, scale=.94)
 
 required = [
-    'Stop_Hsk2Transit',
+    'Stop_Hsk2Transit', 'Stop_Hsk2Cafe',
     'HarborRoof', 'HarborSubway', 'HarborBus', 'HarborTaxi', 'HarborTransitBoard',
+    'TravelPlane', 'TravelHotel', 'TravelTour', 'TravelPlanBoard',
+    'CafeRoof', 'CafeCoffee', 'CafeGreenTea', 'CafeMilkTea', 'CafeDrinkBoard',
+    'Barrier_Hsk2Cafe',
     'Path_Harbor_00', 'Path_Harbor_04',
 ]
 export_draco_glb(scene, args.output.resolve(), required)

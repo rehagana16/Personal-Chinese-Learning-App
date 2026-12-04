@@ -296,8 +296,14 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
   {
     id: 'hsk2-transit', regionId: 'harbor', order: 20, label: 'Transit', name: 'Harbor Transit Hub',
     anchor: 'Stop_Hsk2Transit', mesh: 'HarborRoof', position: [-4.8, 1.3, 1.8],
-    plazaCamera: { target: [-4.8, 1.25, 2.5], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
-    lessonIds: ['hsk2-transit-2-1'],
+    plazaCamera: { target: [-5.0, 1.2, 3.4], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
+    lessonIds: ['hsk2-transit-2-1', 'hsk2-transit-2-2'],
+  },
+  {
+    id: 'hsk2-cafe', regionId: 'harbor', order: 21, label: 'Cafe', name: 'Harbor Teahouse & Cafe',
+    anchor: 'Stop_Hsk2Cafe', mesh: 'CafeRoof', barrier: 'Barrier_Hsk2Cafe', position: [0.8, 1.3, 3.4],
+    plazaCamera: { target: [0.8, 1.2, 4.1], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
+    lessonIds: ['hsk2-cafe-2-1'],
   },
 ];
 
@@ -350,6 +356,8 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk1-mock-1-1', landmarkId: 'hsk1-mock', regionId: 'festival', sceneKey: 'mock', camera: { target: [0.0, 1.2, -3.4], offset: closeOffset, span: 4.8, nearMargin: 1.8 }, choiceMeshes: { travel: 'MockTravel', market: 'MockMarket', study: 'MockStudy', feast: 'MockFeast' }, noticeObject: { mesh: 'MockExamBoard', label: 'Read HSK 1 exam board' }, inspectNotice: true },
   // Region 6: HSK 2 Cloud Harbor
   { lessonId: 'hsk2-transit-2-1', landmarkId: 'hsk2-transit', regionId: 'harbor', sceneKey: 'transit', camera: { target: [-4.8, 1.15, 2.5], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { subway: 'HarborSubway', bus: 'HarborBus', taxi: 'HarborTaxi' }, noticeObject: { mesh: 'HarborTransitBoard', label: 'Read harbor transit board' }, inspectNotice: true },
+  { lessonId: 'hsk2-transit-2-2', landmarkId: 'hsk2-transit', regionId: 'harbor', sceneKey: 'travel', camera: { target: [-5.2, 1.1, 6.0], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { flight: 'TravelPlane', hotel: 'TravelHotel', tour: 'TravelTour' }, noticeObject: { mesh: 'TravelPlanBoard', label: 'Read harbor travel board' }, inspectNotice: true },
+  { lessonId: 'hsk2-cafe-2-1', landmarkId: 'hsk2-cafe', regionId: 'harbor', sceneKey: 'cafe', camera: { target: [0.8, 1.15, 4.1], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { coffee: 'CafeCoffee', greentea: 'CafeGreenTea', milktea: 'CafeMilkTea' }, noticeObject: { mesh: 'CafeDrinkBoard', label: 'Read harbor cafe board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

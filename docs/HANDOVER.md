@@ -1,5 +1,15 @@
 # Handover
 
+## December 4 HSK 2 Cloud Harbor expansion - Travel Plans & Harbor Cafe (`hsk2-transit-2-2` & `hsk2-cafe-2-1`)
+
+Two new HSK 2 activities on **Region 6: HSK 2 · Cloud Harbor** (`region-hsk2-harbor.glb`, 463.1 KB, 19 nodes verified) add 41 direct matches to [2026-12-03-hsk-2-vocabulary.csv](curriculum/2026-12-03-hsk-2-vocabulary.csv), advancing HSK 2 coverage to **65 of 200** rows (while keeping HSK 1 at 300/300) and bringing the course catalog to **44 curated lessons across 21 landmarks and 6 thematic regions**.
+`hsk2-transit-2-2` (`hsk2-travel`: **Plan flights, hotels and meeting spots**) adds a second activity at **Harbor Transit Hub** with a south Harbor Travel Desk (`TravelPlane`, `TravelHotel`, `TravelTour`, `TravelPlanBoard`) teaching 20 new HSK 2 words (`出国`, `旅游`, `外国`, `飞`, `酒店`, `楼`, `门`, `门口`, `前面`, `后面`, `里面`, `外面`, `上面`, `下面`, `旁边`, `面`, `等`, `快`, `慢`, `准备`).
+`hsk2-cafe-2-1` (`hsk2-cafe`: **Order coffee, tea and compare dishes**) opens **Landmark 21: Harbor Teahouse & Cafe** (`Stop_Hsk2Cafe`, guarded by `Barrier_Hsk2Cafe`, with `CafeRoof`, `CafeCoffee`, `CafeGreenTea`, `CafeMilkTea`, `CafeDrinkBoard`) teaching 20 new HSK 2 words (`饭馆`, `咖啡`, `红茶`, `绿茶`, `奶茶`, `肉`, `鱼`, `位`, `拿`, `送`, `花`, `不错`, `每`, `次`, `最`, `比`, `跟`, `一起`, `一会儿`, `已经`).
+
+Verification on `master` (uncommitted): workspace typecheck (5/5 packages), `apps/api` PostgreSQL suite (54/54: `context-curriculum` 38, `lesson-session` 8, `media-routes` 6, `lesson-preservation` 1, `schema-lesson` 1), `apps/web` unit tests (126/126 covering all 6 regions, 21 landmarks, and 44 lessons), production web build (`region-hsk2-harbor.glb` 463.10 KB), Playwright Chromium E2E (`hsk2-cafe-2-1` 2/2 desktop and 360px mobile with visual inspection of `region-harbor-cafe.png` showing all three drink props and menu board cleanly above the floating card on both desktop and mobile), CSV checks (`hsk1=300/300`, `hsk2=65/200`), 52 FFmpeg-verified Kokoro 1.1 Mandarin MP3s (`hsk2-travel-01..26.mp3` and `hsk2-cafe-01..26.mp3`), and OCR delegate review (0 findings).
+Earlier Region 6 baseline (`e56821f`, 42 lessons) is committed and pushed to `origin/master`; live Docker still serves `d843658` (41 lessons) until rebuilt.
+Next: commit, push, and rebuild live Docker (`api` + `web`), then continue Cloud Harbor HSK 2 with `hsk2-cafe-2-2` (Colors, clothes, shopping & watches) and `hsk2-sports-2-1` (Landmark 22: Harbor Sports Park).
+
 ## December 3 HSK 2 kickoff - Region 6 Cloud Harbor & Harbor Transit Hub (`hsk2-transit-2-1`)
 
 **HSK 2 · Cloud Harbor** (`region-hsk2-harbor.glb`, 358.2 KB, 8 required nodes verified) promotes `Region_HSK2` on the 3D Overworld (`overworld.glb`, 776.6 KB) from mist horizon to a playable 6th island connected from Crafts & Festival Hall by an arched bridge (`Bridge_To_HSK2`) and progression gate (`Barrier_Region_HSK2`).

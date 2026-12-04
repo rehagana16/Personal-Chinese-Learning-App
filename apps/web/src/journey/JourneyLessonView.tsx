@@ -44,6 +44,7 @@ const optionalNextActivity: Record<string, { lessonId: string; label: string }> 
   'school-yard-1-1': { lessonId: 'school-yard-1-2', label: 'Describe campus rooms and routines' },
   'workshop-1-1': { lessonId: 'workshop-1-2', label: 'Describe jobs and work schedules' },
   'festival-kitchen-1-1': { lessonId: 'festival-kitchen-1-2', label: 'Share festival dining habits' },
+  'hsk2-transit-2-1': { lessonId: 'hsk2-transit-2-2', label: 'Plan flights, hotels and meeting spots' },
 };
 
 function sceneChoiceObject(sceneKey: string, choiceId: string, choices: readonly { id: string }[]) {

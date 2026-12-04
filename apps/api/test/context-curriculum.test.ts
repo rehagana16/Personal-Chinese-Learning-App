@@ -68,6 +68,12 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk2-transit/quiz-hear': '左边打车近。右边地铁。机场公交车远。',
     'hsk2-transit/correct-hear': '左边公交车近。右边打车。机场地铁远。',
     'hsk2-transit/review-hear': '左边公交车近。右边地铁。机场打车远。',
+    'hsk2-travel/quiz-hear': '里面旅游慢。外面酒店楼。旁边出国飞外国。',
+    'hsk2-travel/correct-hear': '里面出国飞外国。外面旅游快。旁边酒店楼。',
+    'hsk2-travel/review-hear': '里面旅游快。外面出国飞外国。旁边酒店楼。',
+    'hsk2-cafe/quiz-hear': '肉跟奶茶不错。鱼跟咖啡。送花已经拿绿茶。',
+    'hsk2-cafe/correct-hear': '肉跟绿茶。鱼跟奶茶。送花一会儿拿咖啡。',
+    'hsk2-cafe/review-hear': '肉跟咖啡。鱼跟奶茶最不错。送花拿绿茶。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1037,6 +1043,47 @@ it('matches HSK 2 Cloud Harbor transit modes by direction and airport cue across
     }
   }
   expect(seen.size).toBe(8);
+});
+
+it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards with 8 unique stimuli each', () => {
+  const specs = [
+    {
+      lessonId: 'hsk2-transit-2-2', prereq: 'hsk2-transit-2-1', chapter: 'hsk2-travel',
+      answers: { flight: '出国飞外国', hotel: '酒店楼', tour: '旅游' },
+      cues: [['inside', '里面'], ['outside', '外面'], ['beside', '旁边']],
+    },
+    {
+      lessonId: 'hsk2-cafe-2-1', prereq: 'hsk2-transit-2-1', chapter: 'hsk2-cafe',
+      answers: { coffee: '咖啡', greentea: '绿茶', milktea: '奶茶' },
+      cues: [['meat', '肉'], ['fish', '鱼'], ['flower', '送花']],
+    },
+  ] as const;
+  for (const spec of specs) {
+    const lesson = getLessonDefinition(spec.lessonId, 1);
+    expect(lesson?.prerequisiteLessonIds).toEqual([spec.prereq]);
+    const steps = [...lesson!.learningSteps, ...lesson!.corrections.flatMap((c) => c.steps)];
+    const seen = new Set<string>();
+    for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...lesson!.quiz, ...lesson!.reviews,
+      ...lesson!.corrections.map((c) => c.question)]) {
+      if ('number' in q) throw new Error('Expected contextual question for ' + spec.lessonId);
+      const ans = (spec.answers as Record<string, string>)[q.correctChoiceId!]!;
+      expect(ans, q.id).toBeTruthy();
+      const cue = spec.cues.find(([needle]) => q.prompt.toLowerCase().includes(needle))![1];
+      if (q.audioId) {
+        const script = scripts[spec.chapter]![Number(q.audioId.split(':').at(-1)) - 1]![1];
+        const clauses = script.split('。').filter(Boolean);
+        const match = clauses.find((clause) => clause.includes(cue));
+        expect(match, q.id + ': missing cue ' + cue).toBeTruthy();
+        expect(match, q.id).toContain(ans);
+        seen.add(q.skill + '/' + script);
+      } else {
+        const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+        expect(rows.find(([k]) => k === cue)?.[1], q.id).toBe(ans);
+        seen.add(q.skill + '/' + q.prompt + '/' + q.notice!.detail);
+      }
+    }
+    expect(seen.size, spec.lessonId).toBe(8);
+  }
 });
 
 it('keeps each issued question and saved version resolvable', () => {

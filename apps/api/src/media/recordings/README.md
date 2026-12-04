@@ -45,6 +45,8 @@ Use `--chapter festival-kitchen` for the guest exchange and four family food pre
 Use `--chapter kitchen-feast` for the family festival-dining exchange and four yearly festival-habit recordings, and add `--vocabulary` for the twenty isolated words.
 Use `--chapter hsk1-mock` for the unseen HSK 1 integrated mock briefing and four multi-domain scenarios, and add `--vocabulary` for the twenty review warm-up words.
 Use `--chapter hsk2-transit` for the HSK 2 Cloud Harbor transit exchange and four city-direction recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
+Use `--chapter hsk2-travel` for the HSK 2 Cloud Harbor flights-and-hotel exchange and four spatial-position recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
+Use `--chapter hsk2-cafe` for the HSK 2 Harbor Teahouse & Cafe exchange and four drink-pairing recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.
