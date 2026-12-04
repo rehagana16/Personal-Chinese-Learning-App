@@ -174,10 +174,60 @@ box('Sports board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, 
 box('Sports board header', (0, -.04, .06), (.60, .012, .03), pal['jade'], .005, p_bd)
 anchor(scene, 'Stop_Hsk2Sports', (sp_x, sp_y, 3.40))
 
+# Harbor Arts & Hobby Stage (hsk2-sports-2-2) south of Harbor Sports Park at (7.2, -5.0)
+hb_x, hb_y = 7.2, -5.0
+terrace('Hobby terrace', hb_x, hb_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Hobby desk base', (hb_x, hb_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Hobby desk top', (hb_x, hb_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+h_dn = prop_group(scene, 'HobbyDance', (hb_x - .84, hb_y, 1.08))
+cylinder('Dance fan stand', (0, 0, .06), .18, .08, pal['dark_wood'], vertices=18, parent=h_dn)
+box('Dance silk fan', (0, 0, .24), (.46, .06, .28), pal['amber'], .02, h_dn)
+box('Dance gold trim', (0, -.035, .34), (.40, .015, .04), pal['gold'], .005, h_dn)
+h_pt = prop_group(scene, 'HobbyPaint', (hb_x, hb_y, 1.08))
+box('Easel frame', (0, .06, .24), (.44, .06, .42), pal['dark_wood'], .015, h_pt)
+box('Easel scroll canvas', (0, .02, .25), (.34, .02, .32), pal['porcelain'], .005, h_pt)
+cylinder('Paint brush', (.22, -.06, .18), .025, .28, pal['jade'], vertices=12, parent=h_pt)
+h_bd = prop_group(scene, 'HobbyBird', (hb_x + .84, hb_y, 1.08))
+box('Perch branch', (0, 0, .10), (.48, .10, .08), pal['dark_wood'], .015, h_bd)
+sphere('Songbird body', (0, 0, .24), (.16, .13, .13), pal['jade'], parent=h_bd)
+sphere('Songbird head', (.12, 0, .34), (.09, .09, .09), pal['gold'], parent=h_bd)
+h_pl = prop_group(scene, 'HobbyClubBoard', (hb_x, hb_y - .48, .92))
+box('Hobby board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, h_pl)
+box('Hobby board header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, h_pl)
+
 # ---------------------------------------------------------------------------
-# Reserved waterfront plots for upcoming HSK 2 landmarks (Home, School)
+# 4. Harbor Pharmacy & Home (hsk2-home-2-1) on the northeast promenade at (3.4, 3.6)
 # ---------------------------------------------------------------------------
-terrace('Reserved Home terrace', 3.4, 3.6, .26, 2.6, 1.9, .20, pal['sand'], pal['edge'], vertices=8)
+hm_x, hm_y = 3.4, 3.6
+terrace('Home terrace', hm_x, hm_y, .32, 3.5, 2.6, .28, pal['sand_light'], pal['slate'], pal['edge'], vertices=10)
+for dx in (-1.45, 1.45):
+    for dy in (-1.00, 1.00):
+        box('Home column plinth', (hm_x + dx, hm_y + dy, .44), (.30, .30, .18), pal['slate'], .02)
+        cylinder('Home column', (hm_x + dx, hm_y + dy, 1.38), .09, 1.76, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'HomeRoof', hm_x, hm_y, 2.26, 3.95, 2.80, .86, pal['roof_tiles'])
+sphere('Home finial', (hm_x, hm_y, 3.18), (.10, .10, .12), pal['gold'])
+box('Home counter base', (hm_x, hm_y - .18, .66), (2.60, .84, .58), pal['dark_wood'], .04)
+box('Home counter top', (hm_x, hm_y - .18, 1.00), (2.74, .94, .09), pal['sand'], .03)
+m_md = prop_group(scene, 'HealthMedicine', (hm_x - .84, hm_y - .18, 1.06))
+cylinder('Apothecary jar', (0, 0, .18), .16, .32, pal['jade'], vertices=20, parent=m_md)
+cylinder('Apothecary lid', (0, 0, .36), .11, .06, pal['gold'], vertices=16, parent=m_md)
+box('Medicine label', (0, -.165, .18), (.16, .015, .12), pal['porcelain'], .005, m_md)
+m_bs = prop_group(scene, 'HealthBasin', (hm_x, hm_y - .18, 1.06))
+cylinder('Wash basin rim', (0, 0, .12), .22, .16, pal['porcelain'], vertices=22, parent=m_bs)
+cylinder('Wash water', (0, 0, .19), .17, .02, pal['water'], vertices=20, parent=m_bs)
+box('Brass faucet', (0, .18, .22), (.06, .06, .22), pal['gold'], .01, m_bs)
+m_bd = prop_group(scene, 'HealthBed', (hm_x + .84, hm_y - .18, 1.06))
+box('Bed frame', (0, 0, .09), (.60, .38, .14), pal['dark_wood'], .02, m_bd)
+box('Bed quilt', (.06, 0, .18), (.44, .34, .08), pal['amber'], .02, m_bd)
+box('Bed pillow', (-.19, 0, .20), (.14, .28, .08), pal['porcelain'], .02, m_bd)
+m_pl = prop_group(scene, 'HealthCareBoard', (hm_x, hm_y - .70, .90))
+box('Health board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, m_pl)
+box('Health board header', (0, -.04, .06), (.60, .012, .03), pal['jade'], .005, m_pl)
+anchor(scene, 'Stop_Hsk2Home', (hm_x, hm_y, 3.40))
+
+# ---------------------------------------------------------------------------
+# Reserved waterfront plot for upcoming HSK 2 landmark (School)
+# ---------------------------------------------------------------------------
 terrace('Reserved School terrace', -3.6, 3.8, .26, 2.6, 1.9, .20, pal['sand_light'], pal['edge'], vertices=8)
 
 # Harbor cobblestone promenade, progression barriers, lantern posts & coastal trees
@@ -185,12 +235,13 @@ stone_path(scene, 'Harbor', [
     (ht_x, ht_y - 1.1, .24),
     (cf_x, cf_y - 1.0, .24),
     (sp_x, sp_y - 1.0, .24),
-    (3.4, 3.6, .24),
+    (hm_x, hm_y - 1.0, .24),
     (-3.6, 3.8, .24),
 ], .62, pal)
 
 barrier_gate(scene, 'Barrier_Hsk2Cafe', (-2.1, -3.0, .22), -.24, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk2Sports', (3.8, -2.5, .22), .31, pal, span=1.35, height=1.45)
+barrier_gate(scene, 'Barrier_Hsk2Home', (4.9, 1.1, .22), -.53, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.8, 1.4, 2.10, 1.14), (-8.2, 5.4, 2.00, 1.08),
@@ -205,13 +256,15 @@ for idx, (lx, ly) in enumerate([
     lantern_post(scene, f'Harbor lantern {idx}', (lx, ly, .24), pal, scale=.94)
 
 required = [
-    'Stop_Hsk2Transit', 'Stop_Hsk2Cafe', 'Stop_Hsk2Sports',
+    'Stop_Hsk2Transit', 'Stop_Hsk2Cafe', 'Stop_Hsk2Sports', 'Stop_Hsk2Home',
     'HarborRoof', 'HarborSubway', 'HarborBus', 'HarborTaxi', 'HarborTransitBoard',
     'TravelPlane', 'TravelHotel', 'TravelTour', 'TravelPlanBoard',
     'CafeRoof', 'CafeCoffee', 'CafeGreenTea', 'CafeMilkTea', 'CafeDrinkBoard',
     'ShopPants', 'ShopBag', 'ShopWatch', 'ShopColorBoard',
     'SportsRoof', 'SportsTrack', 'SportsBasketball', 'SportsSoccer', 'SportsScheduleBoard',
-    'Barrier_Hsk2Cafe', 'Barrier_Hsk2Sports',
+    'HobbyDance', 'HobbyPaint', 'HobbyBird', 'HobbyClubBoard',
+    'HomeRoof', 'HealthMedicine', 'HealthBasin', 'HealthBed', 'HealthCareBoard',
+    'Barrier_Hsk2Cafe', 'Barrier_Hsk2Sports', 'Barrier_Hsk2Home',
     'Path_Harbor_00', 'Path_Harbor_04',
 ]
 export_draco_glb(scene, args.output.resolve(), required)
