@@ -323,6 +323,12 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
     plazaCamera: { target: [-3.6, 1.2, -3.1], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
     lessonIds: ['hsk2-school-2-1', 'hsk2-school-2-2'],
   },
+  {
+    id: 'hsk2-mock', regionId: 'harbor', order: 25, label: 'Exam', name: 'HSK 2 Mastery Hall',
+    anchor: 'Stop_Hsk2Mock', mesh: 'Hsk2MockRoof', barrier: 'Barrier_Hsk2Mock', position: [0.0, 1.4, -0.4],
+    plazaCamera: { target: [0.0, 1.3, 0.3], offset: closeOffset, span: 6.4, nearMargin: 1.8 },
+    lessonIds: ['hsk2-mock-2-1'],
+  },
 ];
 
 const activities: readonly ActivitySceneSpec[] = [
@@ -383,6 +389,7 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk2-home-2-2', landmarkId: 'hsk2-home', regionId: 'harbor', sceneKey: 'family', camera: { target: [3.4, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { birthday: 'FamilyCake', newyear: 'FamilyLantern', intro: 'FamilyCard' }, noticeObject: { mesh: 'FamilyEventBoard', label: 'Read harbor family board' }, inspectNotice: true },
   { lessonId: 'hsk2-school-2-1', landmarkId: 'hsk2-school', regionId: 'harbor', sceneKey: 'school2', camera: { target: [-3.6, 1.15, -3.1], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { notebook: 'SchoolNotebook', vocab: 'SchoolLexicon', exam: 'SchoolExamScroll' }, noticeObject: { mesh: 'SchoolHallBoard', label: 'Read harbor school board' }, inspectNotice: true },
   { lessonId: 'hsk2-school-2-2', landmarkId: 'hsk2-school', regionId: 'harbor', sceneKey: 'online', camera: { target: [-4.0, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { online: 'OnlineLaptop', remember: 'OnlineMemo', reason: 'OnlineLogic' }, noticeObject: { mesh: 'OnlineStudyBoard', label: 'Read harbor lounge board' }, inspectNotice: true },
+  { lessonId: 'hsk2-mock-2-1', landmarkId: 'hsk2-mock', regionId: 'harbor', sceneKey: 'mock2', camera: { target: [0.0, 1.25, 0.3], offset: closeOffset, span: 4.8, nearMargin: 1.8 }, choiceMeshes: { travel: 'Hsk2MockTravel', cafe: 'Hsk2MockCafe', sports: 'Hsk2MockSports', school: 'Hsk2MockSchool' }, noticeObject: { mesh: 'Hsk2MockBoard', label: 'Read HSK 2 exam board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

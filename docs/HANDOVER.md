@@ -1,5 +1,17 @@
 # Handover
 
+## December 4 Unseen HSK 2 Integrated Mock Exam (`hsk2-mock-2-1`) - HSK 2 software curriculum complete
+
+**HSK 2 Integrated Mock Exam** (`hsk2-mock-2-1`) adds **Landmark 25: HSK 2 Mastery Hall** (`Stop_Hsk2Mock`, guarded by `Barrier_Hsk2Mock`) on the central ceremonial crest of **Region 6: HSK 2 · Cloud Harbor** (`region-hsk2-harbor.glb`, 899.8 KB, 64 nodes verified), bringing the full HSK 1-2 catalog to **52 curated lessons across 25 landmarks and 6 thematic Draco sub-maps** with **300 of 300 HSK 1** and **200 of 200 HSK 2** syllabus rows directly matched.
+Pass **Join high school, classes and directional moves** (`hsk2-school-2-1`) to open the central golden pavilion and attempt the unseen four-choice integrated listening and reading exam spanning transit, abroad travel, cafe and shopping, sports and hobbies, pharmacy, family, and online high school study.
+
+Twenty cross-harbor warm-up words precede an unseen briefing and eight unique four-choice stimuli (four spoken multi-domain clips `hsk2-mock-03.mp3` through `hsk2-mock-06.mp3` and four four-row exam boards pairing `过年`, `爷爷`, `晴`, and `药店` with `地铁机场出国旅游`, `饭馆咖啡商场手表`, `打篮球跳舞`, and `高中考试上网`), with separate quizzes, targeted corrections, and spaced reviews.
+All software-implementable HSK 1 and HSK 2 requirements (all 500 Level 1-2 vocabulary entries, all 15 Level 1 + 17 Level 2 communicative task groups, unseen integrated mocks for both levels, headless Blender 5.2 3D dioramas, FFmpeg-verified Kokoro 1.1 Mandarin audio, and responsive Jade-Lacquer UI) are now complete; Mandarin-speaker pronunciation review and scored speaking remain external/human gates.
+
+Verification on `master` (uncommitted): workspace typecheck (5/5 packages), `apps/api` PostgreSQL suite (55/55: `context-curriculum` 39 including dedicated four-choice HSK 2 mock verification, `lesson-session` 8, `media-routes` 6, `lesson-preservation` 1, `schema-lesson` 1), `apps/web` unit tests (126/126 covering all 6 regions, 25 landmarks, and 52 lessons), production web build (`region-hsk2-harbor.glb` 899.78 KB), Playwright Chromium E2E (`hsk2-mock-2-1` 2/2 desktop and 360px mobile via `127.0.0.1:5434` with visual inspection of `region-harbor-hsk2-mock.png` showing the golden pavilion roof, all four domain props, and exam plaque cleanly framed above the floating card), CSV direct-match checks (`hsk1=300/300`, `hsk2=200/200`), 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s (`hsk2-mock-01.mp3` through `hsk2-mock-26.mp3`), and OCR delegate review (0 findings).
+Earlier 200/200 HSK 2 vocabulary batch (`181609d`, 51 lessons) is committed, pushed to `origin/master`, and live in Docker (`HEALTH={"status":"ok"} LESSONS=51 PORT_3000=0`, learner DB untouched).
+Next: commit, push, and rebuild live Docker (`api` + `web`), and decide whether to proceed to **HSK 3** (rows 501-800, World 3 / Region 7) or pause for learner testing and human voice review.
+
 ## December 4 HSK 2 200/200 vocabulary completion - Harbor Family Courtyard & Harbor High School (`hsk2-home-2-2`, `hsk2-school-2-1`, `hsk2-school-2-2`)
 
 Three new HSK 2 activities on **Region 6: HSK 2 · Cloud Harbor** (`region-hsk2-harbor.glb`, 814.4 KB, 56 nodes verified) close all 54 remaining Level 2 vocabulary entries in [2026-12-03-hsk-2-vocabulary.csv](curriculum/2026-12-03-hsk-2-vocabulary.csv), completing **200 of 200 HSK 2 rows** (while keeping HSK 1 at **300 of 300**) and bringing the catalog to **51 curated lessons across 24 landmarks and 6 thematic regions**.

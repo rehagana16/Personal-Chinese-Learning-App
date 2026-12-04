@@ -297,8 +297,36 @@ o_pl = prop_group(scene, 'OnlineStudyBoard', (ol_x, ol_y - .48, .92))
 box('Online board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, o_pl)
 box('Online board header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, o_pl)
 
-# Reserved central harbor crest for upcoming Landmark 25: HSK 2 Mastery Hall (hsk2-mock-2-1)
-terrace('Reserved Mastery terrace', 0.0, .4, .28, 2.5, 1.9, .22, pal['sand'], pal['edge'], vertices=8)
+# ---------------------------------------------------------------------------
+# 6. HSK 2 Mastery Hall (hsk2-mock-2-1) on the central harbor crest at (0.0, 0.4)
+# ---------------------------------------------------------------------------
+mk_x, mk_y = 0.0, .4
+terrace('Mastery terrace', mk_x, mk_y, .42, 3.8, 2.8, .36, pal['sand_light'], pal['gold'], pal['edge'], vertices=12)
+for dx in (-1.62, 1.62):
+    for dy in (-1.05, 1.05):
+        box('Mastery column plinth', (mk_x + dx, mk_y + dy, .54), (.32, .32, .20), pal['slate'], .02)
+        cylinder('Mastery column', (mk_x + dx, mk_y + dy, 1.54), .10, 1.88, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'Hsk2MockRoof', mk_x, mk_y, 2.48, 4.35, 3.05, .96, pal['gold'])
+sphere('Mastery finial', (mk_x, mk_y, 3.52), (.13, .13, .16), pal['keeper_glow'])
+box('Mastery counter base', (mk_x, mk_y - .18, .76), (3.08, .86, .58), pal['dark_wood'], .04)
+box('Mastery counter top', (mk_x, mk_y - .18, 1.10), (3.22, .96, .09), pal['sand'], .03)
+k_tr = prop_group(scene, 'Hsk2MockTravel', (mk_x - 1.14, mk_y - .18, 1.16))
+box('Mastery jet body', (0, 0, .16), (.48, .16, .14), pal['porcelain'], .02, k_tr)
+box('Mastery jet wings', (0, 0, .16), (.16, .52, .05), pal['jade'], .01, k_tr)
+k_cf = prop_group(scene, 'Hsk2MockCafe', (mk_x - .38, mk_y - .18, 1.16))
+cylinder('Mastery cup', (0, 0, .16), .15, .28, pal['amber'], vertices=18, parent=k_cf)
+cylinder('Mastery saucer', (0, 0, .03), .21, .05, pal['gold'], vertices=18, parent=k_cf)
+k_sp = prop_group(scene, 'Hsk2MockSports', (mk_x + .38, mk_y - .18, 1.16))
+sphere('Mastery ball', (0, 0, .17), (.17, .17, .17), pal['roof_tiles'], parent=k_sp)
+torus('Mastery hoop', (0, .08, .28), .10, .018, pal['gold'], parent=k_sp)
+k_sc = prop_group(scene, 'Hsk2MockSchool', (mk_x + 1.14, mk_y - .18, 1.16))
+box('Mastery scroll tray', (0, 0, .05), (.44, .30, .06), pal['slate'], .01, k_sc)
+cylinder('Mastery scroll', (0, 0, .14), .075, .38, pal['porcelain'], vertices=16, parent=k_sc).rotation_euler.y = pi / 2
+cylinder('Mastery seal', (0, -.075, .15), .05, .025, pal['gold'], vertices=14, parent=k_sc).rotation_euler.x = pi / 2
+k_pl = prop_group(scene, 'Hsk2MockBoard', (mk_x, mk_y - .72, 1.00))
+box('Mastery board placard', (0, 0, 0), (1.06, .07, .34), pal['sand_light'], .02, k_pl)
+box('Mastery board header', (0, -.04, .07), (.72, .012, .032), pal['gold'], .005, k_pl)
+anchor(scene, 'Stop_Hsk2Mock', (mk_x, mk_y, 3.74))
 
 # Harbor cobblestone promenade, progression barriers, lantern posts & coastal trees
 stone_path(scene, 'Harbor', [
@@ -307,12 +335,14 @@ stone_path(scene, 'Harbor', [
     (sp_x, sp_y - 1.0, .24),
     (hm_x, hm_y - 1.0, .24),
     (sc_x, sc_y - 1.0, .24),
+    (mk_x, mk_y - 1.1, .26),
 ], .62, pal)
 
 barrier_gate(scene, 'Barrier_Hsk2Cafe', (-2.1, -3.0, .22), -.24, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk2Sports', (3.8, -2.5, .22), .31, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk2Home', (4.9, 1.1, .22), -.53, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk2School', (-.1, 3.7, .22), .03, pal, span=1.35, height=1.45)
+barrier_gate(scene, 'Barrier_Hsk2Mock', (-1.9, 1.9, .24), -.78, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.8, 1.4, 2.10, 1.14), (-8.2, 5.4, 2.00, 1.08),
@@ -327,7 +357,7 @@ for idx, (lx, ly) in enumerate([
     lantern_post(scene, f'Harbor lantern {idx}', (lx, ly, .24), pal, scale=.94)
 
 required = [
-    'Stop_Hsk2Transit', 'Stop_Hsk2Cafe', 'Stop_Hsk2Sports', 'Stop_Hsk2Home', 'Stop_Hsk2School',
+    'Stop_Hsk2Transit', 'Stop_Hsk2Cafe', 'Stop_Hsk2Sports', 'Stop_Hsk2Home', 'Stop_Hsk2School', 'Stop_Hsk2Mock',
     'HarborRoof', 'HarborSubway', 'HarborBus', 'HarborTaxi', 'HarborTransitBoard',
     'TravelPlane', 'TravelHotel', 'TravelTour', 'TravelPlanBoard',
     'CafeRoof', 'CafeCoffee', 'CafeGreenTea', 'CafeMilkTea', 'CafeDrinkBoard',
@@ -338,7 +368,8 @@ required = [
     'FamilyCake', 'FamilyLantern', 'FamilyCard', 'FamilyEventBoard',
     'SchoolHallRoof', 'SchoolNotebook', 'SchoolLexicon', 'SchoolExamScroll', 'SchoolHallBoard',
     'OnlineLaptop', 'OnlineMemo', 'OnlineLogic', 'OnlineStudyBoard',
-    'Barrier_Hsk2Cafe', 'Barrier_Hsk2Sports', 'Barrier_Hsk2Home', 'Barrier_Hsk2School',
-    'Path_Harbor_00', 'Path_Harbor_04',
+    'Hsk2MockRoof', 'Hsk2MockTravel', 'Hsk2MockCafe', 'Hsk2MockSports', 'Hsk2MockSchool', 'Hsk2MockBoard',
+    'Barrier_Hsk2Cafe', 'Barrier_Hsk2Sports', 'Barrier_Hsk2Home', 'Barrier_Hsk2School', 'Barrier_Hsk2Mock',
+    'Path_Harbor_00', 'Path_Harbor_05',
 ]
 export_draco_glb(scene, args.output.resolve(), required)

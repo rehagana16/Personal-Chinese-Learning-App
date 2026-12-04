@@ -1,4 +1,26 @@
 {
+  "hsk2-mock": [
+    {"id":"07","text":"地铁","pinyin":"dìtiě","meaning":"subway, metro"},
+    {"id":"08","text":"机场","pinyin":"jīchǎng","meaning":"airport"},
+    {"id":"09","text":"出国","pinyin":"chūguó","meaning":"to go abroad"},
+    {"id":"10","text":"旅游","pinyin":"lǚyóu","meaning":"to travel, tour"},
+    {"id":"11","text":"咖啡","pinyin":"kāfēi","meaning":"coffee"},
+    {"id":"12","text":"饭馆","pinyin":"fànguǎn","meaning":"restaurant"},
+    {"id":"13","text":"商场","pinyin":"shāngchǎng","meaning":"shopping mall"},
+    {"id":"14","text":"手表","pinyin":"shǒubiǎo","meaning":"wristwatch"},
+    {"id":"15","text":"晴","pinyin":"qíng","meaning":"sunny, clear"},
+    {"id":"16","text":"打","pinyin":"dǎ","meaning":"to play (ball), hit"},
+    {"id":"17","text":"篮球","pinyin":"lánqiú","meaning":"basketball"},
+    {"id":"18","text":"跳舞","pinyin":"tiàowǔ","meaning":"to dance"},
+    {"id":"19","text":"药店","pinyin":"yàodiàn","meaning":"pharmacy, drugstore"},
+    {"id":"20","text":"舒服","pinyin":"shūfu","meaning":"comfortable, feeling well"},
+    {"id":"21","text":"爷爷","pinyin":"yéye","meaning":"paternal grandfather"},
+    {"id":"22","text":"过年","pinyin":"guònián","meaning":"to celebrate Chinese New Year"},
+    {"id":"23","text":"高中","pinyin":"gāozhōng","meaning":"high school"},
+    {"id":"24","text":"考试","pinyin":"kǎoshì","meaning":"exam, test"},
+    {"id":"25","text":"上网","pinyin":"shàngwǎng","meaning":"to go online"},
+    {"id":"26","text":"因为","pinyin":"yīnwèi","meaning":"because"}
+  ],
   "hsk2-online": [
     {"id":"07","text":"上网","pinyin":"shàngwǎng","meaning":"to go online, browse the web"},
     {"id":"08","text":"网上","pinyin":"wǎngshang","meaning":"online, on the internet"},

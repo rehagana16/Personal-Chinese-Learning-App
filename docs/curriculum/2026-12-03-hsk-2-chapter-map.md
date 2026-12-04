@@ -12,6 +12,6 @@ Passing **HSK 1 Mastery Hall** (`hsk1-mock-1-1`) opens the bridge to **Region 6:
 | 22. Harbor Sports Park | `hsk2-sports-2-1` (Running, swimming, basketball, soccer & weather), `hsk2-sports-2-2` (Hobbies, dancing, painting & fun) | 4, 11 (Weather & leisure) | 40 | `2-1` + `2-2` built |
 | 23. Harbor Pharmacy & Home | `hsk2-home-2-1` (Body, medicine, pharmacy & comfort), `hsk2-home-2-2` (Family titles, birthdays, New Year & home routines) | 1, 10, 12, 16, 17 (Health, family, titles, festivals) | 40 | `2-1` + `2-2` built |
 | 24. Harbor High School & Hall | `hsk2-school-2-1` (High school, exams, teaching & directional complements), `hsk2-school-2-2` (Reasons, contrasts, work & online life) | 2, 6, 13, 14, 15 (Events, social, study, work) | 38 | `2-1` + `2-2` built (**200/200 complete**) |
-| 25. HSK 2 Mastery Hall | `hsk2-mock-2-1` (Unseen four-choice HSK 2 integrated mock) | All 17 HSK 2 groups | Review synthesis | Planned |
+| 25. HSK 2 Mastery Hall | `hsk2-mock-2-1` (Unseen four-choice HSK 2 integrated mock) | All 17 HSK 2 groups | Review synthesis | Built (**HSK 2 software curriculum complete**) |
 
 Each HSK 2 lesson uses 20 self-contained syllabus words, 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s, 8 unique listening and reading stimuli, targeted corrections, spaced review, and dedicated headless Blender 5.2 3D props.

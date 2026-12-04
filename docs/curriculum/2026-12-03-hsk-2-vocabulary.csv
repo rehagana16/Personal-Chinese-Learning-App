@@ -15,7 +15,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 314,87,2,长,cháng,hsk2-shop/17
 315,87,2,车站,chēzhàn,hsk2-transit/07
 316,87,2,出,chū,hsk2-school/18
-317,87,2,出国,chūguó,hsk2-travel/07
+317,87,2,出国,chūguó,hsk2-mock/09 | hsk2-travel/07
 318,87,2,出来,chūlái,hsk2-school/19
 319,87,2,出门,chūmén,hsk2-family/21
 320,87,2,出去,chūqù,hsk2-school/20
@@ -25,7 +25,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 324,88,2（4）,从,cóng,hsk2-hobby/19
 325,88,2,从小,cóngxiǎo,hsk2-hobby/17
 326,88,2,错,cuò,hsk2-shop/21
-327,88,2,打1,dǎ,hsk2-sports/15
+327,88,2,打1,dǎ,hsk2-mock/16 | hsk2-sports/15
 328,88,2,打车,dǎchē,hsk2-transit/10
 329,88,2,打开,dǎkāi,hsk2-health/24
 330,88,2（7-9）,但,dàn,hsk2-online/16
@@ -33,21 +33,21 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 332,88,2,地,de,hsk2-online/19
 333,88,2,得,de,hsk2-online/20
 334,88,2（4）,等1,děng,hsk2-travel/23
-335,88,2,地铁,dìtiě,hsk2-transit/08
+335,88,2,地铁,dìtiě,hsk2-mock/07 | hsk2-transit/08
 336,88,2（4）,点2,diǎn,calendar-time/25 | notice-board/10
 337,88,2,懂,dǒng,hsk2-school/17
 338,88,2,动,dòng,hsk2-sports/19
-339,88,2,饭馆,fànguǎn,hsk2-cafe/07
+339,88,2,饭馆,fànguǎn,hsk2-cafe/07 | hsk2-mock/12
 340,88,2,飞,fēi,hsk2-travel/10
 341,88,2,高,gāo,hsk2-shop/18
-342,88,2,高中,gāozhōng,hsk2-school/07
+342,88,2,高中,gāozhōng,hsk2-mock/23 | hsk2-school/07
 343,88,2,告诉,gàosu,hsk2-family/20
 344,88,2,个子,gèzi,hsk2-shop/19
 345,88,2（5）,跟,gēn,hsk2-cafe/23
 346,88,2,公交车,gōngjiāochē,hsk2-transit/09
 347,88,2,过,guò,hsk2-hobby/21
 348,88,2,过来,guòlái,hsk2-school/24
-349,88,2,过年,guònián,hsk2-family/15
+349,88,2,过年,guònián,hsk2-family/15 | hsk2-mock/22
 350,88,2,过去1,guòqù,hsk2-family/24
 351,88,2,过,guo,hsk2-hobby/21
 352,88,2,还是,háishi,stall-sizes/15
@@ -61,7 +61,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 360,88,2,坏,huài,hsk2-shop/20
 361,89,2,回来,huílái,hsk2-family/22
 362,89,2,回去,huíqù,hsk2-family/23
-363,89,2,机场,jīchǎng,hsk2-transit/11
+363,89,2,机场,jīchǎng,hsk2-mock/08 | hsk2-transit/11
 364,89,2,机票,jīpiào,hsk2-transit/12
 365,89,2,记得,jìde,hsk2-online/10
 366,89,2（4）,间,jiān,hsk2-health/18
@@ -75,24 +75,24 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 374,89,2,经常,jīngcháng,hsk2-sports/23
 375,89,2,酒店,jiǔdiàn,hsk2-travel/11
 376,89,2（7-9）,就,jiù,hsk2-online/18
-377,89,2,咖啡,kāfēi,hsk2-cafe/08
+377,89,2,咖啡,kāfēi,hsk2-cafe/08 | hsk2-mock/11
 378,89,2,开始,kāishǐ,hsk2-sports/21
 379,89,2,开学,kāixué,hsk2-school/10
 380,89,2,考,kǎo,hsk2-school/15
-381,89,2,考试,kǎoshì,hsk2-school/16
+381,89,2,考试,kǎoshì,hsk2-mock/24 | hsk2-school/16
 382,89,2,可能,kěnéng,hsk2-hobby/25
 383,89,2,裤子,kùzi,hsk2-shop/13
 384,89,2,快,kuài,hsk2-travel/24
 385,89,2,快乐,kuàilè,hsk2-hobby/12
 386,89,2,快要,kuàiyào,hsk2-health/23
-387,89,2,篮球,lánqiú,hsk2-sports/13
+387,89,2,篮球,lánqiú,hsk2-mock/17 | hsk2-sports/13
 388,89,2,累,lèi,hsk2-sports/20
 389,89,2,离,lí,hsk2-transit/21
 390,89,2,里面,lǐmiàn,hsk2-travel/17
 391,89,2,楼,lóu,hsk2-travel/12
 392,89,2,路,lù,hsk2-transit/17
 393,89,2,路上,lùshang,hsk2-transit/18
-394,89,2,旅游,lǚyóu,hsk2-travel/08
+394,89,2,旅游,lǚyóu,hsk2-mock/10 | hsk2-travel/08
 395,89,2,绿茶,lǜchá,hsk2-cafe/10
 396,89,2（4）,绿色,lǜsè,hsk2-shop/12
 397,89,2,慢,màn,hsk2-travel/25
@@ -118,23 +118,23 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 417,90,2,妻子,qīzi,hsk2-family/10
 418,90,2,起来,qǐlái,hsk2-health/25
 419,90,2,前面,qiánmiàn,hsk2-travel/15
-420,90,2,晴,qíng,hsk2-sports/17
+420,90,2,晴,qíng,hsk2-mock/15 | hsk2-sports/17
 421,90,2,球,qiú,hsk2-sports/12
 422,90,2（4）,让,ràng,hsk2-health/26
 423,90,2,肉,ròu,hsk2-cafe/12
-424,90,2,商场,shāngchǎng,hsk2-shop/07
+424,90,2,商场,shāngchǎng,hsk2-mock/13 | hsk2-shop/07
 425,90,2,上来,shànglái,hsk2-online/21
 426,90,2,上面,shàngmiàn,hsk2-travel/19
 427,90,2,上去,shàngqù,hsk2-online/22
-428,90,2,上网,shàngwǎng,hsk2-online/07
+428,90,2,上网,shàngwǎng,hsk2-mock/25 | hsk2-online/07
 429,90,2,身体,shēntǐ,hsk2-health/07
 430,90,2,生日,shēngrì,hsk2-family/14
 431,90,2（6）,时,shí,hsk2-hobby/20
 432,90,2,事情,shìqing,hsk2-online/09
 433,90,2,手,shǒu,hsk2-health/10
-434,90,2,手表,shǒubiǎo,hsk2-shop/16
+434,90,2,手表,shǒubiǎo,hsk2-mock/14 | hsk2-shop/16
 435,90,2,书包,shūbāo,stall-sizes/07
-436,90,2,舒服,shūfu,hsk2-health/12
+436,90,2,舒服,shūfu,hsk2-health/12 | hsk2-mock/20
 437,90,2,送,sòng,hsk2-cafe/16
 438,90,2,虽然,suīrán,hsk2-online/15
 439,90,2,所以,suǒyǐ,hsk2-online/14
@@ -142,7 +142,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 441,91,2,踢,tī,hsk2-sports/16
 442,91,2,题,tí,hsk2-school/14
 443,91,2（5）,条,tiáo,hsk2-shop/14
-444,91,2,跳舞,tiàowǔ,hsk2-hobby/08
+444,91,2,跳舞,tiàowǔ,hsk2-hobby/08 | hsk2-mock/18
 445,91,2（3）（5）,头,tóu,hsk2-health/08
 446,91,2,外国,wàiguó,hsk2-travel/09
 447,91,2,外面,wàimiàn,hsk2-travel/18
@@ -167,13 +167,13 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 466,91,2,颜色,yánsè,hsk2-shop/08
 467,91,2,眼睛,yǎnjing,hsk2-health/09
 468,91,2,药,yào,hsk2-health/13
-469,91,2,药店,yàodiàn,hsk2-health/14
-470,91,2,爷爷,yéye,hsk2-family/07
+469,91,2,药店,yàodiàn,hsk2-health/14 | hsk2-mock/19
+470,91,2,爷爷,yéye,hsk2-family/07 | hsk2-mock/21
 471,91,2（3）,一会儿,yíhuìr,hsk2-cafe/25
 472,91,2,一起,yìqǐ,hsk2-cafe/24
 473,91,2,已经,yǐjīng,hsk2-cafe/26
 474,91,2,意思,yìsi,hsk2-hobby/13
-475,91,2,因为,yīnwèi,hsk2-online/13
+475,91,2,因为,yīnwèi,hsk2-mock/26 | hsk2-online/13
 476,91,2,阴,yīn,hsk2-sports/18
 477,91,2,游,yóu,hsk2-sports/10
 478,91,2,游泳,yóuyǒng,hsk2-sports/11

@@ -95,6 +95,9 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk2-online/quiz-hear': '上来因为所以。下来上网。下去记得。',
     'hsk2-online/correct-hear': '上来记得。下来因为所以。下去上网。',
     'hsk2-online/review-hear': '上来上网。下来因为所以。下去记得。',
+    'hsk2-mock/quiz-hear': '过年打篮球跳舞。爷爷高中考试上网。晴地铁机场出国旅游。药店饭馆咖啡商场手表。',
+    'hsk2-mock/correct-hear': '过年饭馆咖啡商场手表。爷爷打篮球跳舞。晴高中考试上网。药店地铁机场出国旅游。',
+    'hsk2-mock/review-hear': '过年高中考试上网。爷爷地铁机场出国旅游。晴饭馆咖啡商场手表。药店打篮球跳舞。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1140,6 +1143,43 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
     }
     expect(seen.size, spec.lessonId).toBe(8);
   }
+});
+
+it('grades unseen four-choice HSK 2 integrated mock scenarios across all Harbor domains', () => {
+  const mock = getLessonDefinition('hsk2-mock-2-1', 1);
+  expect(mock?.prerequisiteLessonIds).toEqual(['hsk2-school-2-1']);
+  const answers: Record<string, string> = {
+    travel: '地铁机场出国旅游',
+    cafe: '饭馆咖啡商场手表',
+    sports: '打篮球跳舞',
+    school: '高中考试上网',
+  };
+  const cues = [['new year', '过年'], ['grandpa', '爷爷'], ['sunny', '晴'], ['pharmacy', '药店']] as const;
+  const steps = [...mock!.learningSteps, ...mock!.corrections.flatMap((c) => c.steps)];
+  const seen = new Set<string>();
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...mock!.quiz, ...mock!.reviews,
+    ...mock!.corrections.map((c) => c.question)]) {
+    if ('number' in q) throw new Error('Expected contextual question for hsk2-mock-2-1');
+    expect(q.choices).toHaveLength(4);
+    const ans = answers[q.correctChoiceId!]!;
+    expect(ans, q.id).toBeTruthy();
+    const cue = cues.find(([needle]) => q.prompt.toLowerCase().includes(needle))![1];
+    if (q.audioId) {
+      const script = scripts['hsk2-mock']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const clauses = script.split('。').filter(Boolean);
+      expect(clauses).toHaveLength(4);
+      const match = clauses.find((clause) => clause.includes(cue));
+      expect(match, q.id + ': missing cue ' + cue).toBeTruthy();
+      expect(match, q.id).toContain(ans);
+      seen.add(q.skill + '/' + script);
+    } else {
+      const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+      expect(rows).toHaveLength(4);
+      expect(rows.find(([k]) => k === cue)?.[1], q.id).toBe(ans);
+      seen.add(q.skill + '/' + q.prompt + '/' + q.notice!.detail);
+    }
+  }
+  expect(seen.size).toBe(8);
 });
 
 it('keeps each issued question and saved version resolvable', () => {
