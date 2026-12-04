@@ -225,10 +225,80 @@ box('Health board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, 
 box('Health board header', (0, -.04, .06), (.60, .012, .03), pal['jade'], .005, m_pl)
 anchor(scene, 'Stop_Hsk2Home', (hm_x, hm_y, 3.40))
 
+# Harbor Family Courtyard Table (hsk2-home-2-2) north of Harbor Pharmacy & Home at (3.4, 6.8)
+fm_x, fm_y = 3.4, 6.8
+terrace('Family terrace', fm_x, fm_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Family desk base', (fm_x, fm_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Family desk top', (fm_x, fm_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+f_ck = prop_group(scene, 'FamilyCake', (fm_x - .84, fm_y, 1.08))
+cylinder('Cake base tier', (0, 0, .10), .22, .16, pal['porcelain'], vertices=22, parent=f_ck)
+cylinder('Cake top tier', (0, 0, .23), .15, .10, pal['amber'], vertices=20, parent=f_ck)
+cylinder('Cake candle', (0, 0, .34), .022, .12, pal['gold'], vertices=10, parent=f_ck)
+f_ln = prop_group(scene, 'FamilyLantern', (fm_x, fm_y, 1.08))
+cylinder('NewYear stand', (0, 0, .06), .16, .08, pal['dark_wood'], vertices=18, parent=f_ln)
+sphere('NewYear lantern body', (0, 0, .24), (.19, .19, .18), pal['roof_tiles'], parent=f_ln)
+cylinder('NewYear lantern cap', (0, 0, .42), .10, .05, pal['gold'], vertices=16, parent=f_ln)
+f_cd = prop_group(scene, 'FamilyCard', (fm_x + .84, fm_y, 1.08))
+box('Guestbook cover', (0, 0, .08), (.46, .34, .12), pal['jade'], .02, f_cd)
+box('Guestbook seal', (.12, -.06, .16), (.12, .12, .08), pal['gold'], .01, f_cd)
+f_pl = prop_group(scene, 'FamilyEventBoard', (fm_x, fm_y - .48, .92))
+box('Family board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, f_pl)
+box('Family board header', (0, -.04, .06), (.56, .012, .028), pal['roof_tiles'], .005, f_pl)
+
 # ---------------------------------------------------------------------------
-# Reserved waterfront plot for upcoming HSK 2 landmark (School)
+# 5. Harbor High School & Hall (hsk2-school-2-1) on the northwest promenade at (-3.6, 3.8)
 # ---------------------------------------------------------------------------
-terrace('Reserved School terrace', -3.6, 3.8, .26, 2.6, 1.9, .20, pal['sand_light'], pal['edge'], vertices=8)
+sc_x, sc_y = -3.6, 3.8
+terrace('School terrace', sc_x, sc_y, .32, 3.5, 2.6, .28, pal['sand_light'], pal['slate'], pal['edge'], vertices=10)
+for dx in (-1.45, 1.45):
+    for dy in (-1.00, 1.00):
+        box('School column plinth', (sc_x + dx, sc_y + dy, .44), (.30, .30, .18), pal['slate'], .02)
+        cylinder('School column', (sc_x + dx, sc_y + dy, 1.38), .09, 1.76, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'SchoolHallRoof', sc_x, sc_y, 2.26, 3.95, 2.80, .86, pal['jade'])
+sphere('School finial', (sc_x, sc_y, 3.18), (.10, .10, .12), pal['gold'])
+box('School counter base', (sc_x, sc_y - .18, .66), (2.60, .84, .58), pal['dark_wood'], .04)
+box('School counter top', (sc_x, sc_y - .18, 1.00), (2.74, .94, .09), pal['sand'], .03)
+s_nb = prop_group(scene, 'SchoolNotebook', (sc_x - .84, sc_y - .18, 1.06))
+box('Notebook cover', (0, 0, .09), (.46, .34, .12), pal['jade'], .02, s_nb)
+box('Notebook pages', (.02, 0, .15), (.40, .30, .05), pal['porcelain'], .01, s_nb)
+box('Notebook ribbon', (-.16, -.16, .12), (.05, .04, .12), pal['amber'], .005, s_nb)
+s_lx = prop_group(scene, 'SchoolLexicon', (sc_x, sc_y - .18, 1.06))
+box('Lexicon stand', (0, 0, .07), (.48, .28, .10), pal['dark_wood'], .015, s_lx)
+box('Lexicon card front', (0, -.05, .24), (.36, .04, .26), pal['porcelain'], .01, s_lx)
+box('Lexicon card back', (0, .06, .28), (.36, .04, .26), pal['gold'], .01, s_lx)
+s_ex = prop_group(scene, 'SchoolExamScroll', (sc_x + .84, sc_y - .18, 1.06))
+box('Exam tray', (0, 0, .05), (.52, .34, .06), pal['slate'], .01, s_ex)
+cylinder('Exam scroll', (0, 0, .14), .08, .44, pal['porcelain'], vertices=18, parent=s_ex).rotation_euler.y = pi / 2
+cylinder('Exam wax seal', (0, -.08, .15), .055, .03, pal['roof_tiles'], vertices=16, parent=s_ex).rotation_euler.x = pi / 2
+s_pl = prop_group(scene, 'SchoolHallBoard', (sc_x, sc_y - .70, .90))
+box('School board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, s_pl)
+box('School board header', (0, -.04, .06), (.60, .012, .03), pal['jade'], .005, s_pl)
+anchor(scene, 'Stop_Hsk2School', (sc_x, sc_y, 3.40))
+
+# Harbor Study Lounge Desk (hsk2-school-2-2) north of Harbor High School & Hall at (-4.0, 6.8)
+ol_x, ol_y = -4.0, 6.8
+terrace('Online terrace', ol_x, ol_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Online desk base', (ol_x, ol_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Online desk top', (ol_x, ol_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+o_lp = prop_group(scene, 'OnlineLaptop', (ol_x - .84, ol_y, 1.08))
+box('Laptop base', (0, -.04, .04), (.46, .32, .05), pal['slate'], .01, o_lp)
+box('Laptop lid', (0, .12, .20), (.46, .04, .30), pal['slate'], .01, o_lp)
+box('Laptop screen', (0, .095, .20), (.38, .015, .22), pal['jade'], .005, o_lp)
+o_mm = prop_group(scene, 'OnlineMemo', (ol_x, ol_y, 1.08))
+box('Memo stand', (0, 0, .06), (.40, .24, .08), pal['dark_wood'], .015, o_mm)
+box('Memo board', (0, 0, .24), (.42, .05, .30), pal['amber'], .015, o_mm)
+sphere('Memo gold pin', (0, -.04, .33), (.045, .03, .045), pal['gold'], parent=o_mm)
+o_lg = prop_group(scene, 'OnlineLogic', (ol_x + .84, ol_y, 1.08))
+cylinder('Scale pillar', (0, 0, .18), .05, .34, pal['gold'], vertices=14, parent=o_lg)
+box('Scale beam', (0, 0, .34), (.48, .05, .04), pal['dark_wood'], .01, o_lg)
+cylinder('Scale pan left', (-.20, 0, .24), .10, .04, pal['jade'], vertices=16, parent=o_lg)
+cylinder('Scale pan right', (.20, 0, .24), .10, .04, pal['amber'], vertices=16, parent=o_lg)
+o_pl = prop_group(scene, 'OnlineStudyBoard', (ol_x, ol_y - .48, .92))
+box('Online board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, o_pl)
+box('Online board header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, o_pl)
+
+# Reserved central harbor crest for upcoming Landmark 25: HSK 2 Mastery Hall (hsk2-mock-2-1)
+terrace('Reserved Mastery terrace', 0.0, .4, .28, 2.5, 1.9, .22, pal['sand'], pal['edge'], vertices=8)
 
 # Harbor cobblestone promenade, progression barriers, lantern posts & coastal trees
 stone_path(scene, 'Harbor', [
@@ -236,12 +306,13 @@ stone_path(scene, 'Harbor', [
     (cf_x, cf_y - 1.0, .24),
     (sp_x, sp_y - 1.0, .24),
     (hm_x, hm_y - 1.0, .24),
-    (-3.6, 3.8, .24),
+    (sc_x, sc_y - 1.0, .24),
 ], .62, pal)
 
 barrier_gate(scene, 'Barrier_Hsk2Cafe', (-2.1, -3.0, .22), -.24, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk2Sports', (3.8, -2.5, .22), .31, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk2Home', (4.9, 1.1, .22), -.53, pal, span=1.35, height=1.45)
+barrier_gate(scene, 'Barrier_Hsk2School', (-.1, 3.7, .22), .03, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.8, 1.4, 2.10, 1.14), (-8.2, 5.4, 2.00, 1.08),
@@ -256,7 +327,7 @@ for idx, (lx, ly) in enumerate([
     lantern_post(scene, f'Harbor lantern {idx}', (lx, ly, .24), pal, scale=.94)
 
 required = [
-    'Stop_Hsk2Transit', 'Stop_Hsk2Cafe', 'Stop_Hsk2Sports', 'Stop_Hsk2Home',
+    'Stop_Hsk2Transit', 'Stop_Hsk2Cafe', 'Stop_Hsk2Sports', 'Stop_Hsk2Home', 'Stop_Hsk2School',
     'HarborRoof', 'HarborSubway', 'HarborBus', 'HarborTaxi', 'HarborTransitBoard',
     'TravelPlane', 'TravelHotel', 'TravelTour', 'TravelPlanBoard',
     'CafeRoof', 'CafeCoffee', 'CafeGreenTea', 'CafeMilkTea', 'CafeDrinkBoard',
@@ -264,7 +335,10 @@ required = [
     'SportsRoof', 'SportsTrack', 'SportsBasketball', 'SportsSoccer', 'SportsScheduleBoard',
     'HobbyDance', 'HobbyPaint', 'HobbyBird', 'HobbyClubBoard',
     'HomeRoof', 'HealthMedicine', 'HealthBasin', 'HealthBed', 'HealthCareBoard',
-    'Barrier_Hsk2Cafe', 'Barrier_Hsk2Sports', 'Barrier_Hsk2Home',
+    'FamilyCake', 'FamilyLantern', 'FamilyCard', 'FamilyEventBoard',
+    'SchoolHallRoof', 'SchoolNotebook', 'SchoolLexicon', 'SchoolExamScroll', 'SchoolHallBoard',
+    'OnlineLaptop', 'OnlineMemo', 'OnlineLogic', 'OnlineStudyBoard',
+    'Barrier_Hsk2Cafe', 'Barrier_Hsk2Sports', 'Barrier_Hsk2Home', 'Barrier_Hsk2School',
     'Path_Harbor_00', 'Path_Harbor_04',
 ]
 export_draco_glb(scene, args.output.resolve(), required)

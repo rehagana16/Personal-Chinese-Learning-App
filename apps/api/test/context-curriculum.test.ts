@@ -86,6 +86,15 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk2-health/quiz-hear': '药店：头疼床。眼睛疼洗手间。手疼药。',
     'hsk2-health/correct-hear': '药店：头疼洗手间。眼睛疼药。手疼床。',
     'hsk2-health/review-hear': '药店：头疼药。眼睛疼洗手间。手疼床。',
+    'hsk2-family/quiz-hear': '爷爷奶奶介绍。丈夫妻子生日。男孩儿女孩儿过年。',
+    'hsk2-family/correct-hear': '爷爷奶奶过年。丈夫妻子介绍。男孩儿女孩儿生日。',
+    'hsk2-family/review-hear': '爷爷奶奶生日。丈夫妻子介绍。男孩儿女孩儿过年。',
+    'hsk2-school/quiz-hear': '进来考试。出去本子。过来词。',
+    'hsk2-school/correct-hear': '进来词。出去考试。过来本子。',
+    'hsk2-school/review-hear': '进来本子。出去考试。过来词。',
+    'hsk2-online/quiz-hear': '上来因为所以。下来上网。下去记得。',
+    'hsk2-online/correct-hear': '上来记得。下来因为所以。下去上网。',
+    'hsk2-online/review-hear': '上来上网。下来因为所以。下去记得。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1088,6 +1097,21 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
       lessonId: 'hsk2-home-2-1', prereq: 'hsk2-sports-2-1', chapter: 'hsk2-health',
       answers: { medicine: '药', wash: '洗手间', bed: '床' },
       cues: [['headache', '头疼'], ['sore eyes', '眼睛疼'], ['sore hand', '手疼']],
+    },
+    {
+      lessonId: 'hsk2-home-2-2', prereq: 'hsk2-home-2-1', chapter: 'hsk2-family',
+      answers: { birthday: '生日', newyear: '过年', intro: '介绍' },
+      cues: [['grandpa', '爷爷奶奶'], ['husband', '丈夫妻子'], ['boy', '男孩儿女孩儿']],
+    },
+    {
+      lessonId: 'hsk2-school-2-1', prereq: 'hsk2-home-2-1', chapter: 'hsk2-school',
+      answers: { notebook: '本子', vocab: '词', exam: '考试' },
+      cues: [['coming in', '进来'], ['going out', '出去'], ['coming over', '过来']],
+    },
+    {
+      lessonId: 'hsk2-school-2-2', prereq: 'hsk2-school-2-1', chapter: 'hsk2-online',
+      answers: { online: '上网', remember: '记得', reason: '因为所以' },
+      cues: [['coming up', '上来'], ['coming down', '下来'], ['going down', '下去']],
     },
   ] as const;
   for (const spec of specs) {

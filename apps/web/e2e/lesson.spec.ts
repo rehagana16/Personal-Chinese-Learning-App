@@ -848,3 +848,77 @@ test('completes HSK 2 Harbor Pharmacy & Home on Region 6 Cloud Harbor with 3D ph
   await expect(page.getByRole('heading', { name: /passed/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Back to HSK 2 · Cloud Harbor' })).toBeVisible();
 });
+
+test('completes HSK 2 Harbor High School & Hall on Region 6 Cloud Harbor with 3D school pavilion', async ({ page, db, harness }, info) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const now = new Date();
+  for (const lessonId of [
+    'first-numbers-1-1', 'first-numbers-1-2', 'first-numbers-1-3',
+    'introductions-1-1', 'notice-board-1-1', 'supply-stall-1-1',
+    'weather-pavilion-1-1', 'village-gate-1-1', 'welcome-pavilion-1-1',
+    'tea-house-1-1', 'village-station-1-1', 'market-1-1', 'clinic-1-1',
+    'garden-1-1', 'classroom-1-1', 'school-yard-1-1', 'workshop-1-1',
+    'festival-kitchen-1-1', 'hsk1-mock-1-1', 'hsk2-transit-2-1',
+    'hsk2-cafe-2-1', 'hsk2-sports-2-1', 'hsk2-home-2-1',
+  ]) {
+    await db.session.create({
+      data: {
+        userId: browserUserId,
+        goalReps: 40,
+        lessonId,
+        lessonVersion: 1,
+        lessonPhase: 'passed',
+        completedAt: now,
+      },
+    });
+  }
+
+  await page.goto('/region/harbor?stop=hsk2-school');
+  await expect(page.locator('.world-stage')).toHaveAttribute('data-world', 'live', { timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Join high school, classes and directional moves' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('region-harbor-school.png') });
+  await page.getByRole('button', { name: 'Enter lesson' }).click();
+
+  let view = await savedLesson(page, harness.apiUrl);
+  while (view.step) {
+    const { step } = view;
+    await expect(page.getByRole('heading', { name: step.title, exact: true })).toBeVisible();
+    await verifyLayout(page);
+    if (step.practice) {
+      if (step.practice.audioUrl) {
+        await page.getByRole('button', { name: 'Play sound', exact: true }).click();
+        expect(await page.locator('.lesson-choice audio').evaluate((audio: HTMLAudioElement) => audio.playbackRate)).toBe(0.65);
+      }
+      const label = step.practice.presentation === 'audio-choice' ? 'Vocabulary (词)' : 'Exam (考试)';
+      await page.getByRole('radio', { name: label, exact: true }).check();
+      await page.getByRole('button', { name: 'Check practice', exact: true }).click();
+      await expect(page.getByText('Correct', { exact: true })).toBeVisible();
+    }
+    const nextLabel = view.stepIndex + 1 < view.learningTotal ? 'Continue' : 'Start group quiz';
+    await clickAdvanceButton(page, nextLabel);
+    view = await savedLesson(page, harness.apiUrl);
+  }
+
+  await expect(page.getByText('Review words')).toHaveCount(0);
+  while (view.phase !== 'passed') {
+    if (view.question) {
+      if (view.question.audioUrl) {
+        await page.getByRole('button', { name: 'Play sound', exact: true }).click();
+        expect(await page.locator('.lesson-choice audio').evaluate((audio: HTMLAudioElement) => audio.playbackRate)).toBe(0.65);
+      }
+      const quizLabel = view.question.presentation === 'audio-choice' ? 'Exam (考试)' : 'Notebook (本子)';
+      await page.getByRole('radio', { name: quizLabel, exact: true }).check();
+      await page.getByRole('button', { name: 'Check answer', exact: true }).click();
+      await expect(page.getByText('Correct', { exact: true })).toBeVisible();
+      const refreshed = page.waitForResponse((r) => /\/api\/lesson-sessions\/[^/]+$/.test(new URL(r.url()).pathname) && r.request().method() === 'GET');
+      await page.getByRole('button', { name: 'Continue', exact: true }).click();
+      expect((await refreshed).ok()).toBe(true);
+    } else {
+      await clickAdvanceButton(page, 'See quiz result');
+    }
+    view = await savedLesson(page, harness.apiUrl);
+  }
+  await expect(page.getByRole('heading', { name: /passed/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back to HSK 2 · Cloud Harbor' })).toBeVisible();
+});

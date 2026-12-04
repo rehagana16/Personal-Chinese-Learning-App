@@ -47,6 +47,8 @@ const optionalNextActivity: Record<string, { lessonId: string; label: string }> 
   'hsk2-transit-2-1': { lessonId: 'hsk2-transit-2-2', label: 'Plan flights, hotels and meeting spots' },
   'hsk2-cafe-2-1': { lessonId: 'hsk2-cafe-2-2', label: 'Pick colors, clothes and watches' },
   'hsk2-sports-2-1': { lessonId: 'hsk2-sports-2-2', label: 'Share hobbies, dancing, painting and fun' },
+  'hsk2-home-2-1': { lessonId: 'hsk2-home-2-2', label: 'Celebrate birthdays, New Year and family visits' },
+  'hsk2-school-2-1': { lessonId: 'hsk2-school-2-2', label: 'Explain reasons, contrasts and online study' },
 };
 
 function sceneChoiceObject(sceneKey: string, choiceId: string, choices: readonly { id: string }[]) {

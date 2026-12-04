@@ -51,6 +51,9 @@ Use `--chapter hsk2-shop` for the HSK 2 Harbor Boutique colors-and-shopping exch
 Use `--chapter hsk2-sports` for the HSK 2 Harbor Sports Park exchange and four weather-sport recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
 Use `--chapter hsk2-hobby` for the HSK 2 Harbor Arts Stage exchange and four hobby-cue recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
 Use `--chapter hsk2-health` for the HSK 2 Harbor Pharmacy & Home exchange and four symptom-remedy recordings, and add `--vocabulary` for the twenty isolated HSK 2 words.
+Use `--chapter hsk2-family` for the HSK 2 Harbor Family Courtyard exchange and four celebration-visit recordings, and add `--vocabulary` for the eighteen isolated HSK 2 words.
+Use `--chapter hsk2-school` for the HSK 2 Harbor High School & Hall exchange and four classroom-direction recordings, and add `--vocabulary` for the eighteen isolated HSK 2 words.
+Use `--chapter hsk2-online` for the HSK 2 Harbor Study Lounge exchange and four online-study recordings, and add `--vocabulary` for the eighteen isolated HSK 2 words.
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.

@@ -312,10 +312,16 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
     lessonIds: ['hsk2-sports-2-1', 'hsk2-sports-2-2'],
   },
   {
-    id: 'hsk2-home', regionId: 'harbor', order: 23, label: 'Pharmacy', name: 'Harbor Pharmacy & Home',
+    id: 'hsk2-home', regionId: 'harbor', order: 23, label: 'Home', name: 'Harbor Pharmacy & Home',
     anchor: 'Stop_Hsk2Home', mesh: 'HomeRoof', barrier: 'Barrier_Hsk2Home', position: [3.4, 1.3, -3.6],
-    plazaCamera: { target: [3.4, 1.2, -2.9], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
-    lessonIds: ['hsk2-home-2-1'],
+    plazaCamera: { target: [3.4, 1.2, -5.0], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
+    lessonIds: ['hsk2-home-2-1', 'hsk2-home-2-2'],
+  },
+  {
+    id: 'hsk2-school', regionId: 'harbor', order: 24, label: 'School', name: 'Harbor High School & Hall',
+    anchor: 'Stop_Hsk2School', mesh: 'SchoolHallRoof', barrier: 'Barrier_Hsk2School', position: [-3.6, 1.3, -3.8],
+    plazaCamera: { target: [-3.6, 1.2, -3.1], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
+    lessonIds: ['hsk2-school-2-1', 'hsk2-school-2-2'],
   },
 ];
 
@@ -374,6 +380,9 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk2-sports-2-1', landmarkId: 'hsk2-sports', regionId: 'harbor', sceneKey: 'sports', camera: { target: [6.4, 1.15, 2.3], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { running: 'SportsTrack', basketball: 'SportsBasketball', soccer: 'SportsSoccer' }, noticeObject: { mesh: 'SportsScheduleBoard', label: 'Read harbor sports board' }, inspectNotice: true },
   { lessonId: 'hsk2-sports-2-2', landmarkId: 'hsk2-sports', regionId: 'harbor', sceneKey: 'hobby', camera: { target: [7.2, 1.1, 5.6], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { dance: 'HobbyDance', paint: 'HobbyPaint', bird: 'HobbyBird' }, noticeObject: { mesh: 'HobbyClubBoard', label: 'Read harbor arts board' }, inspectNotice: true },
   { lessonId: 'hsk2-home-2-1', landmarkId: 'hsk2-home', regionId: 'harbor', sceneKey: 'health', camera: { target: [3.4, 1.15, -2.9], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { medicine: 'HealthMedicine', wash: 'HealthBasin', bed: 'HealthBed' }, noticeObject: { mesh: 'HealthCareBoard', label: 'Read harbor pharmacy board' }, inspectNotice: true },
+  { lessonId: 'hsk2-home-2-2', landmarkId: 'hsk2-home', regionId: 'harbor', sceneKey: 'family', camera: { target: [3.4, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { birthday: 'FamilyCake', newyear: 'FamilyLantern', intro: 'FamilyCard' }, noticeObject: { mesh: 'FamilyEventBoard', label: 'Read harbor family board' }, inspectNotice: true },
+  { lessonId: 'hsk2-school-2-1', landmarkId: 'hsk2-school', regionId: 'harbor', sceneKey: 'school2', camera: { target: [-3.6, 1.15, -3.1], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { notebook: 'SchoolNotebook', vocab: 'SchoolLexicon', exam: 'SchoolExamScroll' }, noticeObject: { mesh: 'SchoolHallBoard', label: 'Read harbor school board' }, inspectNotice: true },
+  { lessonId: 'hsk2-school-2-2', landmarkId: 'hsk2-school', regionId: 'harbor', sceneKey: 'online', camera: { target: [-4.0, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { online: 'OnlineLaptop', remember: 'OnlineMemo', reason: 'OnlineLogic' }, noticeObject: { mesh: 'OnlineStudyBoard', label: 'Read harbor lounge board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));
