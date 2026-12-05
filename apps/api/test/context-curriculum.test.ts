@@ -116,6 +116,15 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk3-dining/quiz-hear': '饿蛋糕。渴方便面。客人饮料矿泉水。',
     'hsk3-dining/correct-hear': '饿饮料矿泉水。渴蛋糕。客人方便面。',
     'hsk3-dining/review-hear': '饿方便面。渴蛋糕。客人饮料矿泉水。',
+    'hsk3-wardrobe/quiz-hear': '银行卡冰啤酒。信用卡西瓜香蕉。一共大衣衬衫。',
+    'hsk3-wardrobe/correct-hear': '银行卡大衣衬衫。信用卡冰啤酒。一共西瓜香蕉。',
+    'hsk3-wardrobe/review-hear': '银行卡西瓜香蕉。信用卡冰啤酒。一共大衣衬衫。',
+    'hsk3-gifts/quiz-hear': '蓝短裤。黄色一双鞋。特别雨衣伞。',
+    'hsk3-gifts/correct-hear': '蓝雨衣伞。黄色短裤。特别一双鞋。',
+    'hsk3-gifts/review-hear': '蓝一双鞋。黄色短裤。特别雨衣伞。',
+    'hsk3-rail/quiz-hear': '检票自行车船。行李箱子高铁。路口汽车司机。',
+    'hsk3-rail/correct-hear': '检票汽车司机。行李箱子自行车船。路口高铁。',
+    'hsk3-rail/review-hear': '检票高铁。行李箱子自行车船。路口汽车司机。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1163,6 +1172,21 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
       lessonId: 'hsk3-market-3-1', prereq: 'hsk3-office-3-1', chapter: 'hsk3-dining',
       answers: { cake: '蛋糕', noodles: '方便面', drinks: '饮料矿泉水' },
       cues: [['hungry', '饿'], ['thirsty', '渴'], ['guest', '客人']],
+    },
+    {
+      lessonId: 'hsk3-market-3-2', prereq: 'hsk3-market-3-1', chapter: 'hsk3-wardrobe',
+      answers: { fruit: '西瓜香蕉', coat: '大衣衬衫', drink: '冰啤酒' },
+      cues: [['bank card', '银行卡'], ['credit card', '信用卡'], ['altogether', '一共']],
+    },
+    {
+      lessonId: 'hsk3-market-3-3', prereq: 'hsk3-market-3-2', chapter: 'hsk3-gifts',
+      answers: { shoes: '一双鞋', umbrella: '雨衣伞', shorts: '短裤' },
+      cues: [['blue', '蓝'], ['yellow', '黄色'], ['special', '特别']],
+    },
+    {
+      lessonId: 'hsk3-rail-3-1', prereq: 'hsk3-market-3-1', chapter: 'hsk3-rail',
+      answers: { rail: '高铁', car: '汽车司机', bike: '自行车船' },
+      cues: [['ticket check', '检票'], ['luggage', '行李箱子'], ['intersection', '路口']],
     },
   ] as const;
   for (const spec of specs) {

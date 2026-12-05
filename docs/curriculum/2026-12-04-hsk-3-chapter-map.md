@@ -10,8 +10,8 @@ Because Level 3 spans 490 new entries (~25 twenty-word contextual lessons), Worl
 | --- | --- | --- | --- | --- |
 | R7 · 26. Citadel Errands Office | `hsk3-errands-3-1` (Office errands, moving & lost items), `hsk3-errands-3-2` (Profiles, borrowing & everyday favors) | 1, 2, 14 | 40 | Built (`50/500`) |
 | R7 · 27. Citadel Office & Career Tower | `hsk3-office-3-1` (Meetings, rosters & decisions), `hsk3-office-3-2` (Colleagues, email & work methods), `hsk3-office-3-3` (Career growth, changes & holiday leave) | 3, 14, 15 | 60 | Built (`110/500`) |
-| R7 · 28. Citadel Dining & Market Hall | `hsk3-market-3-1` (Menus, tableware & fresh dishes), `hsk3-market-3-2`, `hsk3-market-3-3` | 4, 6 | 60 | `3-1` built (`130/500`) |
-| R7 · 29. Citadel High-Speed Rail Station | `hsk3-rail-3-1`, `hsk3-rail-3-2` | 5, 18 | 40 | Planned |
+| R7 · 28. Citadel Dining & Market Hall | `hsk3-market-3-1` (Menus, tableware & fresh dishes), `hsk3-market-3-2` (Produce, clothes & banking cards), `hsk3-market-3-3` (Sizes, trying on & gifts) | 4, 6 | 60 | Built (`170/500`) |
+| R7 · 29. Citadel High-Speed Rail Station | `hsk3-rail-3-1` (High-speed rail, tickets & luggage), `hsk3-rail-3-2` | 5, 18 | 40 | `3-1` built (`190/500`) |
 | R7 · 30. Citadel Wellness & Home Clinic | `hsk3-clinic-3-1`, `hsk3-clinic-3-2` | 7, 8, 12 | 40 | Planned |
 | R8 · 31-36. Emerald Peaks & HSK 3 Mastery Hall | Nature, seasons, city/eco, arts, study, feelings + `hsk3-mock-3-1` | 9-13, 16-20 | 250 + Mock | Planned |
 

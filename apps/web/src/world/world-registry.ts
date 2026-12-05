@@ -361,8 +361,14 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
   {
     id: 'hsk3-market', regionId: 'citadel', order: 28, label: 'Dining', name: 'Citadel Dining & Market Hall',
     anchor: 'Stop_Hsk3Market', mesh: 'DiningHallRoof', barrier: 'Barrier_Hsk3Market', position: [6.4, 1.3, 1.6],
-    plazaCamera: { target: [6.4, 1.2, 2.3], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
-    lessonIds: ['hsk3-market-3-1'],
+    plazaCamera: { target: [6.8, 1.2, 2.6], offset: closeOffset, span: 7.4, nearMargin: 1.8 },
+    lessonIds: ['hsk3-market-3-1', 'hsk3-market-3-2', 'hsk3-market-3-3'],
+  },
+  {
+    id: 'hsk3-rail', regionId: 'citadel', order: 29, label: 'Rail', name: 'Citadel High-Speed Rail Station',
+    anchor: 'Stop_Hsk3Rail', mesh: 'RailStationRoof', barrier: 'Barrier_Hsk3Rail', position: [3.4, 1.3, -3.6],
+    plazaCamera: { target: [3.4, 1.2, -2.9], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
+    lessonIds: ['hsk3-rail-3-1'],
   },
 ];
 
@@ -432,6 +438,9 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk3-office-3-2', landmarkId: 'hsk3-office', regionId: 'citadel', sceneKey: 'career', camera: { target: [0.9, 1.1, 7.1], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { email: 'CareerInbox', letter: 'CareerLetter', website: 'CareerWebsite' }, noticeObject: { mesh: 'CareerWorkBoard', label: 'Read citadel workflow board' }, inspectNotice: true },
   { lessonId: 'hsk3-office-3-3', landmarkId: 'hsk3-office', regionId: 'citadel', sceneKey: 'reports', camera: { target: [0.4, 1.1, 0.4], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { improve: 'ReportStairs', develop: 'ReportCompass', vacation: 'ReportCalendar' }, noticeObject: { mesh: 'ReportPlanBoard', label: 'Read citadel reports board' }, inspectNotice: true },
   { lessonId: 'hsk3-market-3-1', landmarkId: 'hsk3-market', regionId: 'citadel', sceneKey: 'dining', camera: { target: [6.4, 1.15, 2.3], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { cake: 'DiningCake', noodles: 'DiningNoodles', drinks: 'DiningDrinks' }, noticeObject: { mesh: 'DiningHallBoard', label: 'Read citadel dining board' }, inspectNotice: true },
+  { lessonId: 'hsk3-market-3-2', landmarkId: 'hsk3-market', regionId: 'citadel', sceneKey: 'wardrobe', camera: { target: [7.2, 1.1, 5.6], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { fruit: 'MarketFruit', coat: 'MarketCoat', drink: 'MarketBeer' }, noticeObject: { mesh: 'MarketLedgerBoard', label: 'Read citadel market ledger' }, inspectNotice: true },
+  { lessonId: 'hsk3-market-3-3', landmarkId: 'hsk3-market', regionId: 'citadel', sceneKey: 'gifts', camera: { target: [8.6, 1.1, -1.0], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { shoes: 'GiftShoes', umbrella: 'GiftUmbrella', shorts: 'GiftShorts' }, noticeObject: { mesh: 'GiftBoutiqueBoard', label: 'Read citadel gift board' }, inspectNotice: true },
+  { lessonId: 'hsk3-rail-3-1', landmarkId: 'hsk3-rail', regionId: 'citadel', sceneKey: 'rail', camera: { target: [3.4, 1.15, -2.9], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { rail: 'RailTrain', car: 'RailCar', bike: 'RailBike' }, noticeObject: { mesh: 'RailStationBoard', label: 'Read citadel rail board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

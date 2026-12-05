@@ -1,4 +1,4 @@
-"""Build Region 7: HSK 3 Jade Citadel GLB (Draco compressed) with Errands, Office Tower, and Dining Hall."""
+"""Build Region 7: HSK 3 Jade Citadel GLB (Draco compressed) with Errands, Office Tower, Dining Hall, and Rail Station."""
 
 import argparse
 from math import pi
@@ -217,8 +217,96 @@ box('Dining board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, 
 box('Dining board header', (0, -.04, .06), (.60, .012, .03), pal['amber'], .005, d_bd)
 anchor(scene, 'Stop_Hsk3Market', (mk_x, mk_y, 3.48))
 
-# Reserved highland plots for upcoming Jade Citadel landmarks (Rail, Clinic)
-terrace('Reserved Rail terrace', 3.4, 3.6, .28, 2.7, 1.9, .22, pal['sand_light'], pal['edge'], vertices=8)
+# Citadel Produce & Wardrobe Counter (hsk3-market-3-2) south of Dining Hall at (7.2, -5.0)
+wd_x, wd_y = 7.2, -5.0
+terrace('Wardrobe counter terrace', wd_x, wd_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Wardrobe desk base', (wd_x, wd_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Wardrobe desk top', (wd_x, wd_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+m_fr = prop_group(scene, 'MarketFruit', (wd_x - .84, wd_y, 1.08))
+box('Fruit crate', (0, 0, .08), (.52, .38, .14), pal['dark_wood'], .015, m_fr)
+sphere('Watermelon', (-.10, 0, .20), (.14, .14, .13), pal['jade'], parent=m_fr)
+box('Banana bunch', (.14, 0, .18), (.18, .10, .08), pal['gold'], .02, m_fr)
+
+m_ct = prop_group(scene, 'MarketCoat', (wd_x, wd_y, 1.08))
+box('Overcoat fold', (0, 0, .10), (.50, .36, .16), pal['slate'], .025, m_ct)
+box('Shirt collar fold', (0, 0, .22), (.42, .30, .09), pal['porcelain'], .02, m_ct)
+box('Shirt gold buttons', (0, -.14, .22), (.05, .02, .08), pal['gold'], .005, m_ct)
+
+m_br = prop_group(scene, 'MarketBeer', (wd_x + .84, wd_y, 1.08))
+cylinder('Ice pail', (0, 0, .10), .20, .18, pal['porcelain'], vertices=20, parent=m_br)
+cylinder('Beer bottle one', (-.07, 0, .24), .06, .26, pal['amber'], vertices=16, parent=m_br)
+cylinder('Beer bottle two', (.07, .02, .22), .06, .24, pal['jade'], vertices=16, parent=m_br)
+
+m_bd = prop_group(scene, 'MarketLedgerBoard', (wd_x, wd_y - .48, .92))
+box('Market ledger placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, m_bd)
+box('Market ledger header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, m_bd)
+
+# Citadel Gift Boutique Counter (hsk3-market-3-3) northeast of Dining Hall at (8.6, 1.6)
+gf_x, gf_y = 8.6, 1.6
+terrace('Gift boutique terrace', gf_x, gf_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Gift desk base', (gf_x, gf_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Gift desk top', (gf_x, gf_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+g_sh = prop_group(scene, 'GiftShoes', (gf_x - .84, gf_y, 1.08))
+box('Shoe left', (-.12, 0, .08), (.16, .34, .12), pal['jade'], .025, g_sh)
+box('Shoe right', (.12, 0, .08), (.16, .34, .12), pal['jade'], .025, g_sh)
+box('Shoe box trim', (0, .14, .14), (.44, .08, .06), pal['gold'], .01, g_sh)
+
+g_um = prop_group(scene, 'GiftUmbrella', (gf_x, gf_y, 1.08))
+cylinder('Umbrella canopy', (0, 0, .26), .24, .12, pal['gold'], vertices=18, parent=g_um)
+cylinder('Umbrella shaft', (0, 0, .14), .025, .26, pal['dark_wood'], vertices=12, parent=g_um)
+box('Raincoat fold', (.16, .06, .07), (.24, .22, .10), pal['amber'], .015, g_um)
+
+g_st = prop_group(scene, 'GiftShorts', (gf_x + .84, gf_y, 1.08))
+box('Shorts tray', (0, 0, .04), (.50, .38, .06), pal['porcelain'], .015, g_st)
+box('Blue shorts left', (-.10, 0, .12), (.18, .28, .10), pal['roof_tiles'], .02, g_st)
+box('Blue shorts right', (.10, 0, .12), (.18, .28, .10), pal['roof_tiles'], .02, g_st)
+
+g_bd = prop_group(scene, 'GiftBoutiqueBoard', (gf_x, gf_y - .48, .92))
+box('Gift board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, g_bd)
+box('Gift board header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, g_bd)
+
+# ---------------------------------------------------------------------------
+# 4. Citadel High-Speed Rail Station (hsk3-rail-3-1) at (3.4, 3.6)
+# ---------------------------------------------------------------------------
+rl_x, rl_y = 3.4, 3.6
+terrace('Rail Station terrace', rl_x, rl_y, .34, 3.6, 2.7, .28, pal['sand_light'], pal['slate'], pal['gold'], vertices=10)
+for dx in (-1.50, 1.50):
+    for dy in (-1.05, 1.05):
+        box('Rail column plinth', (rl_x + dx, rl_y + dy, .46), (.32, .32, .20), pal['slate'], .02)
+        cylinder('Rail column', (rl_x + dx, rl_y + dy, 1.42), .095, 1.80, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'RailStationRoof', rl_x, rl_y, 2.32, 4.05, 2.90, .88, pal['slate'])
+sphere('Rail roof finial', (rl_x, rl_y, 3.26), (.11, .11, .13), pal['gold'])
+box('Rail counter base', (rl_x, rl_y - .18, .68), (2.68, .86, .58), pal['dark_wood'], .04)
+box('Rail counter top', (rl_x, rl_y - .18, 1.02), (2.82, .96, .09), pal['sand'], .03)
+
+t_hs = prop_group(scene, 'RailTrain', (rl_x - .86, rl_y - .18, 1.08))
+box('Rail track', (0, 0, .03), (.66, .28, .04), pal['slate'], .01, t_hs)
+box('Bullet train body', (-.04, 0, .15), (.54, .22, .18), pal['porcelain'], .04, t_hs)
+box('Bullet train stripe', (-.04, -.112, .15), (.52, .012, .04), pal['jade'], .004, t_hs)
+sphere('Bullet train nose', (.24, 0, .14), (.12, .11, .09), pal['gold'], parent=t_hs)
+
+t_cr = prop_group(scene, 'RailCar', (rl_x, rl_y - .18, 1.08))
+box('Car chassis', (0, 0, .11), (.56, .30, .16), pal['jade'], .03, t_cr)
+box('Car cabin', (0, 0, .23), (.34, .26, .12), pal['porcelain'], .02, t_cr)
+for wx in (-.18, .18):
+    w = cylinder('Car wheel', (wx, -.16, .06), .06, .05, pal['dark_wood'], vertices=14, parent=t_cr)
+    w.rotation_euler.x = pi / 2
+
+t_bk = prop_group(scene, 'RailBike', (rl_x + .86, rl_y - .18, 1.08))
+for bx in (-.18, .18):
+    wh = torus('Bike wheel', (bx, -.04, .13), .11, .022, pal['slate'], parent=t_bk)
+    wh.rotation_euler.x = pi / 2
+box('Bike crossbar', (0, -.04, .18), (.36, .03, .03), pal['gold'], .006, t_bk)
+box('Ferry hull', (0, .12, .08), (.46, .16, .10), pal['amber'], .02, t_bk)
+
+t_bd = prop_group(scene, 'RailStationBoard', (rl_x, rl_y - .72, .92))
+box('Rail board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, t_bd)
+box('Rail board header', (0, -.04, .06), (.60, .012, .03), pal['jade'], .005, t_bd)
+anchor(scene, 'Stop_Hsk3Rail', (rl_x, rl_y, 3.48))
+
+# Reserved highland plot for final Jade Citadel landmark (Clinic)
 terrace('Reserved Clinic terrace', -3.6, 3.8, .28, 2.7, 1.9, .22, pal['sand'], pal['edge'], vertices=8)
 
 # Citadel cobblestone grand avenue, progression barriers, lantern posts & highland pines
@@ -226,12 +314,13 @@ stone_path(scene, 'Citadel', [
     (er_x, er_y - 1.1, .26),
     (of_x, of_y - 1.0, .26),
     (mk_x, mk_y - 1.0, .26),
-    (3.4, 3.6, .26),
+    (rl_x, rl_y - 1.0, .26),
     (-3.6, 3.8, .26),
 ], .64, pal)
 
 barrier_gate(scene, 'Barrier_Hsk3Office', (-2.1, -3.0, .24), -.24, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk3Market', (3.8, -2.5, .24), .31, pal, span=1.35, height=1.45)
+barrier_gate(scene, 'Barrier_Hsk3Rail', (4.9, 1.1, .24), -.53, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.8, 1.4, 2.25, 1.12), (-8.2, 5.4, 2.15, 1.08),
@@ -246,14 +335,17 @@ for idx, (lx, ly) in enumerate([
     lantern_post(scene, f'Citadel lantern {idx}', (lx, ly, .26), pal, scale=.96)
 
 required = [
-    'Stop_Hsk3Errands', 'Stop_Hsk3Office', 'Stop_Hsk3Market',
+    'Stop_Hsk3Errands', 'Stop_Hsk3Office', 'Stop_Hsk3Market', 'Stop_Hsk3Rail',
     'CitadelRoof', 'CitadelBoxes', 'CitadelBroom', 'CitadelLedger', 'CitadelErrandsBoard',
     'ProfilePassport', 'ProfileCard', 'ProfileLeaveSlip', 'ProfileDeskBoard',
     'OfficeTowerRoof', 'OfficeGavel', 'OfficeRoster', 'OfficeStamp', 'OfficeTowerBoard',
     'CareerInbox', 'CareerLetter', 'CareerWebsite', 'CareerWorkBoard',
     'ReportStairs', 'ReportCompass', 'ReportCalendar', 'ReportPlanBoard',
     'DiningHallRoof', 'DiningCake', 'DiningNoodles', 'DiningDrinks', 'DiningHallBoard',
-    'Barrier_Hsk3Office', 'Barrier_Hsk3Market',
+    'MarketFruit', 'MarketCoat', 'MarketBeer', 'MarketLedgerBoard',
+    'GiftShoes', 'GiftUmbrella', 'GiftShorts', 'GiftBoutiqueBoard',
+    'RailStationRoof', 'RailTrain', 'RailCar', 'RailBike', 'RailStationBoard',
+    'Barrier_Hsk3Office', 'Barrier_Hsk3Market', 'Barrier_Hsk3Rail',
     'Path_Citadel_00', 'Path_Citadel_04',
 ]
 export_draco_glb(scene, args.output.resolve(), required)

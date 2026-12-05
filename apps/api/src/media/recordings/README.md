@@ -61,6 +61,9 @@ Use `--chapter hsk3-office` for the HSK 3 Citadel Office Tower meetings-and-deci
 Use `--chapter hsk3-career` for the HSK 3 Citadel Office workflow-and-email exchange and four office-channel recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
 Use `--chapter hsk3-reports` for the HSK 3 Citadel Office career-growth-and-vacation exchange and four report-plan recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
 Use `--chapter hsk3-dining` for the HSK 3 Citadel Dining Hall menu-and-hosting exchange and four dining-order recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
+Use `--chapter hsk3-wardrobe` for the HSK 3 Citadel Market produce-clothes-and-banking exchange and four payment-purchase recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
+Use `--chapter hsk3-gifts` for the HSK 3 Citadel Market gift-sizing-and-comparison exchange and four gift-tag recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
+Use `--chapter hsk3-rail` for the HSK 3 Citadel High-Speed Rail departures-and-pickup exchange and four station-mode recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.
