@@ -107,6 +107,15 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk3-office/quiz-hear': '经理决定。工作日开会。马上名单。',
     'hsk3-office/correct-hear': '经理名单。工作日决定。马上开会。',
     'hsk3-office/review-hear': '经理开会。工作日决定。马上名单。',
+    'hsk3-career/quiz-hear': '同事网站。重要邮件。简单信。',
+    'hsk3-career/correct-hear': '同事信。重要网站。简单邮件。',
+    'hsk3-career/review-hear': '同事邮件。重要网站。简单信。',
+    'hsk3-reports/quiz-hear': '变化休假假期。选择提高水平。放假打算发展。',
+    'hsk3-reports/correct-hear': '变化打算发展。选择休假假期。放假提高水平。',
+    'hsk3-reports/review-hear': '变化提高水平。选择休假假期。放假打算发展。',
+    'hsk3-dining/quiz-hear': '饿蛋糕。渴方便面。客人饮料矿泉水。',
+    'hsk3-dining/correct-hear': '饿饮料矿泉水。渴蛋糕。客人方便面。',
+    'hsk3-dining/review-hear': '饿方便面。渴蛋糕。客人饮料矿泉水。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1139,6 +1148,21 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
       lessonId: 'hsk3-office-3-1', prereq: 'hsk3-errands-3-1', chapter: 'hsk3-office',
       answers: { meeting: '开会', roster: '名单', decision: '决定' },
       cues: [['manager', '经理'], ['workday', '工作日'], ['right away', '马上']],
+    },
+    {
+      lessonId: 'hsk3-office-3-2', prereq: 'hsk3-office-3-1', chapter: 'hsk3-career',
+      answers: { email: '邮件', letter: '信', website: '网站' },
+      cues: [['colleague', '同事'], ['important', '重要'], ['simple', '简单']],
+    },
+    {
+      lessonId: 'hsk3-office-3-3', prereq: 'hsk3-office-3-2', chapter: 'hsk3-reports',
+      answers: { improve: '提高水平', develop: '打算发展', vacation: '休假假期' },
+      cues: [['change', '变化'], ['choice', '选择'], ['holiday', '放假']],
+    },
+    {
+      lessonId: 'hsk3-market-3-1', prereq: 'hsk3-office-3-1', chapter: 'hsk3-dining',
+      answers: { cake: '蛋糕', noodles: '方便面', drinks: '饮料矿泉水' },
+      cues: [['hungry', '饿'], ['thirsty', '渴'], ['guest', '客人']],
     },
   ] as const;
   for (const spec of specs) {

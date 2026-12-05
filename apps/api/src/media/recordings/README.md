@@ -58,6 +58,9 @@ Use `--chapter hsk2-mock` for the unseen HSK 2 integrated mock briefing and four
 Use `--chapter hsk3-errands` for the HSK 3 Jade Citadel office-errands exchange and four floor-service recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
 Use `--chapter hsk3-profiles` for the HSK 3 Citadel Registry profiles-and-documents exchange and four resident-request recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
 Use `--chapter hsk3-office` for the HSK 3 Citadel Office Tower meetings-and-decisions exchange and four office-action recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
+Use `--chapter hsk3-career` for the HSK 3 Citadel Office workflow-and-email exchange and four office-channel recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
+Use `--chapter hsk3-reports` for the HSK 3 Citadel Office career-growth-and-vacation exchange and four report-plan recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
+Use `--chapter hsk3-dining` for the HSK 3 Citadel Dining Hall menu-and-hosting exchange and four dining-order recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.

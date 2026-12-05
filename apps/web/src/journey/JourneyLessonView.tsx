@@ -50,6 +50,8 @@ const optionalNextActivity: Record<string, { lessonId: string; label: string }> 
   'hsk2-home-2-1': { lessonId: 'hsk2-home-2-2', label: 'Celebrate birthdays, New Year and family visits' },
   'hsk2-school-2-1': { lessonId: 'hsk2-school-2-2', label: 'Explain reasons, contrasts and online study' },
   'hsk3-errands-3-1': { lessonId: 'hsk3-errands-3-2', label: 'Share profiles, passports and everyday favors' },
+  'hsk3-office-3-1': { lessonId: 'hsk3-office-3-2', label: 'Coordinate colleagues, email and work methods' },
+  'hsk3-office-3-2': { lessonId: 'hsk3-office-3-3', label: 'Plan career growth, changes and holiday leave' },
 };
 
 function sceneChoiceObject(sceneKey: string, choiceId: string, choices: readonly { id: string }[]) {

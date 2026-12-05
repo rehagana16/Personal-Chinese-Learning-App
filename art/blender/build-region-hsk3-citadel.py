@@ -1,4 +1,4 @@
-"""Build Region 7: HSK 3 Jade Citadel GLB (Draco compressed) with Errands Office, Registry Desk, and Office Tower."""
+"""Build Region 7: HSK 3 Jade Citadel GLB (Draco compressed) with Errands, Office Tower, and Dining Hall."""
 
 import argparse
 from math import pi
@@ -128,21 +128,110 @@ box('Office board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, 
 box('Office board header', (0, -.04, .06), (.60, .012, .03), pal['amber'], .005, o_bd)
 anchor(scene, 'Stop_Hsk3Office', (of_x, of_y, 3.48))
 
-# Reserved highland plots for upcoming Jade Citadel landmarks (Market, Rail, Clinic)
-terrace('Reserved Market terrace', 6.4, -1.6, .28, 2.7, 1.9, .22, pal['sand'], pal['edge'], vertices=8)
+# Citadel Workflow Desk (hsk3-office-3-2) south of Office Tower at (0.9, -6.5)
+cr_x, cr_y = .9, -6.5
+terrace('Workflow desk terrace', cr_x, cr_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Workflow desk base', (cr_x, cr_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Workflow desk top', (cr_x, cr_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+w_em = prop_group(scene, 'CareerInbox', (cr_x - .84, cr_y, 1.08))
+box('Inbox tray base', (0, 0, .06), (.48, .38, .08), pal['jade'], .015, w_em)
+box('Inbox envelope', (0, 0, .14), (.38, .26, .06), pal['porcelain'], .01, w_em)
+box('Inbox brass bar', (0, -.12, .18), (.28, .03, .03), pal['gold'], .005, w_em)
+
+w_lt = prop_group(scene, 'CareerLetter', (cr_x, cr_y, 1.08))
+box('Letter parchment', (0, 0, .05), (.48, .34, .06), pal['porcelain'], .012, w_lt)
+cylinder('Letter wax seal', (0, -.02, .10), .08, .035, pal['amber'], vertices=18, parent=w_lt)
+box('Letter gold band', (0, 0, .085), (.48, .05, .012), pal['gold'], .004, w_lt)
+
+w_wb = prop_group(scene, 'CareerWebsite', (cr_x + .84, cr_y, 1.08))
+box('Monitor stand', (0, .06, .05), (.26, .18, .08), pal['slate'], .015, w_wb)
+box('Monitor bezel', (0, .02, .26), (.52, .07, .34), pal['dark_wood'], .02, w_wb)
+box('Monitor screen', (0, -.02, .26), (.44, .02, .26), pal['jade'], .008, w_wb)
+
+w_bd = prop_group(scene, 'CareerWorkBoard', (cr_x, cr_y - .48, .92))
+box('Workflow board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, w_bd)
+box('Workflow board header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, w_bd)
+
+# Citadel Reports Alcove (hsk3-office-3-3) north of Office Tower at (0.4, 0.2)
+rp_x, rp_y = .4, .2
+terrace('Reports alcove terrace', rp_x, rp_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Reports desk base', (rp_x, rp_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Reports desk top', (rp_x, rp_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+r_im = prop_group(scene, 'ReportStairs', (rp_x - .84, rp_y, 1.08))
+box('Step bar one', (-.16, 0, .08), (.14, .26, .14), pal['slate'], .015, r_im)
+box('Step bar two', (0, 0, .14), (.14, .26, .26), pal['jade'], .015, r_im)
+box('Step bar three', (.16, 0, .20), (.14, .26, .38), pal['gold'], .015, r_im)
+
+r_dv = prop_group(scene, 'ReportCompass', (rp_x, rp_y, 1.08))
+cylinder('Growth compass base', (0, 0, .06), .22, .10, pal['slate'], vertices=20, parent=r_dv)
+sphere('Growth globe', (0, 0, .22), (.16, .16, .16), pal['jade'], parent=r_dv)
+torus('Growth brass ring', (0, 0, .22), .20, .022, pal['gold'], parent=r_dv).rotation_euler.x = pi / 3
+
+r_vc = prop_group(scene, 'ReportCalendar', (rp_x + .84, rp_y, 1.08))
+box('Holiday stand', (0, .05, .14), (.44, .18, .26), pal['dark_wood'], .02, r_vc)
+box('Holiday page', (0, -.04, .16), (.38, .04, .22), pal['porcelain'], .01, r_vc)
+box('Holiday tab', (0, -.06, .24), (.34, .02, .05), pal['amber'], .005, r_vc)
+
+r_bd = prop_group(scene, 'ReportPlanBoard', (rp_x, rp_y - .48, .92))
+box('Reports board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, r_bd)
+box('Reports board header', (0, -.04, .06), (.56, .012, .028), pal['jade'], .005, r_bd)
+
+# ---------------------------------------------------------------------------
+# 3. Citadel Dining & Market Hall (hsk3-market-3-1) at (6.4, -1.6)
+# ---------------------------------------------------------------------------
+mk_x, mk_y = 6.4, -1.6
+terrace('Dining Hall terrace', mk_x, mk_y, .34, 3.6, 2.7, .28, pal['sand'], pal['slate'], pal['gold'], vertices=10)
+for dx in (-1.50, 1.50):
+    for dy in (-1.05, 1.05):
+        box('Dining column plinth', (mk_x + dx, mk_y + dy, .46), (.32, .32, .20), pal['slate'], .02)
+        cylinder('Dining column', (mk_x + dx, mk_y + dy, 1.42), .095, 1.80, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'DiningHallRoof', mk_x, mk_y, 2.32, 4.05, 2.90, .88, pal['amber'])
+sphere('Dining roof finial', (mk_x, mk_y, 3.26), (.11, .11, .13), pal['gold'])
+box('Dining counter base', (mk_x, mk_y - .18, .68), (2.68, .86, .58), pal['dark_wood'], .04)
+box('Dining counter top', (mk_x, mk_y - .18, 1.02), (2.82, .96, .09), pal['sand_light'], .03)
+
+d_ck = prop_group(scene, 'DiningCake', (mk_x - .86, mk_y - .18, 1.08))
+cylinder('Cake plate', (0, 0, .03), .26, .04, pal['slate'], vertices=22, parent=d_ck)
+cylinder('Cake lower tier', (0, 0, .13), .21, .16, pal['porcelain'], vertices=22, parent=d_ck)
+cylinder('Cake upper tier', (0, 0, .25), .14, .12, pal['amber'], vertices=20, parent=d_ck)
+sphere('Cake topper', (0, 0, .34), (.05, .05, .05), pal['gold'], parent=d_ck)
+
+d_nd = prop_group(scene, 'DiningNoodles', (mk_x, mk_y - .18, 1.08))
+cylinder('Noodle bowl', (0, 0, .12), .22, .22, pal['jade'], vertices=22, parent=d_nd)
+cylinder('Noodle broth', (0, 0, .22), .19, .04, pal['gold'], vertices=20, parent=d_nd)
+c1 = cylinder('Chopstick one', (.06, -.02, .28), .015, .42, pal['dark_wood'], vertices=10, parent=d_nd)
+c1.rotation_euler.y = pi / 3
+c2 = cylinder('Chopstick two', (.06, .04, .28), .015, .42, pal['dark_wood'], vertices=10, parent=d_nd)
+c2.rotation_euler.y = pi / 3.4
+
+d_dr = prop_group(scene, 'DiningDrinks', (mk_x + .86, mk_y - .18, 1.08))
+cylinder('Beverage bottle', (-.10, 0, .18), .10, .34, pal['jade'], vertices=18, parent=d_dr)
+cylinder('Beverage cap', (-.10, 0, .37), .055, .06, pal['gold'], vertices=14, parent=d_dr)
+cylinder('Water flask', (.12, 0, .15), .09, .28, pal['porcelain'], vertices=18, parent=d_dr)
+cylinder('Water cap', (.12, 0, .31), .05, .05, pal['slate'], vertices=14, parent=d_dr)
+
+d_bd = prop_group(scene, 'DiningHallBoard', (mk_x, mk_y - .72, .92))
+box('Dining board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, d_bd)
+box('Dining board header', (0, -.04, .06), (.60, .012, .03), pal['amber'], .005, d_bd)
+anchor(scene, 'Stop_Hsk3Market', (mk_x, mk_y, 3.48))
+
+# Reserved highland plots for upcoming Jade Citadel landmarks (Rail, Clinic)
 terrace('Reserved Rail terrace', 3.4, 3.6, .28, 2.7, 1.9, .22, pal['sand_light'], pal['edge'], vertices=8)
 terrace('Reserved Clinic terrace', -3.6, 3.8, .28, 2.7, 1.9, .22, pal['sand'], pal['edge'], vertices=8)
 
-# Citadel cobblestone grand avenue, progression barrier, lantern posts & highland pines
+# Citadel cobblestone grand avenue, progression barriers, lantern posts & highland pines
 stone_path(scene, 'Citadel', [
     (er_x, er_y - 1.1, .26),
     (of_x, of_y - 1.0, .26),
-    (6.4, -1.6, .26),
+    (mk_x, mk_y - 1.0, .26),
     (3.4, 3.6, .26),
     (-3.6, 3.8, .26),
 ], .64, pal)
 
 barrier_gate(scene, 'Barrier_Hsk3Office', (-2.1, -3.0, .24), -.24, pal, span=1.35, height=1.45)
+barrier_gate(scene, 'Barrier_Hsk3Market', (3.8, -2.5, .24), .31, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.8, 1.4, 2.25, 1.12), (-8.2, 5.4, 2.15, 1.08),
@@ -157,11 +246,14 @@ for idx, (lx, ly) in enumerate([
     lantern_post(scene, f'Citadel lantern {idx}', (lx, ly, .26), pal, scale=.96)
 
 required = [
-    'Stop_Hsk3Errands', 'Stop_Hsk3Office',
+    'Stop_Hsk3Errands', 'Stop_Hsk3Office', 'Stop_Hsk3Market',
     'CitadelRoof', 'CitadelBoxes', 'CitadelBroom', 'CitadelLedger', 'CitadelErrandsBoard',
     'ProfilePassport', 'ProfileCard', 'ProfileLeaveSlip', 'ProfileDeskBoard',
     'OfficeTowerRoof', 'OfficeGavel', 'OfficeRoster', 'OfficeStamp', 'OfficeTowerBoard',
-    'Barrier_Hsk3Office',
+    'CareerInbox', 'CareerLetter', 'CareerWebsite', 'CareerWorkBoard',
+    'ReportStairs', 'ReportCompass', 'ReportCalendar', 'ReportPlanBoard',
+    'DiningHallRoof', 'DiningCake', 'DiningNoodles', 'DiningDrinks', 'DiningHallBoard',
+    'Barrier_Hsk3Office', 'Barrier_Hsk3Market',
     'Path_Citadel_00', 'Path_Citadel_04',
 ]
 export_draco_glb(scene, args.output.resolve(), required)
