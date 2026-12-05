@@ -1,4 +1,4 @@
-"""Build Region 7: HSK 3 Jade Citadel GLB (Draco compressed) with Errands, Office Tower, Dining Hall, and Rail Station."""
+"""Build Region 7: HSK 3 Jade Citadel GLB (Draco compressed) with all 5 landmarks (Errands, Office, Dining, Rail, Clinic)."""
 
 import argparse
 from math import pi
@@ -306,8 +306,96 @@ box('Rail board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, t_
 box('Rail board header', (0, -.04, .06), (.60, .012, .03), pal['jade'], .005, t_bd)
 anchor(scene, 'Stop_Hsk3Rail', (rl_x, rl_y, 3.48))
 
-# Reserved highland plot for final Jade Citadel landmark (Clinic)
-terrace('Reserved Clinic terrace', -3.6, 3.8, .28, 2.7, 1.9, .22, pal['sand'], pal['edge'], vertices=8)
+# Citadel Compass & Map Kiosk (hsk3-rail-3-2) north of Rail Station at (3.4, 6.8)
+cp_x, cp_y = 3.4, 6.8
+terrace('Compass kiosk terrace', cp_x, cp_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Compass desk base', (cp_x, cp_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Compass desk top', (cp_x, cp_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+q_ht = prop_group(scene, 'CompassHotel', (cp_x - .84, cp_y, 1.08))
+box('Guest hotel base', (0, 0, .20), (.42, .34, .38), pal['porcelain'], .02, q_ht)
+curved_roof(scene, 'Guest hotel roof', 0, 0, .42, .50, .42, .16, pal['jade'], parent=q_ht)
+sphere('Guest hotel finial', (0, 0, .60), (.05, .05, .05), pal['gold'], parent=q_ht)
+
+q_st = prop_group(scene, 'CompassStreet', (cp_x, cp_y, 1.08))
+cylinder('Signpost base', (0, 0, .05), .18, .08, pal['slate'], vertices=18, parent=q_st)
+cylinder('Signpost pole', (0, 0, .26), .035, .42, pal['dark_wood'], vertices=14, parent=q_st)
+box('Signpost east arm', (.12, 0, .38), (.32, .05, .08), pal['gold'], .01, q_st)
+box('Signpost west arm', (-.12, 0, .28), (.32, .05, .08), pal['jade'], .01, q_st)
+
+q_mp = prop_group(scene, 'CompassMap', (cp_x + .84, cp_y, 1.08))
+box('Map parchment', (0, 0, .04), (.54, .38, .05), pal['sand_light'], .012, q_mp)
+cylinder('Compass dial ring', (0, 0, .09), .13, .04, pal['gold'], vertices=20, parent=q_mp)
+cylinder('Compass dial needle', (0, 0, .12), .04, .03, pal['amber'], vertices=14, parent=q_mp)
+
+q_bd = prop_group(scene, 'CompassGuideBoard', (cp_x, cp_y - .48, .92))
+box('Compass board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, q_bd)
+box('Compass board header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, q_bd)
+
+# ---------------------------------------------------------------------------
+# 5. Citadel Wellness & Home Clinic (hsk3-clinic-3-1) at (-3.6, 3.8)
+# ---------------------------------------------------------------------------
+cl_x, cl_y = -3.6, 3.8
+terrace('Clinic terrace', cl_x, cl_y, .34, 3.6, 2.7, .28, pal['sand'], pal['slate'], pal['gold'], vertices=10)
+for dx in (-1.50, 1.50):
+    for dy in (-1.05, 1.05):
+        box('Clinic column plinth', (cl_x + dx, cl_y + dy, .46), (.32, .32, .20), pal['slate'], .02)
+        cylinder('Clinic column', (cl_x + dx, cl_y + dy, 1.42), .095, 1.80, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'ClinicPavilionRoof', cl_x, cl_y, 2.32, 4.05, 2.90, .88, pal['jade'])
+sphere('Clinic roof finial', (cl_x, cl_y, 3.26), (.11, .11, .13), pal['gold'])
+box('Clinic counter base', (cl_x, cl_y - .18, .68), (2.68, .86, .58), pal['dark_wood'], .04)
+box('Clinic counter top', (cl_x, cl_y - .18, 1.02), (2.82, .96, .09), pal['porcelain'], .03)
+
+k_ct = prop_group(scene, 'ClinicWardCot', (cl_x - .86, cl_y - .18, 1.08))
+box('Ward cot frame', (0, 0, .08), (.56, .34, .12), pal['dark_wood'], .015, k_ct)
+box('Ward mattress', (0, 0, .16), (.50, .28, .08), pal['porcelain'], .015, k_ct)
+box('Ward blanket', (.06, 0, .21), (.32, .26, .05), pal['jade'], .012, k_ct)
+box('Ward pillow', (-.16, 0, .22), (.12, .22, .06), pal['sand_light'], .015, k_ct)
+
+k_ex = prop_group(scene, 'ClinicWorkout', (cl_x, cl_y - .18, 1.08))
+box('Workout mat', (0, 0, .03), (.56, .36, .04), pal['jade'], .01, k_ex)
+cylinder('Dumbbell bar', (0, 0, .12), .022, .34, pal['gold'], vertices=12, parent=k_ex).rotation_euler.y = pi / 2
+for dx in (-.16, .16):
+    w = cylinder('Dumbbell plate', (dx, 0, .12), .085, .06, pal['slate'], vertices=16, parent=k_ex)
+    w.rotation_euler.y = pi / 2
+
+k_hy = prop_group(scene, 'ClinicHygiene', (cl_x + .86, cl_y - .18, 1.08))
+cylinder('Wash basin', (-.08, 0, .10), .20, .16, pal['porcelain'], vertices=22, parent=k_hy)
+cylinder('Toothbrush cup', (.18, 0, .12), .08, .20, pal['amber'], vertices=16, parent=k_hy)
+cylinder('Toothbrush handle', (.18, 0, .26), .016, .18, pal['gold'], vertices=10, parent=k_hy)
+
+k_bd = prop_group(scene, 'ClinicCareBoard', (cl_x, cl_y - .72, .92))
+box('Clinic board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, k_bd)
+box('Clinic board header', (0, -.04, .06), (.60, .012, .03), pal['jade'], .005, k_bd)
+anchor(scene, 'Stop_Hsk3Clinic', (cl_x, cl_y, 3.48))
+
+# Citadel Residence & Appliance Alcove (hsk3-clinic-3-2) north of Clinic at (-4.0, 6.8)
+hm_x, hm_y = -4.0, 6.8
+terrace('Home alcove terrace', hm_x, hm_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Home desk base', (hm_x, hm_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Home desk top', (hm_x, hm_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+h_ac = prop_group(scene, 'HomeAirCon', (hm_x - .84, hm_y, 1.08))
+box('AC housing', (0, 0, .16), (.56, .24, .22), pal['porcelain'], .025, h_ac)
+box('AC vent louver', (0, -.12, .12), (.46, .02, .06), pal['slate'], .005, h_ac)
+box('AC status bar', (.16, -.12, .22), (.10, .015, .025), pal['jade'], .004, h_ac)
+
+h_fr = prop_group(scene, 'HomeFridge', (hm_x, hm_y, 1.08))
+box('Fridge cabinet', (0, 0, .26), (.38, .32, .50), pal['porcelain'], .02, h_fr)
+box('Fridge seam', (0, -.162, .26), (.36, .012, .02), pal['slate'], .004, h_fr)
+box('Fridge handle upper', (.11, -.17, .36), (.025, .025, .12), pal['gold'], .004, h_fr)
+box('Fridge handle lower', (.11, -.17, .16), (.025, .025, .12), pal['gold'], .004, h_fr)
+
+h_ws = prop_group(scene, 'HomeWasher', (hm_x + .84, hm_y, 1.08))
+box('Washer body', (0, 0, .20), (.42, .36, .38), pal['porcelain'], .02, h_ws)
+drum = cylinder('Washer drum', (0, -.18, .18), .12, .04, pal['slate'], vertices=20, parent=h_ws)
+drum.rotation_euler.x = pi / 2
+glass = cylinder('Washer glass', (0, -.195, .18), .085, .02, pal['jade'], vertices=18, parent=h_ws)
+glass.rotation_euler.x = pi / 2
+
+h_bd = prop_group(scene, 'HomeResidenceBoard', (hm_x, hm_y - .48, .92))
+box('Home board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, h_bd)
+box('Home board header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, h_bd)
 
 # Citadel cobblestone grand avenue, progression barriers, lantern posts & highland pines
 stone_path(scene, 'Citadel', [
@@ -315,12 +403,13 @@ stone_path(scene, 'Citadel', [
     (of_x, of_y - 1.0, .26),
     (mk_x, mk_y - 1.0, .26),
     (rl_x, rl_y - 1.0, .26),
-    (-3.6, 3.8, .26),
+    (cl_x, cl_y - 1.0, .26),
 ], .64, pal)
 
 barrier_gate(scene, 'Barrier_Hsk3Office', (-2.1, -3.0, .24), -.24, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk3Market', (3.8, -2.5, .24), .31, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk3Rail', (4.9, 1.1, .24), -.53, pal, span=1.35, height=1.45)
+barrier_gate(scene, 'Barrier_Hsk3Clinic', (-.1, 3.7, .24), .03, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.8, 1.4, 2.25, 1.12), (-8.2, 5.4, 2.15, 1.08),
@@ -335,7 +424,7 @@ for idx, (lx, ly) in enumerate([
     lantern_post(scene, f'Citadel lantern {idx}', (lx, ly, .26), pal, scale=.96)
 
 required = [
-    'Stop_Hsk3Errands', 'Stop_Hsk3Office', 'Stop_Hsk3Market', 'Stop_Hsk3Rail',
+    'Stop_Hsk3Errands', 'Stop_Hsk3Office', 'Stop_Hsk3Market', 'Stop_Hsk3Rail', 'Stop_Hsk3Clinic',
     'CitadelRoof', 'CitadelBoxes', 'CitadelBroom', 'CitadelLedger', 'CitadelErrandsBoard',
     'ProfilePassport', 'ProfileCard', 'ProfileLeaveSlip', 'ProfileDeskBoard',
     'OfficeTowerRoof', 'OfficeGavel', 'OfficeRoster', 'OfficeStamp', 'OfficeTowerBoard',
@@ -345,7 +434,10 @@ required = [
     'MarketFruit', 'MarketCoat', 'MarketBeer', 'MarketLedgerBoard',
     'GiftShoes', 'GiftUmbrella', 'GiftShorts', 'GiftBoutiqueBoard',
     'RailStationRoof', 'RailTrain', 'RailCar', 'RailBike', 'RailStationBoard',
-    'Barrier_Hsk3Office', 'Barrier_Hsk3Market', 'Barrier_Hsk3Rail',
+    'CompassHotel', 'CompassStreet', 'CompassMap', 'CompassGuideBoard',
+    'ClinicPavilionRoof', 'ClinicWardCot', 'ClinicWorkout', 'ClinicHygiene', 'ClinicCareBoard',
+    'HomeAirCon', 'HomeFridge', 'HomeWasher', 'HomeResidenceBoard',
+    'Barrier_Hsk3Office', 'Barrier_Hsk3Market', 'Barrier_Hsk3Rail', 'Barrier_Hsk3Clinic',
     'Path_Citadel_00', 'Path_Citadel_04',
 ]
 export_draco_glb(scene, args.output.resolve(), required)

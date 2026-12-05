@@ -367,8 +367,14 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
   {
     id: 'hsk3-rail', regionId: 'citadel', order: 29, label: 'Rail', name: 'Citadel High-Speed Rail Station',
     anchor: 'Stop_Hsk3Rail', mesh: 'RailStationRoof', barrier: 'Barrier_Hsk3Rail', position: [3.4, 1.3, -3.6],
-    plazaCamera: { target: [3.4, 1.2, -2.9], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
-    lessonIds: ['hsk3-rail-3-1'],
+    plazaCamera: { target: [3.4, 1.2, -4.6], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
+    lessonIds: ['hsk3-rail-3-1', 'hsk3-rail-3-2'],
+  },
+  {
+    id: 'hsk3-clinic', regionId: 'citadel', order: 30, label: 'Clinic', name: 'Citadel Wellness & Home Clinic',
+    anchor: 'Stop_Hsk3Clinic', mesh: 'ClinicPavilionRoof', barrier: 'Barrier_Hsk3Clinic', position: [-3.6, 1.3, -3.8],
+    plazaCamera: { target: [-3.8, 1.2, -4.8], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
+    lessonIds: ['hsk3-clinic-3-1', 'hsk3-clinic-3-2'],
   },
 ];
 
@@ -441,6 +447,9 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk3-market-3-2', landmarkId: 'hsk3-market', regionId: 'citadel', sceneKey: 'wardrobe', camera: { target: [7.2, 1.1, 5.6], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { fruit: 'MarketFruit', coat: 'MarketCoat', drink: 'MarketBeer' }, noticeObject: { mesh: 'MarketLedgerBoard', label: 'Read citadel market ledger' }, inspectNotice: true },
   { lessonId: 'hsk3-market-3-3', landmarkId: 'hsk3-market', regionId: 'citadel', sceneKey: 'gifts', camera: { target: [8.6, 1.1, -1.0], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { shoes: 'GiftShoes', umbrella: 'GiftUmbrella', shorts: 'GiftShorts' }, noticeObject: { mesh: 'GiftBoutiqueBoard', label: 'Read citadel gift board' }, inspectNotice: true },
   { lessonId: 'hsk3-rail-3-1', landmarkId: 'hsk3-rail', regionId: 'citadel', sceneKey: 'rail', camera: { target: [3.4, 1.15, -2.9], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { rail: 'RailTrain', car: 'RailCar', bike: 'RailBike' }, noticeObject: { mesh: 'RailStationBoard', label: 'Read citadel rail board' }, inspectNotice: true },
+  { lessonId: 'hsk3-rail-3-2', landmarkId: 'hsk3-rail', regionId: 'citadel', sceneKey: 'compass', camera: { target: [3.4, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { hotel: 'CompassHotel', street: 'CompassStreet', map: 'CompassMap' }, noticeObject: { mesh: 'CompassGuideBoard', label: 'Read citadel compass board' }, inspectNotice: true },
+  { lessonId: 'hsk3-clinic-3-1', landmarkId: 'hsk3-clinic', regionId: 'citadel', sceneKey: 'clinic3', camera: { target: [-3.6, 1.15, -3.1], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { rest: 'ClinicWardCot', exercise: 'ClinicWorkout', care: 'ClinicHygiene' }, noticeObject: { mesh: 'ClinicCareBoard', label: 'Read citadel clinic board' }, inspectNotice: true },
+  { lessonId: 'hsk3-clinic-3-2', landmarkId: 'hsk3-clinic', regionId: 'citadel', sceneKey: 'home3', camera: { target: [-4.0, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { ac: 'HomeAirCon', fridge: 'HomeFridge', washer: 'HomeWasher' }, noticeObject: { mesh: 'HomeResidenceBoard', label: 'Read citadel home board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

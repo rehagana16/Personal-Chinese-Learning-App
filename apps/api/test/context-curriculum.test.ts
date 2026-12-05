@@ -125,6 +125,15 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk3-rail/quiz-hear': '检票自行车船。行李箱子高铁。路口汽车司机。',
     'hsk3-rail/correct-hear': '检票汽车司机。行李箱子自行车船。路口高铁。',
     'hsk3-rail/review-hear': '检票高铁。行李箱子自行车船。路口汽车司机。',
+    'hsk3-compass/quiz-hear': '东方地图。西方宾馆。北方附近街。',
+    'hsk3-compass/correct-hear': '东方附近街。西方地图。北方宾馆。',
+    'hsk3-compass/review-hear': '东方宾馆。西方地图。北方附近街。',
+    'hsk3-clinic/quiz-hear': '发烧锻炼。感冒住院。出院洗澡刷牙。',
+    'hsk3-clinic/correct-hear': '发烧洗澡刷牙。感冒锻炼。出院住院。',
+    'hsk3-clinic/review-hear': '发烧住院。感冒锻炼。出院洗澡刷牙。',
+    'hsk3-home/quiz-hear': '屋子冰箱。卫生间空调。周末洗衣机。',
+    'hsk3-home/correct-hear': '屋子洗衣机。卫生间冰箱。周末空调。',
+    'hsk3-home/review-hear': '屋子空调。卫生间冰箱。周末洗衣机。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1187,6 +1196,21 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
       lessonId: 'hsk3-rail-3-1', prereq: 'hsk3-market-3-1', chapter: 'hsk3-rail',
       answers: { rail: '高铁', car: '汽车司机', bike: '自行车船' },
       cues: [['ticket check', '检票'], ['luggage', '行李箱子'], ['intersection', '路口']],
+    },
+    {
+      lessonId: 'hsk3-rail-3-2', prereq: 'hsk3-rail-3-1', chapter: 'hsk3-compass',
+      answers: { hotel: '宾馆', street: '附近街', map: '地图' },
+      cues: [['east', '东方'], ['west', '西方'], ['north', '北方']],
+    },
+    {
+      lessonId: 'hsk3-clinic-3-1', prereq: 'hsk3-rail-3-1', chapter: 'hsk3-clinic',
+      answers: { rest: '住院', exercise: '锻炼', care: '洗澡刷牙' },
+      cues: [['fever', '发烧'], ['cold', '感冒'], ['discharge', '出院']],
+    },
+    {
+      lessonId: 'hsk3-clinic-3-2', prereq: 'hsk3-clinic-3-1', chapter: 'hsk3-home',
+      answers: { ac: '空调', fridge: '冰箱', washer: '洗衣机' },
+      cues: [['bathroom', '卫生间'], ['the room', '屋子'], ['weekend', '周末']],
     },
   ] as const;
   for (const spec of specs) {

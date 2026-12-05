@@ -54,6 +54,8 @@ const optionalNextActivity: Record<string, { lessonId: string; label: string }> 
   'hsk3-office-3-2': { lessonId: 'hsk3-office-3-3', label: 'Plan career growth, changes and holiday leave' },
   'hsk3-market-3-1': { lessonId: 'hsk3-market-3-2', label: 'Shop produce, clothes and banking cards' },
   'hsk3-market-3-2': { lessonId: 'hsk3-market-3-3', label: 'Compare sizes, try on clothes and choose gifts' },
+  'hsk3-rail-3-1': { lessonId: 'hsk3-rail-3-2', label: 'Navigate compass directions, maps and stays' },
+  'hsk3-clinic-3-1': { lessonId: 'hsk3-clinic-3-2', label: 'Keep a cozy home, appliances and daily chores' },
 };
 
 function sceneChoiceObject(sceneKey: string, choiceId: string, choices: readonly { id: string }[]) {
