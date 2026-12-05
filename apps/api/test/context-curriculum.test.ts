@@ -101,6 +101,12 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk3-errands/quiz-hear': '一层查丢。二层搬家。三层打扫。',
     'hsk3-errands/correct-hear': '一层打扫。二层查丢。三层搬家。',
     'hsk3-errands/review-hear': '一层搬家。二层查丢。三层打扫。',
+    'hsk3-profiles/quiz-hear': '阿姨请假。邻居护照。老人卡。',
+    'hsk3-profiles/correct-hear': '阿姨卡。邻居请假。老人护照。',
+    'hsk3-profiles/review-hear': '阿姨护照。邻居请假。老人卡。',
+    'hsk3-office/quiz-hear': '经理决定。工作日开会。马上名单。',
+    'hsk3-office/correct-hear': '经理名单。工作日决定。马上开会。',
+    'hsk3-office/review-hear': '经理开会。工作日决定。马上名单。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1123,6 +1129,16 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
       lessonId: 'hsk3-errands-3-1', prereq: 'hsk2-mock-2-1', chapter: 'hsk3-errands',
       answers: { move: '搬家', clean: '打扫', check: '查丢' },
       cues: [['first floor', '一层'], ['second floor', '二层'], ['third floor', '三层']],
+    },
+    {
+      lessonId: 'hsk3-errands-3-2', prereq: 'hsk3-errands-3-1', chapter: 'hsk3-profiles',
+      answers: { passport: '护照', card: '卡', leave: '请假' },
+      cues: [['auntie', '阿姨'], ['neighbor', '邻居'], ['senior', '老人']],
+    },
+    {
+      lessonId: 'hsk3-office-3-1', prereq: 'hsk3-errands-3-1', chapter: 'hsk3-office',
+      answers: { meeting: '开会', roster: '名单', decision: '决定' },
+      cues: [['manager', '经理'], ['workday', '工作日'], ['right away', '马上']],
     },
   ] as const;
   for (const spec of specs) {

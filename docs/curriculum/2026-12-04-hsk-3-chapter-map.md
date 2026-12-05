@@ -8,8 +8,8 @@ Because Level 3 spans 490 new entries (~25 twenty-word contextual lessons), Worl
 
 | Region & Landmark | Planned HSK 3 lessons | Official HSK 3 task groups | Target new rows | Status |
 | --- | --- | --- | --- | --- |
-| R7 · 26. Citadel Errands Office | `hsk3-errands-3-1` (Office errands, moving & lost items), `hsk3-errands-3-2` (Profiles, borrowing & everyday favors) | 1, 2, 14 | 40 | `3-1` built (`30/500`) |
-| R7 · 27. Citadel Office & Career Tower | `hsk3-office-3-1`, `hsk3-office-3-2`, `hsk3-office-3-3` | 3, 14, 15 | 60 | Planned |
+| R7 · 26. Citadel Errands Office | `hsk3-errands-3-1` (Office errands, moving & lost items), `hsk3-errands-3-2` (Profiles, borrowing & everyday favors) | 1, 2, 14 | 40 | Built (`50/500`) |
+| R7 · 27. Citadel Office & Career Tower | `hsk3-office-3-1` (Meetings, rosters & decisions), `hsk3-office-3-2`, `hsk3-office-3-3` | 3, 14, 15 | 60 | `3-1` built (`70/500`) |
 | R7 · 28. Citadel Dining & Market Hall | `hsk3-market-3-1`, `hsk3-market-3-2`, `hsk3-market-3-3` | 4, 6 | 60 | Planned |
 | R7 · 29. Citadel High-Speed Rail Station | `hsk3-rail-3-1`, `hsk3-rail-3-2` | 5, 18 | 40 | Planned |
 | R7 · 30. Citadel Wellness & Home Clinic | `hsk3-clinic-3-1`, `hsk3-clinic-3-2` | 7, 8, 12 | 40 | Planned |

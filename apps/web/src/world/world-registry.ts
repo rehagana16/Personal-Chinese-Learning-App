@@ -349,8 +349,14 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
   {
     id: 'hsk3-errands', regionId: 'citadel', order: 26, label: 'Errands', name: 'Citadel Errands Office',
     anchor: 'Stop_Hsk3Errands', mesh: 'CitadelRoof', position: [-4.8, 1.3, 1.8],
-    plazaCamera: { target: [-4.8, 1.2, 2.5], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
-    lessonIds: ['hsk3-errands-3-1'],
+    plazaCamera: { target: [-5.0, 1.2, 3.4], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
+    lessonIds: ['hsk3-errands-3-1', 'hsk3-errands-3-2'],
+  },
+  {
+    id: 'hsk3-office', regionId: 'citadel', order: 27, label: 'Office', name: 'Citadel Office & Career Tower',
+    anchor: 'Stop_Hsk3Office', mesh: 'OfficeTowerRoof', barrier: 'Barrier_Hsk3Office', position: [0.8, 1.3, 3.4],
+    plazaCamera: { target: [0.8, 1.2, 4.1], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
+    lessonIds: ['hsk3-office-3-1'],
   },
 ];
 
@@ -415,6 +421,8 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk2-mock-2-1', landmarkId: 'hsk2-mock', regionId: 'harbor', sceneKey: 'mock2', camera: { target: [0.0, 1.25, 0.3], offset: closeOffset, span: 4.8, nearMargin: 1.8 }, choiceMeshes: { travel: 'Hsk2MockTravel', cafe: 'Hsk2MockCafe', sports: 'Hsk2MockSports', school: 'Hsk2MockSchool' }, noticeObject: { mesh: 'Hsk2MockBoard', label: 'Read HSK 2 exam board' }, inspectNotice: true },
   // Region 7: HSK 3 Jade Citadel
   { lessonId: 'hsk3-errands-3-1', landmarkId: 'hsk3-errands', regionId: 'citadel', sceneKey: 'errands', camera: { target: [-4.8, 1.15, 2.5], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { move: 'CitadelBoxes', clean: 'CitadelBroom', check: 'CitadelLedger' }, noticeObject: { mesh: 'CitadelErrandsBoard', label: 'Read citadel service board' }, inspectNotice: true },
+  { lessonId: 'hsk3-errands-3-2', landmarkId: 'hsk3-errands', regionId: 'citadel', sceneKey: 'profiles', camera: { target: [-5.2, 1.1, 6.0], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { passport: 'ProfilePassport', card: 'ProfileCard', leave: 'ProfileLeaveSlip' }, noticeObject: { mesh: 'ProfileDeskBoard', label: 'Read citadel registry board' }, inspectNotice: true },
+  { lessonId: 'hsk3-office-3-1', landmarkId: 'hsk3-office', regionId: 'citadel', sceneKey: 'office', camera: { target: [0.8, 1.15, 4.1], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { meeting: 'OfficeGavel', roster: 'OfficeRoster', decision: 'OfficeStamp' }, noticeObject: { mesh: 'OfficeTowerBoard', label: 'Read citadel office board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));
