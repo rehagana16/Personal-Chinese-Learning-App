@@ -13,6 +13,8 @@ Because Level 3 spans 490 new entries (~25 twenty-word contextual lessons), Worl
 | R7 · 28. Citadel Dining & Market Hall | `hsk3-market-3-1` (Menus, tableware & fresh dishes), `hsk3-market-3-2` (Produce, clothes & banking cards), `hsk3-market-3-3` (Sizes, trying on & gifts) | 4, 6 | 60 | Built (`170/500`) |
 | R7 · 29. Citadel High-Speed Rail Station | `hsk3-rail-3-1` (High-speed rail, tickets & luggage), `hsk3-rail-3-2` (Compass directions, maps & stays) | 5, 18 | 40 | Built (`210/500`) |
 | R7 · 30. Citadel Wellness & Home Clinic | `hsk3-clinic-3-1` (Fevers, checkups & daily health), `hsk3-clinic-3-2` (Home, appliances & daily chores) | 7, 8, 12 | 40 | Built (`250/500` - Region 7 complete) |
-| R8 · 31-36. Emerald Peaks & HSK 3 Mastery Hall | Nature, seasons, city/eco, arts, study, feelings + `hsk3-mock-3-1` | 9-13, 16-20 | 250 + Mock | Planned |
+| R8 · 31. Peaks Nature & Seasons Reserve | `hsk3-nature-3-1` (Seasons, sky & landscapes), `hsk3-nature-3-2` (Pandas, animals & parks) | 9, 10 | 40 | Built (`290/500`) |
+| R8 · 32. Peaks Sports & Arts Arena | `hsk3-arena-3-1` (Matches, stadium sports & games), `hsk3-arena-3-2` (Music, photo & shows) | 11, 13 | 40 | `3-1` built (`310/500`) |
+| R8 · 33-36. Peaks Academy, Feelings, Logic & HSK 3 Mastery Hall | Study, emotions, discourse/logic + `hsk3-mock-3-1` | 12, 16-20 | 170 + Mock | Planned |
 
 Each HSK 3 lesson uses 20 self-contained syllabus words, 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s, 8 unique listening and reading stimuli, targeted corrections, spaced review, and dedicated headless Blender 5.2 3D props.

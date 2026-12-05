@@ -6,6 +6,7 @@ import academyRegionUrl from '../assets/worlds/region-academy.glb?url';
 import festivalRegionUrl from '../assets/worlds/region-festival.glb?url';
 import harborRegionUrl from '../assets/worlds/region-hsk2-harbor.glb?url';
 import citadelRegionUrl from '../assets/worlds/region-hsk3-citadel.glb?url';
+import peaksRegionUrl from '../assets/worlds/region-hsk3-peaks.glb?url';
 import type { NoticeObject } from '../drills/lesson-choice.js';
 
 export type Vec3 = readonly [number, number, number];
@@ -16,7 +17,7 @@ export type CameraPose = {
   nearMargin?: number;
 };
 
-export type RegionId = 'courtyard' | 'gate' | 'market' | 'academy' | 'festival' | 'harbor' | 'citadel';
+export type RegionId = 'courtyard' | 'gate' | 'market' | 'academy' | 'festival' | 'harbor' | 'citadel' | 'peaks';
 
 export type RegionSpec = {
   id: RegionId;
@@ -170,7 +171,7 @@ export const worldRegions: readonly RegionSpec[] = [
     order: 7,
     title: 'HSK 3 · Jade Citadel',
     subtitle: 'Office errands, careers, dining, rail and wellness',
-    hskBand: 'HSK 3 · Chapters 24+',
+    hskBand: 'HSK 3 · Chapters 24-28',
     glbUrl: citadelRegionUrl,
     overworldMesh: 'Region_HSK3',
     overworldAnchor: 'Anchor_Region_HSK3',
@@ -179,6 +180,21 @@ export const worldRegions: readonly RegionSpec[] = [
     overworldDive: { target: [-1.8, 2.15, -9.2], offset: [2.8, 4.5, 6.2], span: 4.8 },
     overview: { target: [0.0, 1.0, 0.2], offset: regionOverviewOffset, span: 16.5 },
     pathPrefix: 'Path_Citadel_',
+  },
+  {
+    id: 'peaks',
+    order: 8,
+    title: 'HSK 3 · Emerald Peaks',
+    subtitle: 'Seasons, wildlife, sports arena, academy and mastery hall',
+    hskBand: 'HSK 3 · Chapters 29-34',
+    glbUrl: peaksRegionUrl,
+    overworldMesh: 'Region_HSK3_Peaks',
+    overworldAnchor: 'Anchor_Region_HSK3_Peaks',
+    overworldBarrier: 'Barrier_Region_HSK3_Peaks',
+    overworldPosition: [4.4, 1.95, -9.6],
+    overworldDive: { target: [4.4, 2.35, -9.6], offset: [2.8, 4.5, 6.2], span: 4.8 },
+    overview: { target: [0.0, 1.0, 0.2], offset: regionOverviewOffset, span: 16.5 },
+    pathPrefix: 'Path_Peaks_',
   },
 ];
 
@@ -376,6 +392,19 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
     plazaCamera: { target: [-3.8, 1.2, -4.8], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
     lessonIds: ['hsk3-clinic-3-1', 'hsk3-clinic-3-2'],
   },
+  // Region 8: HSK 3 Emerald Peaks (region-hsk3-peaks.glb)
+  {
+    id: 'hsk3-nature', regionId: 'peaks', order: 31, label: 'Nature', name: 'Peaks Nature & Seasons Reserve',
+    anchor: 'Stop_Hsk3Nature', mesh: 'PeaksNatureRoof', position: [-4.8, 1.3, 1.8],
+    plazaCamera: { target: [-5.0, 1.2, 3.4], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
+    lessonIds: ['hsk3-nature-3-1', 'hsk3-nature-3-2'],
+  },
+  {
+    id: 'hsk3-arena', regionId: 'peaks', order: 32, label: 'Arena', name: 'Peaks Sports & Arts Arena',
+    anchor: 'Stop_Hsk3Arena', mesh: 'ArenaHallRoof', barrier: 'Barrier_Hsk3Arena', position: [0.8, 1.3, 3.4],
+    plazaCamera: { target: [0.8, 1.2, 4.1], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
+    lessonIds: ['hsk3-arena-3-1'],
+  },
 ];
 
 const activities: readonly ActivitySceneSpec[] = [
@@ -450,6 +479,10 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk3-rail-3-2', landmarkId: 'hsk3-rail', regionId: 'citadel', sceneKey: 'compass', camera: { target: [3.4, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { hotel: 'CompassHotel', street: 'CompassStreet', map: 'CompassMap' }, noticeObject: { mesh: 'CompassGuideBoard', label: 'Read citadel compass board' }, inspectNotice: true },
   { lessonId: 'hsk3-clinic-3-1', landmarkId: 'hsk3-clinic', regionId: 'citadel', sceneKey: 'clinic3', camera: { target: [-3.6, 1.15, -3.1], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { rest: 'ClinicWardCot', exercise: 'ClinicWorkout', care: 'ClinicHygiene' }, noticeObject: { mesh: 'ClinicCareBoard', label: 'Read citadel clinic board' }, inspectNotice: true },
   { lessonId: 'hsk3-clinic-3-2', landmarkId: 'hsk3-clinic', regionId: 'citadel', sceneKey: 'home3', camera: { target: [-4.0, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { ac: 'HomeAirCon', fridge: 'HomeFridge', washer: 'HomeWasher' }, noticeObject: { mesh: 'HomeResidenceBoard', label: 'Read citadel home board' }, inspectNotice: true },
+  // Region 8: HSK 3 Emerald Peaks
+  { lessonId: 'hsk3-nature-3-1', landmarkId: 'hsk3-nature', regionId: 'peaks', sceneKey: 'seasons', camera: { target: [-4.8, 1.15, 2.5], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { spring: 'NatureSpring', autumn: 'NatureAutumn', sea: 'NatureSea' }, noticeObject: { mesh: 'NatureSeasonsBoard', label: 'Read peaks seasons board' }, inspectNotice: true },
+  { lessonId: 'hsk3-nature-3-2', landmarkId: 'hsk3-nature', regionId: 'peaks', sceneKey: 'zoo', camera: { target: [-5.2, 1.1, 6.0], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { panda: 'ZooPanda', herd: 'ZooHerd', park: 'ZooPark' }, noticeObject: { mesh: 'ZooReserveBoard', label: 'Read peaks reserve board' }, inspectNotice: true },
+  { lessonId: 'hsk3-arena-3-1', landmarkId: 'hsk3-arena', regionId: 'peaks', sceneKey: 'arena', camera: { target: [0.8, 1.15, 4.1], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { tennis: 'ArenaTennis', badminton: 'ArenaBadminton', jump: 'ArenaJump' }, noticeObject: { mesh: 'ArenaMatchBoard', label: 'Read peaks arena board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

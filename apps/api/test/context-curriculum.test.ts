@@ -134,6 +134,15 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk3-home/quiz-hear': '屋子冰箱。卫生间空调。周末洗衣机。',
     'hsk3-home/correct-hear': '屋子洗衣机。卫生间冰箱。周末空调。',
     'hsk3-home/review-hear': '屋子空调。卫生间冰箱。周末洗衣机。',
+    'hsk3-seasons/quiz-hear': '太阳河海。月亮春天开花。刮风秋天凉快爬山。',
+    'hsk3-seasons/correct-hear': '太阳秋天凉快爬山。月亮河海。刮风春天开花。',
+    'hsk3-seasons/review-hear': '太阳春天开花。月亮河海。刮风秋天凉快爬山。',
+    'hsk3-zoo/quiz-hear': '动物园公园花园。城市大熊猫。有名马牛羊。',
+    'hsk3-zoo/correct-hear': '动物园马牛羊。城市公园花园。有名大熊猫。',
+    'hsk3-zoo/review-hear': '动物园大熊猫。城市公园花园。有名马牛羊。',
+    'hsk3-arena/quiz-hear': '体育馆跳游戏。球场网球。运动会羽毛球。',
+    'hsk3-arena/correct-hear': '体育馆羽毛球。球场跳游戏。运动会网球。',
+    'hsk3-arena/review-hear': '体育馆网球。球场跳游戏。运动会羽毛球。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1211,6 +1220,21 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
       lessonId: 'hsk3-clinic-3-2', prereq: 'hsk3-clinic-3-1', chapter: 'hsk3-home',
       answers: { ac: '空调', fridge: '冰箱', washer: '洗衣机' },
       cues: [['bathroom', '卫生间'], ['the room', '屋子'], ['weekend', '周末']],
+    },
+    {
+      lessonId: 'hsk3-nature-3-1', prereq: 'hsk3-clinic-3-1', chapter: 'hsk3-seasons',
+      answers: { spring: '春天开花', autumn: '秋天凉快爬山', sea: '河海' },
+      cues: [['sun', '太阳'], ['moon', '月亮'], ['wind', '刮风']],
+    },
+    {
+      lessonId: 'hsk3-nature-3-2', prereq: 'hsk3-nature-3-1', chapter: 'hsk3-zoo',
+      answers: { panda: '大熊猫', herd: '马牛羊', park: '公园花园' },
+      cues: [['zoo', '动物园'], ['city', '城市'], ['famous', '有名']],
+    },
+    {
+      lessonId: 'hsk3-arena-3-1', prereq: 'hsk3-nature-3-1', chapter: 'hsk3-arena',
+      answers: { tennis: '网球', badminton: '羽毛球', jump: '跳游戏' },
+      cues: [['stadium', '体育馆'], ['court', '球场'], ['sports meet', '运动会']],
     },
   ] as const;
   for (const spec of specs) {
