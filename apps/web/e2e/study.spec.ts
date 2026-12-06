@@ -7,8 +7,11 @@ import { fixtureAtoms } from '../../api/src/fixtures/fixture-graph.js';
 
 async function openGraphPractice(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Progress', exact: true }).click();
-  await page.getByRole('button', { name: 'Open Graph Practice' }).click();
+  const res = await page.request.post(new URL('/api/sessions', page.url()).toString(), {
+    data: { capabilities: { writing: true, guided: true } },
+  });
+  expect(res.ok()).toBe(true);
+  await page.goto('/session');
   await expect(page).toHaveURL(/\/session$/, { timeout: 15_000 });
 }
 

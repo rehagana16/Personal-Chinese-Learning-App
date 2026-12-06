@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { computeUnlockedBounds } from '../world/camera-rig.js';
 import {
-  activityByLessonId, landmarkById, regionById, regionLandmarks, worldRegions,
+  activityByLessonId, regionById, regionLandmarks, worldRegions,
   type LandmarkSpec, type RegionId,
 } from '../world/world-registry.js';
 import { useWorldScene } from '../world/WorldViewport.js';
@@ -147,7 +147,6 @@ export function RegionView(): React.JSX.Element {
               {summary && !summary.lessonId ? 'Resume review' : `Reviews (${ready.stats.overdueCount})`}
             </button>
           )}
-          <button type="button" className="hud-pill" onClick={() => setDrawer('notebook')}>Notebook</button>
           <button type="button" className="hud-pill" onClick={() => setDrawer('progress')}>Progress</button>
         </div>
       </header>
@@ -305,14 +304,6 @@ export function RegionView(): React.JSX.Element {
         data={ready}
         busy={busy}
         onStartReview={() => void handleDueReview()}
-        onStartLegacy={async () => { const ok = await startPracticeSession(false); if (ok) navigate('/session'); }}
-        onJumpToLandmark={(id) => {
-          const target = landmarkById.get(id);
-          if (!target) return;
-          setDrawer(null);
-          if (target.regionId === region.id) selectLandmark(target);
-          else navigate('/region/' + encodeURIComponent(target.regionId) + '?stop=' + encodeURIComponent(target.id));
-        }}
       />
     </main>
   );

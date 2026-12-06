@@ -19,7 +19,6 @@ import {
   activityByLessonId, landmarkById, regionById, worldRegions,
 } from '../world/world-registry.js';
 import { useWorldScene, useWorldStage } from '../world/WorldViewport.js';
-import { JourneyDrawers, type DrawerKind } from './JourneyDrawers.js';
 
 type Feedback = { correct: boolean; expected?: string; recovered?: boolean };
 
@@ -109,7 +108,6 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
   const [error, setError] = useState<string | null>(null);
   const [receiptNeeded, setReceiptNeeded] = useState(false);
   const [reload, setReload] = useState(0);
-  const [drawer, setDrawer] = useState<DrawerKind>(null);
   const busy = useRef(false);
   const lifetime = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -415,9 +413,6 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
               {stages.map((s) => <li key={s} aria-current={s === activeStage ? 'step' : undefined}>{s}</li>)}
             </ol>
           )}
-          {(step || phase === 'passed') && (
-            <button type="button" className="hud-pill" onClick={() => setDrawer('notebook')}>Notebook</button>
-          )}
         </div>
       </header>
 
@@ -688,15 +683,6 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
           </div>
         )}
       </section>
-
-      <JourneyDrawers
-        open={drawer}
-        onClose={() => setDrawer(null)}
-        data={null}
-        busy={false}
-        onStartReview={() => navigate('/session')}
-        onStartLegacy={() => navigate('/session')}
-      />
     </main>
   );
 }

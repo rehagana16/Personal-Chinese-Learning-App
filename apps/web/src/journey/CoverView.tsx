@@ -88,7 +88,7 @@ export function CoverView(): React.JSX.Element {
         <div className="cover-brand">
           <span className="site-mark cover-mark" aria-hidden="true">字</span>
           <div>
-            <p className="eyebrow">Mandarin Journey · HSK 1</p>
+            <p className="eyebrow">Mandarin Journey · HSK 1-3</p>
             <h1>Jade Village</h1>
           </div>
         </div>
@@ -122,7 +122,6 @@ export function CoverView(): React.JSX.Element {
                   {ready.summary && !ready.summary.lessonId ? 'Resume review' : `Due reviews (${ready.stats.overdueCount})`}
                 </button>
               )}
-              <button type="button" className="hud-pill" onClick={() => setDrawer('notebook')}>Traveler’s Notebook</button>
               <button type="button" className="hud-pill" onClick={() => setDrawer('progress')}>Progress</button>
             </div>
             {actionError && <p role="alert" className="study-note">{actionError}</p>}
@@ -135,7 +134,6 @@ export function CoverView(): React.JSX.Element {
         data={ready}
         busy={busy}
         onStartReview={() => void handleDueReview()}
-        onStartLegacy={async () => { const ok = await startPracticeSession(false); if (ok) navigate('/session'); }}
       />
     </main>
   );

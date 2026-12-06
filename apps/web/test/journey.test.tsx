@@ -53,9 +53,11 @@ it('renders the Cover screen with Continue Journey, World Map, and Due Reviews p
   );
 
   expect(await screen.findByRole('heading', { name: 'Jade Village' })).toBeVisible();
+  expect(screen.getByText('Mandarin Journey · HSK 1-3')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Continue Journey' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Explore World Map' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Due reviews (2)' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Traveler’s Notebook' })).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'Explore World Map' }));
   expect(await screen.findByRole('heading', { name: 'Courtyard & School' })).toBeVisible();
@@ -125,20 +127,12 @@ it('maps all 8 thematic regions to dedicated GLBs covering all 36 landmarks and 
   }
 });
 
-it('opens Traveler Notebook and Journey Progress drawers over the Overworld without losing world route', async () => {
+it('opens Journey Progress drawer over the Overworld without legacy Graph Practice or Notebook buttons', async () => {
   const fetchMock = vi.fn(async (url: string) => {
     if (url === '/api/stats') return new Response(JSON.stringify(baseStats));
     if (url === '/api/sessions/current/summary') return new Response(JSON.stringify({ error: 'no_open_session' }), { status: 404 });
     if (url === '/api/study/next-unlocks') return new Response(JSON.stringify({ items: [] }));
     if (url === '/api/lessons') return new Response(JSON.stringify(sampleCatalog));
-    if (url.startsWith('/api/progress')) {
-      return new Response(JSON.stringify({
-        counts: { total: 10, locked: 5, unlocked: 3, mastered: 2, frontier: 1 },
-        filteredCounts: { total: 0 },
-        items: [],
-        nextCursor: null,
-      }));
-    }
     return new Response(JSON.stringify({}), { status: 404 });
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -152,14 +146,13 @@ it('opens Traveler Notebook and Journey Progress drawers over the Overworld with
     </MemoryRouter>,
   );
 
+  expect(screen.queryByRole('button', { name: 'Notebook' })).toBeNull();
   fireEvent.click(await screen.findByRole('button', { name: 'Progress' }));
   expect(await screen.findByRole('dialog', { name: 'Journey progress' })).toBeVisible();
   expect(screen.getByText(/12 of 40 reps/)).toBeVisible();
+  expect(screen.getByText(/1 of 5 HSK 1-3 milestones passed/)).toBeVisible();
   expect(screen.getByRole('button', { name: 'Review due items (2)' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Open Graph Practice' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Journey progress' })).toBeNull());
-
-  fireEvent.click(screen.getByRole('button', { name: 'Notebook' }));
-  expect(await screen.findByRole('dialog', { name: 'Traveler’s Notebook' })).toBeVisible();
-  expect(await screen.findByRole('heading', { name: 'Notebook' })).toBeVisible();
 });

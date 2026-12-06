@@ -545,7 +545,8 @@ p { color: var(--muted); line-height: 1.6; }
 }
 .cover-brand .eyebrow {
   color: #e7bc70;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
 }
 .cover-brand h1 {
   margin: 0;
@@ -1166,6 +1167,10 @@ p { color: var(--muted); line-height: 1.6; }
   .journey-cover {
     align-items: flex-end;
     padding: .75rem;
+  }
+  .cover-brand .eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
   }
   .journey-hud-shell {
     padding: .55rem;

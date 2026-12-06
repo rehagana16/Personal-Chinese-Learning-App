@@ -66,9 +66,11 @@ test('Cover -> Continue Journey -> Region 1 -> free backward / locked forward ->
   await page.getByRole('button', { name: 'Region overview' }).click();
   await expect(page.getByRole('button', { name: /Recognition Bridge, Ready/ })).toBeVisible();
 
-  // Open Traveler's Notebook drawer over the 3D world and close it cleanly
-  await page.getByRole('button', { name: 'Notebook' }).click();
-  await expect(page.getByRole('dialog', { name: /Traveler’s Notebook/ })).toBeVisible();
+  // Open Journey Progress drawer over the 3D world and confirm legacy Notebook / Graph Practice are absent
+  await expect(page.getByRole('button', { name: 'Notebook' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Progress' }).click();
+  await expect(page.getByRole('dialog', { name: /Journey progress/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open Graph Practice' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 

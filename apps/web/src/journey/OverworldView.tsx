@@ -103,7 +103,6 @@ export function OverworldView(): React.JSX.Element {
               {ready.summary && !ready.summary.lessonId ? 'Resume review' : `Reviews (${ready.stats.overdueCount})`}
             </button>
           )}
-          <button type="button" className="hud-pill" onClick={() => setDrawer('notebook')}>Notebook</button>
           <button type="button" className="hud-pill" onClick={() => setDrawer('progress')}>Progress</button>
         </div>
       </header>
@@ -219,7 +218,6 @@ export function OverworldView(): React.JSX.Element {
         data={ready}
         busy={busy}
         onStartReview={() => void handleDueReview()}
-        onStartLegacy={async () => { const ok = await startPracticeSession(false); if (ok) navigate('/session'); }}
       />
     </main>
   );
