@@ -10,7 +10,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 509,92,3,搬家,bānjiā,hsk3-errands/12
 510,92,3,办,bàn,hsk3-errands/08
 511,92,3,办法,bànfǎ,hsk3-errands/09
-512,92,3,办公室,bàngōngshì,hsk3-errands/07
+512,92,3,办公室,bàngōngshì,hsk3-errands/07 | hsk3-mock/07
 513,92,3,半天,bàntiān,hsk3-time/21
 514,92,3,帮助,bāngzhù,hsk3-errands/10
 515,92,3,饱,bǎo,hsk3-dining/14
@@ -20,7 +20,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 519,92,3,被,bèi,hsk3-errands/26
 520,92,3,比较,bǐjiào,hsk3-gifts/19
 521,93,3,比如,bǐrú,hsk3-logic/20
-522,93,3,比赛,bǐsài,hsk3-arena/11
+522,93,3,比赛,bǐsài,hsk3-arena/11 | hsk3-mock/15
 523,93,3,笔记,bǐjì,hsk3-campus/21
 524,93,3,笔记本,bǐjìběn,hsk3-campus/22
 525,93,3,必须,bìxū,hsk3-errands/24
@@ -43,7 +43,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 542,93,3,不行,bùxíng,hsk3-usage/24
 543,93,3,不用,búyòng,hsk3-usage/25
 544,93,3,才1,cái,hsk3-sequence/09
-545,93,3,菜单,càidān,hsk3-dining/07
+545,93,3,菜单,càidān,hsk3-dining/07 | hsk3-mock/09
 546,93,3,参加,cānjiā,hsk3-office/11
 547,93,3,草,cǎo,hsk3-seasons/24
 548,93,3,草地,cǎodì,hsk3-seasons/25
@@ -66,15 +66,15 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 565,94,3,初中,chūzhōng,hsk3-campus/11
 566,94,3,除了,chúle,hsk3-logic/17
 567,94,3,船,chuán,hsk3-rail/20
-568,94,3,春天,chūntiān,hsk3-seasons/10
-569,94,3,词典,cídiǎn,hsk3-study/15
+568,94,3,春天,chūntiān,hsk3-mock/13 | hsk3-seasons/10
+569,94,3,词典,cídiǎn,hsk3-mock/18 | hsk3-study/15
 570,94,3,聪明,cōngmíng,hsk3-study/22
 571,94,3,打扫,dǎsǎo,hsk3-errands/13
 572,94,3,打算,dǎsuàn,hsk3-reports/07
 573,94,3（6）,大概,dàgài,hsk3-usage/12
 574,94,3,大人,dàren,hsk3-profiles/12
 575,94,3,大小,dàxiǎo,hsk3-gifts/18
-576,94,3,大熊猫,dàxióngmāo,hsk3-zoo/09
+576,94,3,大熊猫,dàxióngmāo,hsk3-mock/14 | hsk3-zoo/09
 577,94,3,大衣,dàyī,hsk3-wardrobe/25
 578,94,3（5）,带,dài,hsk3-profiles/23
 579,94,3,担心,dānxīn,hsk3-feelings/15
@@ -90,7 +90,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 589,94,3,地,dì,hsk2-online/19
 590,94,3,地点,dìdiǎn,class-location/18
 591,94,3,地方,dìfang,hsk3-zoo/24
-592,94,3,地图,dìtú,hsk3-compass/19
+592,94,3,地图,dìtú,hsk3-compass/19 | hsk3-mock/11
 593,94,3（5）,电,diàn,hsk3-home/13
 594,94,3,电梯,diàntī,hsk3-errands/17
 595,94,3,电子书,diànzǐshū,hsk3-campus/20
@@ -109,7 +109,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 608,95,3,锻炼,duànliàn,hsk3-clinic/13
 609,95,3,对话,duìhuà,hsk3-study/11
 610,95,3,饿,è,hsk3-dining/12
-611,95,3,而且,érqiě,hsk3-logic/14
+611,95,3,而且,érqiě,hsk3-logic/14 | hsk3-mock/25
 612,95,3,耳朵,ěrduo,hsk3-clinic/20
 613,95,3,耳机,ěrjī,hsk3-arts/20
 614,95,3,发,fā,hsk3-office/26
@@ -142,7 +142,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 641,96,3,刚,gāng,hsk3-time/18
 642,96,3,刚才,gāngcái,hsk3-time/19
 643,96,3,刚刚,gānggāng,hsk3-time/20
-644,96,3,高铁,gāotiě,hsk3-rail/07
+644,96,3,高铁,gāotiě,hsk3-mock/10 | hsk3-rail/07
 645,96,3（5）,根据,gēnjù,hsk3-career/20
 646,96,3,更,gèng,hsk3-usage/17
 647,96,3,工作日,gōngzuòrì,hsk3-office/10
@@ -175,14 +175,14 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 674,96,3,护照,hùzhào,hsk3-profiles/18
 675,96,3,花园,huāyuán,hsk3-zoo/17
 676,96,3,画家,huàjiā,hsk3-arts/11
-677,96,3,欢迎,huānyíng,hsk3-fellowship/17
+677,96,3,欢迎,huānyíng,hsk3-fellowship/17 | hsk3-mock/21
 678,96,3,还,huán,kitchen-feast/18
 679,96,3,环境,huánjìng,hsk3-zoo/19
 680,96,3,换,huàn,hsk3-profiles/22
 681,97,3,黄色,huángsè,hsk3-gifts/14
 682,97,3,回答,huídá,hsk3-office/18
 683,97,3,会2,huì,class-studies/14
-684,97,3,会议,huìyì,hsk3-office/08
+684,97,3,会议,huìyì,hsk3-mock/08 | hsk3-office/08
 685,97,3（6）,或,huò,hsk3-logic/18
 686,97,3,或者,huòzhě,hsk3-logic/19
 687,97,3,几乎,jīhū,hsk3-usage/15
@@ -200,7 +200,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 699,97,3,检票,jiǎnpiào,hsk3-rail/08
 700,97,3,简单,jiǎndān,hsk3-career/24
 701,97,3,见面,jiànmiàn,hsk3-profiles/25
-702,97,3,健康,jiànkāng,hsk3-clinic/12
+702,97,3,健康,jiànkāng,hsk3-clinic/12 | hsk3-mock/12
 703,97,3,讲,jiǎng,hsk3-study/18
 704,97,3,角,jiǎo,hsk3-wardrobe/22
 705,97,3,脚,jiǎo,hsk3-clinic/23
@@ -208,7 +208,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 707,97,3,街,jiē,hsk3-compass/24
 708,97,3（4）,节,jié,hsk3-time/09
 709,97,3,节目,jiémù,hsk3-arts/08
-710,97,3,节日,jiérì,hsk3-time/08
+710,97,3,节日,jiérì,hsk3-mock/22 | hsk3-time/08
 711,97,3,结婚,jiéhūn,hsk3-profiles/11
 712,97,3,结束,jiéshù,hsk3-office/13
 713,97,3,姐妹,jiěmèi,hsk3-fellowship/11
@@ -227,7 +227,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 726,98,3,开花,kāihuā,hsk3-seasons/26
 727,98,3,开会,kāihuì,hsk3-office/09
 728,98,3,开机,kāijī,hsk3-career/13
-729,98,3,开心,kāixīn,hsk3-feelings/09
+729,98,3,开心,kāixīn,hsk3-feelings/09 | hsk3-mock/19
 730,98,3,看来,kànlái,hsk3-discourse/11
 731,98,3（5）,可,kě,hsk3-logic/16
 732,98,3,可爱,kě’ài,hsk3-zoo/14
@@ -312,12 +312,12 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 811,100,3,球场,qiúchǎng,hsk3-arena/12
 812,100,3,裙子,qúnzi,hsk3-wardrobe/26
 813,100,3,然后,ránhòu,hsk3-sequence/08
-814,100,3,热情,rèqíng,hsk3-feelings/11
+814,100,3,热情,rèqíng,hsk3-feelings/11 | hsk3-mock/20
 815,100,3,认得,rènde,hsk3-fellowship/16
 816,100,3,认为,rènwéi,hsk3-reports/22
 817,100,3,认真,rènzhēn,hsk3-office/21
 818,100,3,容易,róngyì,hsk3-career/25
-819,100,3,如果,rúguǒ,hsk3-logic/07
+819,100,3,如果,rúguǒ,hsk3-logic/07 | hsk3-mock/24
 820,100,3,伞,sǎn,hsk3-gifts/12
 821,100,3,扫,sǎo,hsk3-home/18
 822,100,3,沙发,shāfā,hsk3-home/17
@@ -361,7 +361,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 860,101,3,同意,tóngyì,hsk3-career/17
 861,101,3,头发,tóufa,hsk3-clinic/21
 862,101,3,突然,tūrán,hsk3-sequence/11
-863,101,3,图书馆,túshūguǎn,hsk3-campus/16
+863,101,3,图书馆,túshūguǎn,hsk3-campus/16 | hsk3-mock/17
 864,101,3,腿,tuǐ,hsk3-clinic/22
 865,101,3,外地,wàidì,hsk3-compass/22
 866,101,3,外卖,wàimài,hsk3-dining/08
@@ -433,7 +433,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 932,103,3,以外,yǐwài,hsk3-sequence/21
 933,103,3,以为,yǐwéi,hsk3-discourse/10
 934,103,3,以下,yǐxià,hsk3-sequence/20
-935,103,3,音乐,yīnyuè,hsk3-arts/07
+935,103,3,音乐,yīnyuè,hsk3-arts/07 | hsk3-mock/16
 936,103,3,银行,yínháng,hsk3-wardrobe/16
 937,103,3,银行卡,yínhángkǎ,hsk3-wardrobe/17
 938,103,3,饮料,yǐnliào,hsk3-dining/21
@@ -481,7 +481,7 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 980,104,3,纸,zhǐ,hsk3-campus/24
 981,104,3,中,zhōng,hsk3-sequence/22
 982,104,3,中间,zhōngjiān,hsk3-sequence/23
-983,104,3,终于,zhōngyú,hsk3-sequence/12
+983,104,3,终于,zhōngyú,hsk3-mock/26 | hsk3-sequence/12
 984,104,3,种,zhǒng,hsk3-gifts/24
 985,104,3,重要,zhòngyào,hsk3-career/22
 986,104,3,周末,zhōumò,hsk3-home/26
@@ -496,6 +496,6 @@ syllabus_row,pdf_page,source_level,source_form,source_pinyin,matching_lesson_ref
 995,104,3,嘴,zuǐ,hsk3-clinic/18
 996,104,3,最好,zuìhǎo,hsk3-usage/26
 997,104,3,最后,zuìhòu,hsk3-sequence/14
-998,104,3,最近,zuìjìn,hsk3-time/16
+998,104,3,最近,zuìjìn,hsk3-mock/23 | hsk3-time/16
 999,104,3,作业,zuòyè,hsk3-campus/26
 1000,104,3,做客,zuòkè,hsk3-dining/11

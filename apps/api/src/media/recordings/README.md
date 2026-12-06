@@ -80,6 +80,7 @@ Use `--chapter hsk3-time` for the HSK 3 Emerald Peaks timeline-and-duration exch
 Use `--chapter hsk3-sequence` for the HSK 3 Emerald Peaks sequence-and-boundaries exchange and four ordering recordings, and add `--vocabulary` for the eighteen isolated HSK 3 words.
 Use `--chapter hsk3-logic` for the HSK 3 Emerald Peaks conditions-and-purpose exchange and four connector recordings, and add `--vocabulary` for the sixteen isolated HSK 3 words.
 Use `--chapter hsk3-discourse` for the HSK 3 Emerald Peaks impressions-and-transformations exchange and four viewpoint recordings, and add `--vocabulary` for the sixteen isolated HSK 3 words.
+Use `--chapter hsk3-mock` for the unseen HSK 3 integrated mock briefing and four cross-world scenarios, and add `--vocabulary` for the twenty review warm-up words.
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.

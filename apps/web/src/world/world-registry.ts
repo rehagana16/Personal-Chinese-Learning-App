@@ -423,6 +423,12 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
     plazaCamera: { target: [-3.8, 1.2, -4.8], offset: closeOffset, span: 7.4, nearMargin: 1.8 },
     lessonIds: ['hsk3-logic-3-1', 'hsk3-logic-3-2', 'hsk3-logic-3-3', 'hsk3-logic-3-4'],
   },
+  {
+    id: 'hsk3-mock', regionId: 'peaks', order: 36, label: 'HSK 3 Mock', name: 'HSK 3 Mastery Hall',
+    anchor: 'Stop_Hsk3Mock', mesh: 'Hsk3MockRoof', barrier: 'Barrier_Hsk3Mock', position: [0.0, 1.4, -0.6],
+    plazaCamera: { target: [0.0, 1.35, -0.4], offset: closeOffset, span: 7.4, nearMargin: 1.8 },
+    lessonIds: ['hsk3-mock-3-1'],
+  },
 ];
 
 const activities: readonly ActivitySceneSpec[] = [
@@ -511,6 +517,7 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk3-logic-3-2', landmarkId: 'hsk3-logic', regionId: 'peaks', sceneKey: 'sequence3', camera: { target: [-4.0, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { first: 'SeqStepping', middle: 'SeqDivider', range: 'SeqRuler' }, noticeObject: { mesh: 'SeqRangeBoard', label: 'Read peaks sequence board' }, inspectNotice: true },
   { lessonId: 'hsk3-logic-3-3', landmarkId: 'hsk3-logic', regionId: 'peaks', sceneKey: 'logic3', camera: { target: [-7.4, 1.1, -3.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { condition: 'LogicBridge', both: 'LogicPrism', choice: 'LogicFork' }, noticeObject: { mesh: 'LogicConnectBoard', label: 'Read peaks logic board' }, inspectNotice: true },
   { lessonId: 'hsk3-logic-3-4', landmarkId: 'hsk3-logic', regionId: 'peaks', sceneKey: 'discourse3', camera: { target: [-7.0, 1.1, -0.4], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { seem: 'DiscMirror', heard: 'DiscScroll', turn: 'DiscVessel' }, noticeObject: { mesh: 'DiscViewBoard', label: 'Read peaks discourse board' }, inspectNotice: true },
+  { lessonId: 'hsk3-mock-3-1', landmarkId: 'hsk3-mock', regionId: 'peaks', sceneKey: 'mock3', camera: { target: [0.0, 1.25, 0.1], offset: closeOffset, span: 4.8, nearMargin: 1.8 }, choiceMeshes: { citadel: 'Hsk3MockCitadel', nature: 'Hsk3MockNature', arena: 'Hsk3MockArena', academy: 'Hsk3MockAcademy' }, noticeObject: { mesh: 'Hsk3MockBoard', label: 'Read HSK 3 exam board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

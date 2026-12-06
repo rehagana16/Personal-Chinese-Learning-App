@@ -173,6 +173,9 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk3-discourse/quiz-hear': '看来变成受到。怎样好像以为。好多听说其实。',
     'hsk3-discourse/correct-hear': '看来听说其实。怎样变成受到。好多好像以为。',
     'hsk3-discourse/review-hear': '看来好像以为。怎样变成受到。好多听说其实。',
+    'hsk3-mock/quiz-hear': '最近春天大熊猫健康菜单。欢迎图书馆词典开心终于。如果办公室会议高铁地图。而且比赛音乐热情节日。',
+    'hsk3-mock/correct-hear': '最近比赛音乐热情节日。欢迎图书馆词典开心终于。如果春天大熊猫健康菜单。而且办公室会议高铁地图。',
+    'hsk3-mock/review-hear': '最近图书馆词典开心终于。欢迎办公室会议高铁地图。如果比赛音乐热情节日。而且春天大熊猫健康菜单。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1366,6 +1369,43 @@ it('grades unseen four-choice HSK 2 integrated mock scenarios across all Harbor 
     const cue = cues.find(([needle]) => q.prompt.toLowerCase().includes(needle))![1];
     if (q.audioId) {
       const script = scripts['hsk2-mock']![Number(q.audioId.split(':').at(-1)) - 1]![1];
+      const clauses = script.split('。').filter(Boolean);
+      expect(clauses).toHaveLength(4);
+      const match = clauses.find((clause) => clause.includes(cue));
+      expect(match, q.id + ': missing cue ' + cue).toBeTruthy();
+      expect(match, q.id).toContain(ans);
+      seen.add(q.skill + '/' + script);
+    } else {
+      const rows = q.notice!.detail.split('\n').map((row) => row.split('　'));
+      expect(rows).toHaveLength(4);
+      expect(rows.find(([k]) => k === cue)?.[1], q.id).toBe(ans);
+      seen.add(q.skill + '/' + q.prompt + '/' + q.notice!.detail);
+    }
+  }
+  expect(seen.size).toBe(8);
+});
+
+it('grades unseen four-choice HSK 3 integrated mock scenarios across Jade Citadel and Emerald Peaks', () => {
+  const mock = getLessonDefinition('hsk3-mock-3-1', 1);
+  expect(mock?.prerequisiteLessonIds).toEqual(['hsk3-logic-3-1']);
+  const answers: Record<string, string> = {
+    citadel: '办公室会议高铁地图',
+    nature: '春天大熊猫健康菜单',
+    arena: '比赛音乐热情节日',
+    academy: '图书馆词典开心终于',
+  };
+  const cues = [['recent', '最近'], ['welcome', '欢迎'], ['conditional', '如果'], ['moreover', '而且']] as const;
+  const steps = [...mock!.learningSteps, ...mock!.corrections.flatMap((c) => c.steps)];
+  const seen = new Set<string>();
+  for (const q of [...steps.flatMap((s) => s.practice ? [s.practice] : []), ...mock!.quiz, ...mock!.reviews,
+    ...mock!.corrections.map((c) => c.question)]) {
+    if ('number' in q) throw new Error('Expected contextual question for hsk3-mock-3-1');
+    expect(q.choices).toHaveLength(4);
+    const ans = answers[q.correctChoiceId!]!;
+    expect(ans, q.id).toBeTruthy();
+    const cue = cues.find(([needle]) => q.prompt.toLowerCase().includes(needle))![1];
+    if (q.audioId) {
+      const script = scripts['hsk3-mock']![Number(q.audioId.split(':').at(-1)) - 1]![1];
       const clauses = script.split('。').filter(Boolean);
       expect(clauses).toHaveLength(4);
       const match = clauses.find((clause) => clause.includes(cue));

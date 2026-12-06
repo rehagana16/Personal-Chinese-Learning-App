@@ -1,4 +1,4 @@
-"""Build Region 8: HSK 3 Emerald Peaks GLB (Draco compressed) with all five vocabulary landmarks."""
+"""Build Region 8: HSK 3 Emerald Peaks GLB (Draco compressed) with all six landmarks including HSK 3 Mastery Hall."""
 
 import argparse
 from math import pi
@@ -409,8 +409,44 @@ d_bd = prop_group(scene, 'DiscViewBoard', (ds_x, ds_y - .48, .92))
 box('Discourse board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, d_bd)
 box('Discourse board header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, d_bd)
 
-# Reserved central crest for Landmark 36: HSK 3 Mastery Hall (hsk3-mock-3-1)
-terrace('Reserved HSK3 Mastery crest', 0.0, .6, .34, 2.8, 2.0, .26, pal['sand_light'], pal['gold'], vertices=8)
+# ---------------------------------------------------------------------------
+# 6. HSK 3 Mastery Hall (hsk3-mock-3-1) on the central ceremonial crest at (0.0, 0.6)
+# ---------------------------------------------------------------------------
+mk_x, mk_y = 0.0, .6
+terrace('HSK3 Mastery terrace', mk_x, mk_y, .42, 3.8, 2.8, .36, pal['sand_light'], pal['gold'], pal['jade'], vertices=12)
+for dx in (-1.62, 1.62):
+    for dy in (-1.05, 1.05):
+        box('HSK3 Mastery plinth', (mk_x + dx, mk_y + dy, .54), (.32, .32, .20), pal['slate'], .02)
+        cylinder('HSK3 Mastery column', (mk_x + dx, mk_y + dy, 1.54), .10, 1.88, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'Hsk3MockRoof', mk_x, mk_y, 2.48, 4.35, 3.05, .96, pal['gold'])
+sphere('HSK3 Mastery finial', (mk_x, mk_y, 3.52), (.13, .13, .16), pal['keeper_glow'])
+box('HSK3 Mastery counter base', (mk_x, mk_y - .18, .76), (3.08, .86, .58), pal['dark_wood'], .04)
+box('HSK3 Mastery counter top', (mk_x, mk_y - .18, 1.10), (3.22, .96, .09), pal['sand'], .03)
+
+m_ct = prop_group(scene, 'Hsk3MockCitadel', (mk_x - 1.14, mk_y - .18, 1.16))
+box('Mock rail nose', (0, 0, .12), (.48, .18, .16), pal['porcelain'], .02, m_ct)
+box('Mock rail stripe', (0, -.095, .12), (.44, .016, .04), pal['jade'], .006, m_ct)
+sphere('Mock rail seal', (.16, 0, .24), (.06, .06, .06), pal['gold'], parent=m_ct)
+
+m_nt = prop_group(scene, 'Hsk3MockNature', (mk_x - .38, mk_y - .18, 1.16))
+sphere('Mock panda body', (-.04, 0, .12), (.14, .12, .12), pal['porcelain'], parent=m_nt)
+sphere('Mock panda head', (-.04, -.02, .25), (.10, .09, .09), pal['porcelain'], parent=m_nt)
+sphere('Mock spring flower', (.14, 0, .20), (.09, .09, .07), pal['amber'], parent=m_nt)
+
+m_ar = prop_group(scene, 'Hsk3MockArena', (mk_x + .38, mk_y - .18, 1.16))
+box('Mock trophy base', (0, 0, .05), (.28, .22, .08), pal['slate'], .012, m_ar)
+sphere('Mock trophy cup', (0, 0, .20), (.11, .11, .13), pal['gold'], parent=m_ar)
+torus('Mock music ring', (0, 0, .24), .14, .018, pal['jade'], parent=m_ar).rotation_euler.x = pi / 2
+
+m_ac = prop_group(scene, 'Hsk3MockAcademy', (mk_x + 1.14, mk_y - .18, 1.16))
+box('Mock exam tray', (0, 0, .05), (.44, .30, .06), pal['slate'], .01, m_ac)
+cylinder('Mock exam scroll', (0, 0, .14), .075, .38, pal['porcelain'], vertices=16, parent=m_ac).rotation_euler.y = pi / 2
+cylinder('Mock exam seal', (0, -.075, .15), .05, .025, pal['gold'], vertices=14, parent=m_ac).rotation_euler.x = pi / 2
+
+m_bd = prop_group(scene, 'Hsk3MockBoard', (mk_x, mk_y - .72, 1.00))
+box('HSK3 Mastery board placard', (0, 0, 0), (1.06, .07, .34), pal['sand_light'], .02, m_bd)
+box('HSK3 Mastery board header', (0, -.04, .07), (.72, .012, .032), pal['gold'], .005, m_bd)
+anchor(scene, 'Stop_Hsk3Mock', (mk_x, mk_y, 3.74))
 
 # Alpine cobblestone road, progression barriers, lantern posts & mountain pines
 stone_path(scene, 'Peaks', [
@@ -426,6 +462,7 @@ barrier_gate(scene, 'Barrier_Hsk3Arena', (-2.1, -3.0, .24), -.24, pal, span=1.35
 barrier_gate(scene, 'Barrier_Hsk3Academy', (3.8, -2.5, .24), .31, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk3Feelings', (5.0, 1.2, .24), 1.05, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk3Logic', (-.1, 3.7, .24), 1.54, pal, span=1.35, height=1.45)
+barrier_gate(scene, 'Barrier_Hsk3Mock', (-1.9, 2.1, .26), -.78, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.6, 1.8, 2.35, 1.12), (-8.0, 5.6, 2.25, 1.08),
@@ -440,7 +477,7 @@ for idx, (lx, ly) in enumerate([
     lantern_post(scene, f'Peaks lantern {idx}', (lx, ly, .26), pal, scale=.96)
 
 required = [
-    'Stop_Hsk3Nature', 'Stop_Hsk3Arena', 'Stop_Hsk3Academy', 'Stop_Hsk3Feelings', 'Stop_Hsk3Logic',
+    'Stop_Hsk3Nature', 'Stop_Hsk3Arena', 'Stop_Hsk3Academy', 'Stop_Hsk3Feelings', 'Stop_Hsk3Logic', 'Stop_Hsk3Mock',
     'PeaksNatureRoof', 'NatureSpring', 'NatureAutumn', 'NatureSea', 'NatureSeasonsBoard',
     'ZooPanda', 'ZooHerd', 'ZooPark', 'ZooReserveBoard',
     'ArenaHallRoof', 'ArenaTennis', 'ArenaBadminton', 'ArenaJump', 'ArenaMatchBoard',
@@ -454,7 +491,8 @@ required = [
     'SeqStepping', 'SeqDivider', 'SeqRuler', 'SeqRangeBoard',
     'LogicBridge', 'LogicPrism', 'LogicFork', 'LogicConnectBoard',
     'DiscMirror', 'DiscScroll', 'DiscVessel', 'DiscViewBoard',
-    'Barrier_Hsk3Arena', 'Barrier_Hsk3Academy', 'Barrier_Hsk3Feelings', 'Barrier_Hsk3Logic',
+    'Hsk3MockRoof', 'Hsk3MockCitadel', 'Hsk3MockNature', 'Hsk3MockArena', 'Hsk3MockAcademy', 'Hsk3MockBoard',
+    'Barrier_Hsk3Arena', 'Barrier_Hsk3Academy', 'Barrier_Hsk3Feelings', 'Barrier_Hsk3Logic', 'Barrier_Hsk3Mock',
     'Path_Peaks_00', 'Path_Peaks_05',
 ]
 export_draco_glb(scene, args.output.resolve(), required)

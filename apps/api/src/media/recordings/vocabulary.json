@@ -1,4 +1,26 @@
 {
+  "hsk3-mock": [
+    {"id":"07","text":"办公室","pinyin":"bàngōngshì","meaning":"office"},
+    {"id":"08","text":"会议","pinyin":"huìyì","meaning":"meeting, conference"},
+    {"id":"09","text":"菜单","pinyin":"càidān","meaning":"menu"},
+    {"id":"10","text":"高铁","pinyin":"gāotiě","meaning":"high-speed rail"},
+    {"id":"11","text":"地图","pinyin":"dìtú","meaning":"map"},
+    {"id":"12","text":"健康","pinyin":"jiànkāng","meaning":"health, healthy"},
+    {"id":"13","text":"春天","pinyin":"chūntiān","meaning":"spring"},
+    {"id":"14","text":"大熊猫","pinyin":"dàxióngmāo","meaning":"giant panda"},
+    {"id":"15","text":"比赛","pinyin":"bǐsài","meaning":"match, competition"},
+    {"id":"16","text":"音乐","pinyin":"yīnyuè","meaning":"music"},
+    {"id":"17","text":"图书馆","pinyin":"túshūguǎn","meaning":"library"},
+    {"id":"18","text":"词典","pinyin":"cídiǎn","meaning":"word dictionary"},
+    {"id":"19","text":"开心","pinyin":"kāixīn","meaning":"happy, joyful"},
+    {"id":"20","text":"热情","pinyin":"rèqíng","meaning":"warm, enthusiastic"},
+    {"id":"21","text":"欢迎","pinyin":"huānyíng","meaning":"to welcome"},
+    {"id":"22","text":"节日","pinyin":"jiérì","meaning":"festival, holiday"},
+    {"id":"23","text":"最近","pinyin":"zuìjìn","meaning":"recently, lately"},
+    {"id":"24","text":"如果","pinyin":"rúguǒ","meaning":"if, in case"},
+    {"id":"25","text":"而且","pinyin":"érqiě","meaning":"moreover, and also"},
+    {"id":"26","text":"终于","pinyin":"zhōngyú","meaning":"finally, at last"}
+  ],
   "hsk3-discourse": [
     {"id":"07","text":"好像","pinyin":"hǎoxiàng","meaning":"to seem, be like, as if"},
     {"id":"08","text":"像","pinyin":"xiàng","meaning":"to resemble, be like, such as"},
