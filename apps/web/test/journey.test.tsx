@@ -111,13 +111,13 @@ it('lets learner freely revisit passed stop and blocks locked forward stop in Re
   expect(screen.queryByRole('button', { name: 'Enter lesson' })).toBeNull();
 });
 
-it('maps all 8 thematic regions to dedicated GLBs covering all 33 landmarks and 70 lessons', () => {
+it('maps all 8 thematic regions to dedicated GLBs covering all 34 landmarks and 73 lessons', () => {
   expect(worldRegions).toHaveLength(8);
   const glbUrls = new Set(worldRegions.map((r) => r.glbUrl));
   expect(glbUrls.size).toBe(8);
   expect(glbUrls.has(overworldGlbUrl)).toBe(false);
-  expect(worldLandmarks).toHaveLength(33);
-  expect(activityByLessonId.size).toBe(70);
+  expect(worldLandmarks).toHaveLength(34);
+  expect(activityByLessonId.size).toBe(73);
   for (const landmark of worldLandmarks) {
     for (const lessonId of landmark.lessonIds) {
       expect(activityByLessonId.get(lessonId)?.regionId).toBe(landmark.regionId);

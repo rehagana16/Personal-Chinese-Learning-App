@@ -408,8 +408,14 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
   {
     id: 'hsk3-academy', regionId: 'peaks', order: 33, label: 'Academy', name: 'Peaks Academy & Library',
     anchor: 'Stop_Hsk3Academy', mesh: 'PeaksAcademyRoof', barrier: 'Barrier_Hsk3Academy', position: [6.4, 1.3, 1.6],
-    plazaCamera: { target: [6.8, 1.2, 3.2], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
-    lessonIds: ['hsk3-academy-3-1', 'hsk3-academy-3-2'],
+    plazaCamera: { target: [6.8, 1.2, 2.6], offset: closeOffset, span: 7.4, nearMargin: 1.8 },
+    lessonIds: ['hsk3-academy-3-1', 'hsk3-academy-3-2', 'hsk3-academy-3-3'],
+  },
+  {
+    id: 'hsk3-feelings', regionId: 'peaks', order: 34, label: 'Feelings', name: 'Peaks Feelings & Fellowship Hall',
+    anchor: 'Stop_Hsk3Feelings', mesh: 'PeaksFeelingsRoof', barrier: 'Barrier_Hsk3Feelings', position: [3.4, 1.3, -3.6],
+    plazaCamera: { target: [3.4, 1.2, -4.6], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
+    lessonIds: ['hsk3-feelings-3-1', 'hsk3-feelings-3-2'],
   },
 ];
 
@@ -492,6 +498,9 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk3-arena-3-2', landmarkId: 'hsk3-arena', regionId: 'peaks', sceneKey: 'arts', camera: { target: [0.9, 1.1, 7.1], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { concert: 'ArtsConcert', photo: 'ArtsCamera', news: 'ArtsNews' }, noticeObject: { mesh: 'ArtsStageBoard', label: 'Read peaks arts board' }, inspectNotice: true },
   { lessonId: 'hsk3-academy-3-1', landmarkId: 'hsk3-academy', regionId: 'peaks', sceneKey: 'campus3', camera: { target: [6.4, 1.15, 2.3], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { library: 'AcademyEbook', notes: 'AcademyNotes', homework: 'AcademyHomework' }, noticeObject: { mesh: 'AcademyHallBoard', label: 'Read peaks academy board' }, inspectNotice: true },
   { lessonId: 'hsk3-academy-3-2', landmarkId: 'hsk3-academy', regionId: 'peaks', sceneKey: 'study3', camera: { target: [7.2, 1.1, 5.6], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { dict: 'StudyDict', review: 'StudyReview', math: 'StudyMath' }, noticeObject: { mesh: 'StudySeminarBoard', label: 'Read peaks seminar board' }, inspectNotice: true },
+  { lessonId: 'hsk3-academy-3-3', landmarkId: 'hsk3-academy', regionId: 'peaks', sceneKey: 'usage3', camera: { target: [8.6, 1.1, -1.0], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { common: 'UsageCommon', almost: 'UsageAlmost', must: 'UsageMust' }, noticeObject: { mesh: 'UsageAdviceBoard', label: 'Read peaks usage board' }, inspectNotice: true },
+  { lessonId: 'hsk3-feelings-3-1', landmarkId: 'hsk3-feelings', regionId: 'peaks', sceneKey: 'feelings3', camera: { target: [3.4, 1.15, -2.9], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { joy: 'FeelingsLantern', worry: 'FeelingsCloud', upset: 'FeelingsMask' }, noticeObject: { mesh: 'FeelingsHallBoard', label: 'Read peaks feelings board' }, inspectNotice: true },
+  { lessonId: 'hsk3-feelings-3-2', landmarkId: 'hsk3-feelings', regionId: 'peaks', sceneKey: 'fellowship3', camera: { target: [3.4, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { chat: 'FellowshipTea', meet: 'FellowshipArch', holiday: 'FellowshipDrum' }, noticeObject: { mesh: 'FellowshipTableBoard', label: 'Read peaks fellowship board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

@@ -152,6 +152,15 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk3-study/quiz-hear': '外语数学难题。对话词典字典。聪明复习课文。',
     'hsk3-study/correct-hear': '外语复习课文。对话数学难题。聪明词典字典。',
     'hsk3-study/review-hear': '外语词典字典。对话数学难题。聪明复习课文。',
+    'hsk3-usage/quiz-hear': '一般一定应该。当然常见常用。最好几乎差不多。',
+    'hsk3-usage/correct-hear': '一般几乎差不多。当然一定应该。最好常见常用。',
+    'hsk3-usage/review-hear': '一般常见常用。当然一定应该。最好几乎差不多。',
+    'hsk3-feelings/quiz-hear': '心里生气难过。感兴趣开心喜爱。怎么办担心着急。',
+    'hsk3-feelings/correct-hear': '心里担心着急。感兴趣生气难过。怎么办开心喜爱。',
+    'hsk3-feelings/review-hear': '心里开心喜爱。感兴趣生气难过。怎么办担心着急。',
+    'hsk3-fellowship/quiz-hear': '叔叔欢迎过节。姐妹一块儿聊天儿。男生女生遇见认得。',
+    'hsk3-fellowship/correct-hear': '叔叔遇见认得。姐妹欢迎过节。男生女生一块儿聊天儿。',
+    'hsk3-fellowship/review-hear': '叔叔一块儿聊天儿。姐妹欢迎过节。男生女生遇见认得。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1259,6 +1268,21 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
       lessonId: 'hsk3-academy-3-2', prereq: 'hsk3-academy-3-1', chapter: 'hsk3-study',
       answers: { dict: '词典字典', review: '复习课文', math: '数学难题' },
       cues: [['foreign language', '外语'], ['dialogue', '对话'], ['clever', '聪明']],
+    },
+    {
+      lessonId: 'hsk3-academy-3-3', prereq: 'hsk3-academy-3-2', chapter: 'hsk3-usage',
+      answers: { common: '常见常用', almost: '几乎差不多', must: '一定应该' },
+      cues: [['ordinary', '一般'], ['of course', '当然'], ['had better', '最好']],
+    },
+    {
+      lessonId: 'hsk3-feelings-3-1', prereq: 'hsk3-academy-3-1', chapter: 'hsk3-feelings',
+      answers: { joy: '开心喜爱', worry: '担心着急', upset: '生气难过' },
+      cues: [['inward heart', '心里'], ['interest', '感兴趣'], ['what to do', '怎么办']],
+    },
+    {
+      lessonId: 'hsk3-feelings-3-2', prereq: 'hsk3-feelings-3-1', chapter: 'hsk3-fellowship',
+      answers: { chat: '一块儿聊天儿', meet: '遇见认得', holiday: '欢迎过节' },
+      cues: [['uncle', '叔叔'], ['sisters', '姐妹'], ['students', '男生女生']],
     },
   ] as const;
   for (const spec of specs) {

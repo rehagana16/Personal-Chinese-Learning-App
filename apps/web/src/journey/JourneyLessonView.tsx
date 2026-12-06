@@ -59,6 +59,8 @@ const optionalNextActivity: Record<string, { lessonId: string; label: string }> 
   'hsk3-nature-3-1': { lessonId: 'hsk3-nature-3-2', label: 'Meet pandas, animals and garden parks' },
   'hsk3-arena-3-1': { lessonId: 'hsk3-arena-3-2', label: 'Enjoy concerts, photography and cultural shows' },
   'hsk3-academy-3-1': { lessonId: 'hsk3-academy-3-2', label: 'Master foreign languages, dictionaries and math problems' },
+  'hsk3-academy-3-2': { lessonId: 'hsk3-academy-3-3', label: 'Compare common usage, choices and advice' },
+  'hsk3-feelings-3-1': { lessonId: 'hsk3-feelings-3-2', label: 'Chat with friends, welcome guests and celebrate holidays' },
 };
 
 function sceneChoiceObject(sceneKey: string, choiceId: string, choices: readonly { id: string }[]) {

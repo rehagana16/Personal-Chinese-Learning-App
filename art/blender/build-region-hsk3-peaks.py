@@ -1,4 +1,4 @@
-"""Build Region 8: HSK 3 Emerald Peaks GLB (Draco compressed) with Nature Reserve, Sports Arena, and Academy."""
+"""Build Region 8: HSK 3 Emerald Peaks GLB (Draco compressed) with Nature, Arena, Academy, and Feelings Hall."""
 
 import argparse
 from math import pi
@@ -210,8 +210,95 @@ s_bd = prop_group(scene, 'StudySeminarBoard', (st_x, st_y - .48, .92))
 box('Seminar board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, s_bd)
 box('Seminar board header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, s_bd)
 
-# Reserved Emerald Peaks highland terraces (Feelings, Logic, Central HSK 3 Mastery Hall)
-terrace('Reserved Peaks Feelings terrace', 3.4, 3.6, .28, 2.7, 1.9, .22, pal['sand_light'], pal['edge'], vertices=8)
+# Peaks Usage & Advice Desk (hsk3-academy-3-3) northeast of Academy at (8.6, 1.0)
+us_x, us_y = 8.6, 1.0
+terrace('Usage desk terrace', us_x, us_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Usage desk base', (us_x, us_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Usage desk top', (us_x, us_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+u_cm = prop_group(scene, 'UsageCommon', (us_x - .84, us_y, 1.08))
+box('Stamp block', (0, 0, .12), (.26, .26, .22), pal['jade'], .015, u_cm)
+sphere('Stamp knob', (0, 0, .28), (.07, .07, .07), pal['gold'], parent=u_cm)
+cylinder('Ink dish', (.20, -.04, .04), .08, .06, pal['amber'], vertices=16, parent=u_cm)
+
+u_al = prop_group(scene, 'UsageAlmost', (us_x, us_y, 1.08))
+cylinder('Scale pillar', (0, 0, .16), .028, .30, pal['gold'], vertices=12, parent=u_al)
+box('Scale beam', (0, 0, .28), (.46, .04, .03), pal['gold'], .006, u_al)
+for sx in (-.19, .19):
+    cylinder('Scale pan', (sx, 0, .15), .09, .03, pal['porcelain'], vertices=16, parent=u_al)
+
+u_ms = prop_group(scene, 'UsageMust', (us_x + .84, us_y, 1.08))
+cylinder('Seal plinth', (0, 0, .05), .20, .08, pal['slate'], vertices=18, parent=u_ms)
+cylinder('Seal column', (0, 0, .18), .10, .18, pal['amber'], vertices=16, parent=u_ms)
+sphere('Seal jewel', (0, 0, .31), (.08, .08, .08), pal['keeper_glow'], parent=u_ms)
+
+u_bd = prop_group(scene, 'UsageAdviceBoard', (us_x, us_y - .48, .92))
+box('Usage board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, u_bd)
+box('Usage board header', (0, -.04, .06), (.56, .012, .028), pal['jade'], .005, u_bd)
+
+# ---------------------------------------------------------------------------
+# 4. Peaks Feelings & Fellowship Hall (hsk3-feelings-3-1) at (3.4, 3.6)
+# ---------------------------------------------------------------------------
+fl_x, fl_y = 3.4, 3.6
+terrace('Peaks Feelings terrace', fl_x, fl_y, .34, 3.6, 2.7, .28, pal['sand_light'], pal['slate'], pal['gold'], vertices=10)
+for dx in (-1.50, 1.50):
+    for dy in (-1.05, 1.05):
+        box('Feelings column plinth', (fl_x + dx, fl_y + dy, .46), (.32, .32, .20), pal['slate'], .02)
+        cylinder('Feelings column', (fl_x + dx, fl_y + dy, 1.42), .095, 1.80, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'PeaksFeelingsRoof', fl_x, fl_y, 2.32, 4.05, 2.90, .88, pal['amber'])
+sphere('Feelings roof finial', (fl_x, fl_y, 3.26), (.11, .11, .13), pal['gold'])
+box('Feelings counter base', (fl_x, fl_y - .18, .68), (2.68, .86, .58), pal['dark_wood'], .04)
+box('Feelings counter top', (fl_x, fl_y - .18, 1.02), (2.82, .96, .09), pal['sand'], .03)
+
+f_ln = prop_group(scene, 'FeelingsLantern', (fl_x - .86, fl_y - .18, 1.08))
+cylinder('Lantern base', (0, 0, .05), .14, .08, pal['dark_wood'], vertices=16, parent=f_ln)
+sphere('Lantern orb', (0, 0, .22), (.16, .16, .18), pal['keeper_glow'], parent=f_ln)
+cylinder('Lantern cap', (0, 0, .38), .11, .05, pal['gold'], vertices=16, parent=f_ln)
+
+f_cl = prop_group(scene, 'FeelingsCloud', (fl_x, fl_y - .18, 1.08))
+box('Cloud tray', (0, 0, .04), (.46, .30, .06), pal['slate'], .015, f_cl)
+sphere('Cloud center', (0, 0, .20), (.15, .12, .12), pal['porcelain'], parent=f_cl)
+sphere('Cloud left', (-.13, 0, .16), (.11, .10, .10), pal['slate'], parent=f_cl)
+sphere('Cloud right', (.13, 0, .16), (.11, .10, .10), pal['porcelain'], parent=f_cl)
+
+f_mk = prop_group(scene, 'FeelingsMask', (fl_x + .86, fl_y - .18, 1.08))
+box('Mask stand', (0, .04, .05), (.30, .18, .08), pal['dark_wood'], .015, f_mk)
+sphere('Mask face', (0, -.02, .22), (.16, .09, .18), pal['jade'], parent=f_mk)
+torus('Mask brow ring', (0, -.08, .26), .08, .016, pal['gold'], parent=f_mk).rotation_euler.x = pi / 2
+
+f_bd = prop_group(scene, 'FeelingsHallBoard', (fl_x, fl_y - .72, .92))
+box('Feelings board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, f_bd)
+box('Feelings board header', (0, -.04, .06), (.60, .012, .03), pal['amber'], .005, f_bd)
+anchor(scene, 'Stop_Hsk3Feelings', (fl_x, fl_y, 3.48))
+
+# Peaks Fellowship & Holiday Table (hsk3-feelings-3-2) north of Feelings Hall at (3.4, 6.8)
+fw_x, fw_y = 3.4, 6.8
+terrace('Fellowship desk terrace', fw_x, fw_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Fellowship desk base', (fw_x, fw_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Fellowship desk top', (fw_x, fw_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+w_te = prop_group(scene, 'FellowshipTea', (fw_x - .84, fw_y, 1.08))
+box('Tea tray', (0, 0, .03), (.48, .34, .05), pal['dark_wood'], .012, w_te)
+sphere('Teapot body', (-.08, 0, .14), (.12, .12, .10), pal['jade'], parent=w_te)
+cylinder('Teapot lid', (-.08, 0, .24), .05, .03, pal['gold'], vertices=14, parent=w_te)
+for cx in (.10, .16):
+    cylinder('Tea cup', (cx, -.04 if cx > .12 else .06, .09), .04, .08, pal['porcelain'], vertices=14, parent=w_te)
+
+w_ar = prop_group(scene, 'FellowshipArch', (fw_x, fw_y, 1.08))
+for px in (-.16, .16):
+    cylinder('Arch post', (px, 0, .16), .03, .30, pal['amber'], vertices=12, parent=w_ar)
+box('Arch beam', (0, 0, .30), (.46, .08, .07), pal['gold'], .015, w_ar)
+
+w_dr = prop_group(scene, 'FellowshipDrum', (fw_x + .84, fw_y, 1.08))
+box('Drum stand', (0, 0, .06), (.34, .24, .10), pal['dark_wood'], .015, w_dr)
+cylinder('Holiday drum', (0, 0, .20), .15, .22, pal['amber'], vertices=18, parent=w_dr).rotation_euler.x = pi / 2
+torus('Drum rim', (0, -.11, .20), .14, .016, pal['gold'], parent=w_dr).rotation_euler.x = pi / 2
+
+w_bd = prop_group(scene, 'FellowshipTableBoard', (fw_x, fw_y - .48, .92))
+box('Fellowship board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, w_bd)
+box('Fellowship board header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, w_bd)
+
+# Reserved Emerald Peaks highland terraces (Logic, Central HSK 3 Mastery Hall)
 terrace('Reserved Peaks Logic terrace', -3.6, 3.8, .28, 2.7, 1.9, .22, pal['sand'], pal['edge'], vertices=8)
 terrace('Reserved HSK3 Mastery crest', 0.0, .6, .34, 2.8, 2.0, .26, pal['sand_light'], pal['gold'], vertices=8)
 
@@ -227,6 +314,7 @@ stone_path(scene, 'Peaks', [
 
 barrier_gate(scene, 'Barrier_Hsk3Arena', (-2.1, -3.0, .24), -.24, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk3Academy', (3.8, -2.5, .24), .31, pal, span=1.35, height=1.45)
+barrier_gate(scene, 'Barrier_Hsk3Feelings', (5.0, 1.2, .24), 1.05, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.6, 1.8, 2.35, 1.12), (-8.0, 5.6, 2.25, 1.08),
@@ -236,19 +324,22 @@ for idx, (tx, ty, h, sp) in enumerate([
     stylized_tree(scene, f'Peaks pine {idx}', (tx, ty, .24), h, sp, pal, seed=900 + idx)
 
 for idx, (lx, ly) in enumerate([
-    (-2.0, -3.8), (3.4, -3.2), (6.0, 1.2), (.2, 4.2), (-6.8, 1.2),
+    (-2.0, -3.8), (3.4, -3.2), (6.2, 2.8), (.2, 4.2), (-6.8, 1.2),
 ]):
     lantern_post(scene, f'Peaks lantern {idx}', (lx, ly, .26), pal, scale=.96)
 
 required = [
-    'Stop_Hsk3Nature', 'Stop_Hsk3Arena', 'Stop_Hsk3Academy',
+    'Stop_Hsk3Nature', 'Stop_Hsk3Arena', 'Stop_Hsk3Academy', 'Stop_Hsk3Feelings',
     'PeaksNatureRoof', 'NatureSpring', 'NatureAutumn', 'NatureSea', 'NatureSeasonsBoard',
     'ZooPanda', 'ZooHerd', 'ZooPark', 'ZooReserveBoard',
     'ArenaHallRoof', 'ArenaTennis', 'ArenaBadminton', 'ArenaJump', 'ArenaMatchBoard',
     'ArtsConcert', 'ArtsCamera', 'ArtsNews', 'ArtsStageBoard',
     'PeaksAcademyRoof', 'AcademyEbook', 'AcademyNotes', 'AcademyHomework', 'AcademyHallBoard',
     'StudyDict', 'StudyReview', 'StudyMath', 'StudySeminarBoard',
-    'Barrier_Hsk3Arena', 'Barrier_Hsk3Academy',
+    'UsageCommon', 'UsageAlmost', 'UsageMust', 'UsageAdviceBoard',
+    'PeaksFeelingsRoof', 'FeelingsLantern', 'FeelingsCloud', 'FeelingsMask', 'FeelingsHallBoard',
+    'FellowshipTea', 'FellowshipArch', 'FellowshipDrum', 'FellowshipTableBoard',
+    'Barrier_Hsk3Arena', 'Barrier_Hsk3Academy', 'Barrier_Hsk3Feelings',
     'Path_Peaks_00', 'Path_Peaks_05',
 ]
 export_draco_glb(scene, args.output.resolve(), required)
