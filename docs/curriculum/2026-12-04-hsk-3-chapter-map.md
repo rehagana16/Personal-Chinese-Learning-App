@@ -17,6 +17,7 @@ Because Level 3 spans 490 new entries (~25 twenty-word contextual lessons), Worl
 | R8 · 32. Peaks Sports & Arts Arena | `hsk3-arena-3-1` (Matches, stadium sports & games), `hsk3-arena-3-2` (Concerts, photography & cultural shows) | 11, 13 | 40 | Built (`330/500`) |
 | R8 · 33. Peaks Academy & Library | `hsk3-academy-3-1` (Campus, notes & library), `hsk3-academy-3-2` (Languages, dictionaries & math), `hsk3-academy-3-3` (Common usage, choices & advice) | 12, 16, 17 | 60 | Built (`390/500`) |
 | R8 · 34. Peaks Feelings & Fellowship Hall | `hsk3-feelings-3-1` (Feelings, worries & enthusiasm), `hsk3-feelings-3-2` (Fellowship, chats & holidays) | 17, 18 | 40 | Built (`430/500`) |
-| R8 · 35-36. Peaks Logic & Time Pavilion + HSK 3 Mastery Hall | Time expressions, sequence, logic & discourse (`hsk3-logic-3-1..4`) + `hsk3-mock-3-1` | 18-20 | 70 + Mock | Planned |
+| R8 · 35. Peaks Logic & Time Pavilion | `hsk3-logic-3-1` (Years, holidays & duration), `hsk3-logic-3-2` (Steps, frequency & boundaries), `hsk3-logic-3-3` (Conditions, contrasts & purpose), `hsk3-logic-3-4` (Impressions, hearsay & transformations) | 18, 19, 20 | 70 | Built (`500/500` - HSK 3 vocab complete) |
+| R8 · 36. HSK 3 Mastery Hall | `hsk3-mock-3-1` (Unseen four-choice HSK 3 integrated listening & reading mock) | 1-20 | Mock | Planned |
 
 Each HSK 3 lesson uses 20 self-contained syllabus words, 26 FFmpeg-verified Kokoro 1.1 Mandarin MP3s, 8 unique listening and reading stimuli, targeted corrections, spaced review, and dedicated headless Blender 5.2 3D props.

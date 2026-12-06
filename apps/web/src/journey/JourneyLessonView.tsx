@@ -61,6 +61,9 @@ const optionalNextActivity: Record<string, { lessonId: string; label: string }> 
   'hsk3-academy-3-1': { lessonId: 'hsk3-academy-3-2', label: 'Master foreign languages, dictionaries and math problems' },
   'hsk3-academy-3-2': { lessonId: 'hsk3-academy-3-3', label: 'Compare common usage, choices and advice' },
   'hsk3-feelings-3-1': { lessonId: 'hsk3-feelings-3-2', label: 'Chat with friends, welcome guests and celebrate holidays' },
+  'hsk3-logic-3-1': { lessonId: 'hsk3-logic-3-2', label: 'Order steps, frequency and boundaries' },
+  'hsk3-logic-3-2': { lessonId: 'hsk3-logic-3-3', label: 'Build conditions, contrasts and purpose' },
+  'hsk3-logic-3-3': { lessonId: 'hsk3-logic-3-4', label: 'Share impressions, hearsay and transformations' },
 };
 
 function sceneChoiceObject(sceneKey: string, choiceId: string, choices: readonly { id: string }[]) {

@@ -1,4 +1,4 @@
-"""Build Region 8: HSK 3 Emerald Peaks GLB (Draco compressed) with Nature, Arena, Academy, and Feelings Hall."""
+"""Build Region 8: HSK 3 Emerald Peaks GLB (Draco compressed) with all five vocabulary landmarks."""
 
 import argparse
 from math import pi
@@ -298,8 +298,118 @@ w_bd = prop_group(scene, 'FellowshipTableBoard', (fw_x, fw_y - .48, .92))
 box('Fellowship board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, w_bd)
 box('Fellowship board header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, w_bd)
 
-# Reserved Emerald Peaks highland terraces (Logic, Central HSK 3 Mastery Hall)
-terrace('Reserved Peaks Logic terrace', -3.6, 3.8, .28, 2.7, 1.9, .22, pal['sand'], pal['edge'], vertices=8)
+# ---------------------------------------------------------------------------
+# 5. Peaks Logic & Time Pavilion (hsk3-logic-3-1) at (-3.6, 3.8)
+# ---------------------------------------------------------------------------
+lg_x, lg_y = -3.6, 3.8
+terrace('Peaks Logic terrace', lg_x, lg_y, .34, 3.6, 2.7, .28, pal['sand'], pal['slate'], pal['jade'], vertices=10)
+for dx in (-1.50, 1.50):
+    for dy in (-1.05, 1.05):
+        box('Logic column plinth', (lg_x + dx, lg_y + dy, .46), (.32, .32, .20), pal['slate'], .02)
+        cylinder('Logic column', (lg_x + dx, lg_y + dy, 1.42), .095, 1.80, pal['dark_wood'], vertices=14)
+curved_roof(scene, 'PeaksLogicRoof', lg_x, lg_y, 2.32, 4.05, 2.90, .88, pal['jade'])
+sphere('Logic roof finial', (lg_x, lg_y, 3.26), (.11, .11, .13), pal['gold'])
+box('Logic counter base', (lg_x, lg_y - .18, .68), (2.68, .86, .58), pal['dark_wood'], .04)
+box('Logic counter top', (lg_x, lg_y - .18, 1.02), (2.82, .96, .09), pal['sand_light'], .03)
+
+t_cl = prop_group(scene, 'TimeCalendar', (lg_x - .86, lg_y - .18, 1.08))
+box('Calendar base', (0, .04, .05), (.36, .18, .08), pal['dark_wood'], .015, t_cl)
+cal = box('Calendar tablet', (0, 0, .20), (.36, .05, .28), pal['amber'], .015, t_cl)
+cal.rotation_euler.x = -.16
+box('Calendar gold header', (0, -.03, .29), (.28, .016, .05), pal['gold'], .005, t_cl).rotation_euler.x = -.16
+
+t_hg = prop_group(scene, 'TimeHourglass', (lg_x, lg_y - .18, 1.08))
+cylinder('Hourglass foot', (0, 0, .03), .13, .05, pal['gold'], vertices=16, parent=t_hg)
+cylinder('Hourglass top', (0, 0, .33), .13, .05, pal['gold'], vertices=16, parent=t_hg)
+sphere('Hourglass lower bulb', (0, 0, .12), (.09, .09, .08), pal['porcelain'], parent=t_hg)
+sphere('Hourglass upper bulb', (0, 0, .24), (.09, .09, .08), pal['keeper_glow'], parent=t_hg)
+
+t_sd = prop_group(scene, 'TimeSundial', (lg_x + .86, lg_y - .18, 1.08))
+cylinder('Sundial disk', (0, 0, .06), .22, .08, pal['slate'], vertices=22, parent=t_sd)
+torus('Sundial ring', (0, 0, .11), .19, .018, pal['gold'], parent=t_sd)
+box('Sundial gnomon', (0, 0, .20), (.03, .16, .18), pal['gold'], .006, t_sd)
+
+t_bd = prop_group(scene, 'TimeHallBoard', (lg_x, lg_y - .72, .92))
+box('Time board placard', (0, 0, 0), (.92, .07, .32), pal['sand_light'], .02, t_bd)
+box('Time board header', (0, -.04, .06), (.60, .012, .03), pal['jade'], .005, t_bd)
+anchor(scene, 'Stop_Hsk3Logic', (lg_x, lg_y, 3.48))
+
+# Peaks Sequence & Range Desk (hsk3-logic-3-2) north of Logic Pavilion at (-4.0, 6.8)
+sq_x, sq_y = -4.0, 6.8
+terrace('Sequence desk terrace', sq_x, sq_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Sequence desk base', (sq_x, sq_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Sequence desk top', (sq_x, sq_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+q_st = prop_group(scene, 'SeqStepping', (sq_x - .84, sq_y, 1.08))
+box('Step block 1', (-.14, 0, .06), (.14, .24, .10), pal['jade'], .012, q_st)
+box('Step block 2', (0, 0, .11), (.14, .24, .20), pal['amber'], .012, q_st)
+box('Step block 3', (.14, 0, .16), (.14, .24, .30), pal['gold'], .012, q_st)
+
+q_dv = prop_group(scene, 'SeqDivider', (sq_x, sq_y, 1.08))
+box('Split left', (-.14, 0, .10), (.18, .28, .16), pal['porcelain'], .015, q_dv)
+box('Split right', (.14, 0, .10), (.18, .28, .16), pal['porcelain'], .015, q_dv)
+box('Center bar', (0, 0, .14), (.04, .32, .24), pal['jade'], .008, q_dv)
+
+q_rl = prop_group(scene, 'SeqRuler', (sq_x + .84, sq_y, 1.08))
+box('Range rail', (0, 0, .16), (.48, .08, .08), pal['gold'], .012, q_rl)
+sphere('Upper marker', (-.14, 0, .26), (.07, .07, .07), pal['amber'], parent=q_rl)
+sphere('Lower marker', (.14, 0, .06), (.07, .07, .07), pal['slate'], parent=q_rl)
+
+q_bd = prop_group(scene, 'SeqRangeBoard', (sq_x, sq_y - .48, .92))
+box('Seq board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, q_bd)
+box('Seq board header', (0, -.04, .06), (.56, .012, .028), pal['jade'], .005, q_bd)
+
+# Peaks Logic & Connectors Desk (hsk3-logic-3-3) west of Logic Pavilion at (-7.4, 3.8)
+lc_x, lc_y = -7.4, 3.8
+terrace('Logic desk terrace', lc_x, lc_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Logic desk base', (lc_x, lc_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Logic desk top', (lc_x, lc_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+l_br = prop_group(scene, 'LogicBridge', (lc_x - .84, lc_y, 1.08))
+box('Bridge pier left', (-.16, 0, .10), (.12, .24, .18), pal['slate'], .012, l_br)
+box('Bridge pier right', (.16, 0, .10), (.12, .24, .18), pal['slate'], .012, l_br)
+box('Bridge arch span', (0, 0, .22), (.46, .20, .08), pal['jade'], .015, l_br)
+
+l_pr = prop_group(scene, 'LogicPrism', (lc_x, lc_y, 1.08))
+cylinder('Prism base', (0, 0, .04), .20, .06, pal['dark_wood'], vertices=18, parent=l_pr)
+cylinder('Twin prism', (0, 0, .18), .14, .24, pal['amber'], vertices=6, parent=l_pr)
+sphere('Prism apex', (0, 0, .33), (.07, .07, .07), pal['gold'], parent=l_pr)
+
+l_fk = prop_group(scene, 'LogicFork', (lc_x + .84, lc_y, 1.08))
+cylinder('Signpost mast', (0, 0, .16), .03, .30, pal['dark_wood'], vertices=12, parent=l_fk)
+box('Left sign', (-.12, 0, .24), (.22, .06, .08), pal['porcelain'], .01, l_fk)
+box('Right sign', (.12, 0, .16), (.22, .06, .08), pal['gold'], .01, l_fk)
+
+l_bd = prop_group(scene, 'LogicConnectBoard', (lc_x, lc_y - .48, .92))
+box('Logic board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, l_bd)
+box('Logic board header', (0, -.04, .06), (.56, .012, .028), pal['amber'], .005, l_bd)
+
+# Peaks Discourse & Impressions Desk (hsk3-logic-3-4) southwest of Logic Pavilion at (-7.0, 1.0)
+ds_x, ds_y = -7.0, 1.0
+terrace('Discourse desk terrace', ds_x, ds_y, .26, 2.3, 1.45, .20, pal['sand_light'], pal['edge'], vertices=8)
+box('Discourse desk base', (ds_x, ds_y, .62), (2.55, .76, .74), pal['dark_wood'], .04)
+box('Discourse desk top', (ds_x, ds_y, 1.02), (2.68, .88, .10), pal['sand'], .03)
+
+d_mr = prop_group(scene, 'DiscMirror', (ds_x - .84, ds_y, 1.08))
+box('Mirror stand', (0, .04, .04), (.26, .16, .06), pal['dark_wood'], .012, d_mr)
+cylinder('Mirror disc', (0, 0, .20), .15, .04, pal['jade'], vertices=22, parent=d_mr).rotation_euler.x = pi / 2
+torus('Mirror rim', (0, -.02, .20), .15, .016, pal['gold'], parent=d_mr).rotation_euler.x = pi / 2
+
+d_sc = prop_group(scene, 'DiscScroll', (ds_x, ds_y, 1.08))
+box('Scroll parchment', (0, 0, .06), (.42, .28, .05), pal['porcelain'], .01, d_sc)
+for sx in (-.21, .21):
+    cylinder('Scroll roller', (sx, 0, .08), .035, .32, pal['amber'], vertices=14, parent=d_sc).rotation_euler.x = pi / 2
+
+d_vs = prop_group(scene, 'DiscVessel', (ds_x + .84, ds_y, 1.08))
+cylinder('Vessel foot', (0, 0, .04), .13, .06, pal['dark_wood'], vertices=16, parent=d_vs)
+sphere('Vessel belly', (0, 0, .17), (.15, .15, .14), pal['amber'], parent=d_vs)
+torus('Vessel lip', (0, 0, .29), .10, .02, pal['gold'], parent=d_vs)
+
+d_bd = prop_group(scene, 'DiscViewBoard', (ds_x, ds_y - .48, .92))
+box('Discourse board placard', (0, 0, 0), (.88, .07, .32), pal['sand_light'], .02, d_bd)
+box('Discourse board header', (0, -.04, .06), (.56, .012, .028), pal['gold'], .005, d_bd)
+
+# Reserved central crest for Landmark 36: HSK 3 Mastery Hall (hsk3-mock-3-1)
 terrace('Reserved HSK3 Mastery crest', 0.0, .6, .34, 2.8, 2.0, .26, pal['sand_light'], pal['gold'], vertices=8)
 
 # Alpine cobblestone road, progression barriers, lantern posts & mountain pines
@@ -315,6 +425,7 @@ stone_path(scene, 'Peaks', [
 barrier_gate(scene, 'Barrier_Hsk3Arena', (-2.1, -3.0, .24), -.24, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk3Academy', (3.8, -2.5, .24), .31, pal, span=1.35, height=1.45)
 barrier_gate(scene, 'Barrier_Hsk3Feelings', (5.0, 1.2, .24), 1.05, pal, span=1.35, height=1.45)
+barrier_gate(scene, 'Barrier_Hsk3Logic', (-.1, 3.7, .24), 1.54, pal, span=1.35, height=1.45)
 
 for idx, (tx, ty, h, sp) in enumerate([
     (-9.6, 1.8, 2.35, 1.12), (-8.0, 5.6, 2.25, 1.08),
@@ -324,12 +435,12 @@ for idx, (tx, ty, h, sp) in enumerate([
     stylized_tree(scene, f'Peaks pine {idx}', (tx, ty, .24), h, sp, pal, seed=900 + idx)
 
 for idx, (lx, ly) in enumerate([
-    (-2.0, -3.8), (3.4, -3.2), (6.2, 2.8), (.2, 4.2), (-6.8, 1.2),
+    (-2.0, -3.8), (3.4, -3.2), (6.2, 2.8), (.2, 5.2), (-4.6, 1.0),
 ]):
     lantern_post(scene, f'Peaks lantern {idx}', (lx, ly, .26), pal, scale=.96)
 
 required = [
-    'Stop_Hsk3Nature', 'Stop_Hsk3Arena', 'Stop_Hsk3Academy', 'Stop_Hsk3Feelings',
+    'Stop_Hsk3Nature', 'Stop_Hsk3Arena', 'Stop_Hsk3Academy', 'Stop_Hsk3Feelings', 'Stop_Hsk3Logic',
     'PeaksNatureRoof', 'NatureSpring', 'NatureAutumn', 'NatureSea', 'NatureSeasonsBoard',
     'ZooPanda', 'ZooHerd', 'ZooPark', 'ZooReserveBoard',
     'ArenaHallRoof', 'ArenaTennis', 'ArenaBadminton', 'ArenaJump', 'ArenaMatchBoard',
@@ -339,7 +450,11 @@ required = [
     'UsageCommon', 'UsageAlmost', 'UsageMust', 'UsageAdviceBoard',
     'PeaksFeelingsRoof', 'FeelingsLantern', 'FeelingsCloud', 'FeelingsMask', 'FeelingsHallBoard',
     'FellowshipTea', 'FellowshipArch', 'FellowshipDrum', 'FellowshipTableBoard',
-    'Barrier_Hsk3Arena', 'Barrier_Hsk3Academy', 'Barrier_Hsk3Feelings',
+    'PeaksLogicRoof', 'TimeCalendar', 'TimeHourglass', 'TimeSundial', 'TimeHallBoard',
+    'SeqStepping', 'SeqDivider', 'SeqRuler', 'SeqRangeBoard',
+    'LogicBridge', 'LogicPrism', 'LogicFork', 'LogicConnectBoard',
+    'DiscMirror', 'DiscScroll', 'DiscVessel', 'DiscViewBoard',
+    'Barrier_Hsk3Arena', 'Barrier_Hsk3Academy', 'Barrier_Hsk3Feelings', 'Barrier_Hsk3Logic',
     'Path_Peaks_00', 'Path_Peaks_05',
 ]
 export_draco_glb(scene, args.output.resolve(), required)

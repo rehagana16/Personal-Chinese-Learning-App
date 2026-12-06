@@ -417,6 +417,12 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
     plazaCamera: { target: [3.4, 1.2, -4.6], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
     lessonIds: ['hsk3-feelings-3-1', 'hsk3-feelings-3-2'],
   },
+  {
+    id: 'hsk3-logic', regionId: 'peaks', order: 35, label: 'Logic', name: 'Peaks Logic & Time Pavilion',
+    anchor: 'Stop_Hsk3Logic', mesh: 'PeaksLogicRoof', barrier: 'Barrier_Hsk3Logic', position: [-3.6, 1.3, -3.8],
+    plazaCamera: { target: [-3.8, 1.2, -4.8], offset: closeOffset, span: 7.4, nearMargin: 1.8 },
+    lessonIds: ['hsk3-logic-3-1', 'hsk3-logic-3-2', 'hsk3-logic-3-3', 'hsk3-logic-3-4'],
+  },
 ];
 
 const activities: readonly ActivitySceneSpec[] = [
@@ -501,6 +507,10 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk3-academy-3-3', landmarkId: 'hsk3-academy', regionId: 'peaks', sceneKey: 'usage3', camera: { target: [8.6, 1.1, -1.0], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { common: 'UsageCommon', almost: 'UsageAlmost', must: 'UsageMust' }, noticeObject: { mesh: 'UsageAdviceBoard', label: 'Read peaks usage board' }, inspectNotice: true },
   { lessonId: 'hsk3-feelings-3-1', landmarkId: 'hsk3-feelings', regionId: 'peaks', sceneKey: 'feelings3', camera: { target: [3.4, 1.15, -2.9], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { joy: 'FeelingsLantern', worry: 'FeelingsCloud', upset: 'FeelingsMask' }, noticeObject: { mesh: 'FeelingsHallBoard', label: 'Read peaks feelings board' }, inspectNotice: true },
   { lessonId: 'hsk3-feelings-3-2', landmarkId: 'hsk3-feelings', regionId: 'peaks', sceneKey: 'fellowship3', camera: { target: [3.4, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { chat: 'FellowshipTea', meet: 'FellowshipArch', holiday: 'FellowshipDrum' }, noticeObject: { mesh: 'FellowshipTableBoard', label: 'Read peaks fellowship board' }, inspectNotice: true },
+  { lessonId: 'hsk3-logic-3-1', landmarkId: 'hsk3-logic', regionId: 'peaks', sceneKey: 'time3', camera: { target: [-3.6, 1.15, -3.1], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { festival: 'TimeCalendar', justnow: 'TimeHourglass', longtime: 'TimeSundial' }, noticeObject: { mesh: 'TimeHallBoard', label: 'Read peaks time board' }, inspectNotice: true },
+  { lessonId: 'hsk3-logic-3-2', landmarkId: 'hsk3-logic', regionId: 'peaks', sceneKey: 'sequence3', camera: { target: [-4.0, 1.1, -6.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { first: 'SeqStepping', middle: 'SeqDivider', range: 'SeqRuler' }, noticeObject: { mesh: 'SeqRangeBoard', label: 'Read peaks sequence board' }, inspectNotice: true },
+  { lessonId: 'hsk3-logic-3-3', landmarkId: 'hsk3-logic', regionId: 'peaks', sceneKey: 'logic3', camera: { target: [-7.4, 1.1, -3.2], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { condition: 'LogicBridge', both: 'LogicPrism', choice: 'LogicFork' }, noticeObject: { mesh: 'LogicConnectBoard', label: 'Read peaks logic board' }, inspectNotice: true },
+  { lessonId: 'hsk3-logic-3-4', landmarkId: 'hsk3-logic', regionId: 'peaks', sceneKey: 'discourse3', camera: { target: [-7.0, 1.1, -0.4], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { seem: 'DiscMirror', heard: 'DiscScroll', turn: 'DiscVessel' }, noticeObject: { mesh: 'DiscViewBoard', label: 'Read peaks discourse board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));
