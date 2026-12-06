@@ -402,8 +402,14 @@ export const worldLandmarks: readonly LandmarkSpec[] = [
   {
     id: 'hsk3-arena', regionId: 'peaks', order: 32, label: 'Arena', name: 'Peaks Sports & Arts Arena',
     anchor: 'Stop_Hsk3Arena', mesh: 'ArenaHallRoof', barrier: 'Barrier_Hsk3Arena', position: [0.8, 1.3, 3.4],
-    plazaCamera: { target: [0.8, 1.2, 4.1], offset: closeOffset, span: 5.8, nearMargin: 1.8 },
-    lessonIds: ['hsk3-arena-3-1'],
+    plazaCamera: { target: [0.8, 1.2, 5.0], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
+    lessonIds: ['hsk3-arena-3-1', 'hsk3-arena-3-2'],
+  },
+  {
+    id: 'hsk3-academy', regionId: 'peaks', order: 33, label: 'Academy', name: 'Peaks Academy & Library',
+    anchor: 'Stop_Hsk3Academy', mesh: 'PeaksAcademyRoof', barrier: 'Barrier_Hsk3Academy', position: [6.4, 1.3, 1.6],
+    plazaCamera: { target: [6.8, 1.2, 3.2], offset: closeOffset, span: 7.2, nearMargin: 1.8 },
+    lessonIds: ['hsk3-academy-3-1', 'hsk3-academy-3-2'],
   },
 ];
 
@@ -483,6 +489,9 @@ const activities: readonly ActivitySceneSpec[] = [
   { lessonId: 'hsk3-nature-3-1', landmarkId: 'hsk3-nature', regionId: 'peaks', sceneKey: 'seasons', camera: { target: [-4.8, 1.15, 2.5], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { spring: 'NatureSpring', autumn: 'NatureAutumn', sea: 'NatureSea' }, noticeObject: { mesh: 'NatureSeasonsBoard', label: 'Read peaks seasons board' }, inspectNotice: true },
   { lessonId: 'hsk3-nature-3-2', landmarkId: 'hsk3-nature', regionId: 'peaks', sceneKey: 'zoo', camera: { target: [-5.2, 1.1, 6.0], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { panda: 'ZooPanda', herd: 'ZooHerd', park: 'ZooPark' }, noticeObject: { mesh: 'ZooReserveBoard', label: 'Read peaks reserve board' }, inspectNotice: true },
   { lessonId: 'hsk3-arena-3-1', landmarkId: 'hsk3-arena', regionId: 'peaks', sceneKey: 'arena', camera: { target: [0.8, 1.15, 4.1], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { tennis: 'ArenaTennis', badminton: 'ArenaBadminton', jump: 'ArenaJump' }, noticeObject: { mesh: 'ArenaMatchBoard', label: 'Read peaks arena board' }, inspectNotice: true },
+  { lessonId: 'hsk3-arena-3-2', landmarkId: 'hsk3-arena', regionId: 'peaks', sceneKey: 'arts', camera: { target: [0.9, 1.1, 7.1], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { concert: 'ArtsConcert', photo: 'ArtsCamera', news: 'ArtsNews' }, noticeObject: { mesh: 'ArtsStageBoard', label: 'Read peaks arts board' }, inspectNotice: true },
+  { lessonId: 'hsk3-academy-3-1', landmarkId: 'hsk3-academy', regionId: 'peaks', sceneKey: 'campus3', camera: { target: [6.4, 1.15, 2.3], offset: closeOffset, span: 4.6, nearMargin: 1.8 }, choiceMeshes: { library: 'AcademyEbook', notes: 'AcademyNotes', homework: 'AcademyHomework' }, noticeObject: { mesh: 'AcademyHallBoard', label: 'Read peaks academy board' }, inspectNotice: true },
+  { lessonId: 'hsk3-academy-3-2', landmarkId: 'hsk3-academy', regionId: 'peaks', sceneKey: 'study3', camera: { target: [7.2, 1.1, 5.6], offset: closeOffset, span: 4.3, nearMargin: 1.8 }, choiceMeshes: { dict: 'StudyDict', review: 'StudyReview', math: 'StudyMath' }, noticeObject: { mesh: 'StudySeminarBoard', label: 'Read peaks seminar board' }, inspectNotice: true },
 ];
 
 export const regionById = new Map(worldRegions.map((r) => [r.id, r]));

@@ -143,6 +143,15 @@ it('maps every word and scored listening prompt to its intended recording', () =
     'hsk3-arena/quiz-hear': '体育馆跳游戏。球场网球。运动会羽毛球。',
     'hsk3-arena/correct-hear': '体育馆羽毛球。球场跳游戏。运动会网球。',
     'hsk3-arena/review-hear': '体育馆网球。球场跳游戏。运动会羽毛球。',
+    'hsk3-arts/quiz-hear': '晚会文化新闻。画家音乐表演。报纸相机照片。',
+    'hsk3-arts/correct-hear': '晚会相机照片。画家文化新闻。报纸音乐表演。',
+    'hsk3-arts/review-hear': '晚会音乐表演。画家文化新闻。报纸相机照片。',
+    'hsk3-campus/quiz-hear': '校长课本作业。班级图书馆电子书。放学笔记本铅笔。',
+    'hsk3-campus/correct-hear': '校长笔记本铅笔。班级课本作业。放学图书馆电子书。',
+    'hsk3-campus/review-hear': '校长图书馆电子书。班级课本作业。放学笔记本铅笔。',
+    'hsk3-study/quiz-hear': '外语数学难题。对话词典字典。聪明复习课文。',
+    'hsk3-study/correct-hear': '外语复习课文。对话数学难题。聪明词典字典。',
+    'hsk3-study/review-hear': '外语词典字典。对话数学难题。聪明复习课文。',
     'workshop/quiz-hear': '爸爸在公司工作，妈妈在学校工作。', 'workshop/correct-hear': '妈妈在医院工作，爸爸在公司工作。', 'workshop/review-hear': '爸爸在学校工作，妈妈在公司工作。',
     'work-jobs/quiz-hear': '女士做医生，白天上班三小时。先生做老师，现在正在上班。公司工作，半小时下班。',
     'work-jobs/correct-hear': '先生做公司工作，白天上班三小时。女士做老师，现在正在上班。医生，半小时下班。',
@@ -1235,6 +1244,21 @@ it('matches HSK 2 travel plans and Harbor Cafe drinks across speech and boards w
       lessonId: 'hsk3-arena-3-1', prereq: 'hsk3-nature-3-1', chapter: 'hsk3-arena',
       answers: { tennis: '网球', badminton: '羽毛球', jump: '跳游戏' },
       cues: [['stadium', '体育馆'], ['court', '球场'], ['sports meet', '运动会']],
+    },
+    {
+      lessonId: 'hsk3-arena-3-2', prereq: 'hsk3-arena-3-1', chapter: 'hsk3-arts',
+      answers: { concert: '音乐表演', photo: '相机照片', news: '文化新闻' },
+      cues: [['gala', '晚会'], ['painter', '画家'], ['newspaper', '报纸']],
+    },
+    {
+      lessonId: 'hsk3-academy-3-1', prereq: 'hsk3-arena-3-1', chapter: 'hsk3-campus',
+      answers: { library: '图书馆电子书', notes: '笔记本铅笔', homework: '课本作业' },
+      cues: [['principal', '校长'], ['class', '班级'], ['after school', '放学']],
+    },
+    {
+      lessonId: 'hsk3-academy-3-2', prereq: 'hsk3-academy-3-1', chapter: 'hsk3-study',
+      answers: { dict: '词典字典', review: '复习课文', math: '数学难题' },
+      cues: [['foreign language', '外语'], ['dialogue', '对话'], ['clever', '聪明']],
     },
   ] as const;
   for (const spec of specs) {

@@ -57,6 +57,8 @@ const optionalNextActivity: Record<string, { lessonId: string; label: string }> 
   'hsk3-rail-3-1': { lessonId: 'hsk3-rail-3-2', label: 'Navigate compass directions, maps and stays' },
   'hsk3-clinic-3-1': { lessonId: 'hsk3-clinic-3-2', label: 'Keep a cozy home, appliances and daily chores' },
   'hsk3-nature-3-1': { lessonId: 'hsk3-nature-3-2', label: 'Meet pandas, animals and garden parks' },
+  'hsk3-arena-3-1': { lessonId: 'hsk3-arena-3-2', label: 'Enjoy concerts, photography and cultural shows' },
+  'hsk3-academy-3-1': { lessonId: 'hsk3-academy-3-2', label: 'Master foreign languages, dictionaries and math problems' },
 };
 
 function sceneChoiceObject(sceneKey: string, choiceId: string, choices: readonly { id: string }[]) {

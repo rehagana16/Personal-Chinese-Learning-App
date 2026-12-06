@@ -70,6 +70,9 @@ Use `--chapter hsk3-home` for the HSK 3 Citadel Residence home-appliances-and-ch
 Use `--chapter hsk3-seasons` for the HSK 3 Emerald Peaks seasons-and-landscapes exchange and four sky-scene recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
 Use `--chapter hsk3-zoo` for the HSK 3 Emerald Peaks wildlife-and-parks exchange and four reserve-sight recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
 Use `--chapter hsk3-arena` for the HSK 3 Emerald Peaks stadium-matches-and-games exchange and four arena-event recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
+Use `--chapter hsk3-arts` for the HSK 3 Emerald Peaks music-photography-and-culture exchange and four arts-feature recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
+Use `--chapter hsk3-campus` for the HSK 3 Emerald Peaks campus-and-library exchange and four study-resource recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
+Use `--chapter hsk3-study` for the HSK 3 Emerald Peaks languages-dictionaries-and-math exchange and four study-method recordings, and add `--vocabulary` for the twenty isolated HSK 3 words.
 Use `--chapter clinic` for the illness exchange and four wishes, and add `--vocabulary` for the ten isolated chunks.
 Use `--chapter clinic-care` for the visit-and-reassurance exchange and four medical-advice recordings, and add `--vocabulary` for the sixteen isolated words.
 Use `--chapter market` for the shopper exchange and four recordings in which the seller quotes two prices.
