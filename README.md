@@ -281,6 +281,11 @@ The matching API endpoints are `GET /progress`, `GET /progress/:id`, `GET /conte
 
 When upgrading an installed Plan 4 stack, rebuild `api web seeder`, start `api web` (the API applies the additive diagnostics migration on startup), then run the one-shot seeder once to capture diagnostics.
 
+## Cloud deployment
+
+To access the app from a phone or tablet without keeping your PC running, deploy PostgreSQL on Neon, the Dockerized API on Render, and the web client on Vercel.
+See [docs/DEPLOY.md](docs/DEPLOY.md) for the step-by-step setup covering Neon seeding, `AUDIO_ARCHIVE_URL` audio hydration, `APP_AUTH_PASSWORD` protection, and `vercel.json` rewrites.
+
 ## What is not here yet
 
 Speech grading exists, but its results are `self_reported` and cannot unlock an atom because browser speech recognition does not reliably verify tones.

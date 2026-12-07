@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://REPLACE-WITH-YOUR-RENDER-SERVICE.onrender.com/:path*"
+    },
+    {
+      "source": "/media/:path*",
+      "destination": "https://REPLACE-WITH-YOUR-RENDER-SERVICE.onrender.com/media/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

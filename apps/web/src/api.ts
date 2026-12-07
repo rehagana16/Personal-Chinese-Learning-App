@@ -1,5 +1,14 @@
 import type { z } from 'zod';
 
+const unauthorizedListeners = new Set<() => void>();
+
+export function subscribeUnauthorized(listener: () => void): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number | null,
@@ -36,6 +45,9 @@ async function request<T>(
     } catch (error) {
       if (wasAborted(error)) throw error;
       // HTTP status remains authoritative when the server body is not JSON.
+    }
+    if (response.status === 401 && code === 'unauthorized') {
+      for (const listener of unauthorizedListeners) listener();
     }
     throw new ApiError(response.status, code);
   }

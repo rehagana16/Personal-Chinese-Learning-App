@@ -609,6 +609,31 @@ p { color: var(--muted); line-height: 1.6; }
   gap: .6rem;
   margin-top: .5rem;
 }
+.auth-form {
+  display: grid;
+  gap: .75rem;
+}
+.auth-field {
+  display: grid;
+  gap: .35rem;
+  color: #ece3d0;
+  font-size: .88rem;
+  font-weight: 600;
+}
+.auth-input {
+  width: 100%;
+  min-height: 44px;
+  padding: .55rem .75rem;
+  border: 1px solid rgba(224, 182, 108, 0.45);
+  border-radius: .5rem;
+  background: rgba(8, 22, 24, 0.72);
+  color: #fbf5e8;
+  font: inherit;
+}
+.auth-input:focus-visible {
+  outline: 2px solid #f6c46b;
+  outline-offset: 2px;
+}
 
 /* Shared Map / Lesson HUD Shell */
 .journey-hud-shell {

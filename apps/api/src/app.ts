@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Db } from './db.js';
+import { registerAuthRoutes } from './auth/routes.js';
 import { registerContentHealthRoutes } from './content-health/routes.js';
 import { registerGraphRoutes } from './graph/routes.js';
 import { registerLessonRoutes } from './lesson/routes.js';
@@ -13,10 +14,18 @@ export interface AppDeps {
   userId: string;
   now?: () => Date;
   audioDir?: string;
+  authPassword?: string;
+  authSecret?: string;
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: false });
+
+  registerAuthRoutes(app, {
+    password: deps.authPassword,
+    secret: deps.authSecret,
+    now: deps.now,
+  });
 
   app.get('/health', async (_request, reply) => {
     await deps.db.$queryRaw`SELECT 1`;
