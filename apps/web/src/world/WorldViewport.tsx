@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { WorldEngine, WorldSceneConfig } from './world-engine.js';
+import type { PropVisualState, WorldEngine, WorldSceneConfig } from './world-engine.js';
 
 type WorldController = {
   ready: boolean;
   transitioning: boolean;
   configure: (config: Omit<WorldSceneConfig, 'overlay'>) => void;
+  setPropState: (state: PropVisualState) => void;
   refreshBindings: () => void;
   prefetch: (url: string) => void;
   activateLantern: (quantity: number) => void;
@@ -18,6 +19,7 @@ export function WorldStage({ children }: { children: ReactNode }): React.JSX.Ele
   const overlayRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<WorldEngine | null>(null);
   const lastConfig = useRef<Omit<WorldSceneConfig, 'overlay'> | null>(null);
+  const lastPropState = useRef<PropVisualState | null>(null);
   const lastUrl = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
@@ -28,6 +30,7 @@ export function WorldStage({ children }: { children: ReactNode }): React.JSX.Ele
     lastUrl.current = cfg.glbUrl;
     if (swapped) setTransitioning(true);
     void engine.applyConfig({ ...cfg, overlay: overlayRef.current }).then(() => {
+      if (lastPropState.current) engine.setPropState(lastPropState.current);
       setReady(true);
       if (swapped) {
         window.setTimeout(() => setTransitioning(false), 220);
@@ -72,6 +75,10 @@ export function WorldStage({ children }: { children: ReactNode }): React.JSX.Ele
       lastConfig.current = cfg;
       if (engineRef.current) apply(engineRef.current, cfg);
     },
+    setPropState(state) {
+      lastPropState.current = state;
+      engineRef.current?.setPropState(state);
+    },
     refreshBindings() { engineRef.current?.refreshBindings(); },
     prefetch(url) { engineRef.current?.prefetch(url); },
     activateLantern(quantity) { engineRef.current?.activateLantern(quantity); },
@@ -105,4 +112,15 @@ export function useWorldScene(config: Omit<WorldSceneConfig, 'overlay'> | null, 
   useLayoutEffect(() => {
     world.refreshBindings();
   });
+}
+
+export function useWorldProps(state: PropVisualState, deps: readonly unknown[]): void {
+  const world = useWorldStage();
+  useEffect(() => {
+    world.setPropState(state);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [world, ...deps]);
+  useEffect(() => () => {
+    world.setPropState({ activeMeshes: new Set(), focusedMeshes: new Set(), feedback: null });
+  }, [world]);
 }

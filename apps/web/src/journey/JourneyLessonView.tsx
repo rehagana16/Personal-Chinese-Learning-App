@@ -16,9 +16,15 @@ import {
 } from '../session/lesson-machine.js';
 import { SoundButton } from '../sound-button.js';
 import {
+  buildLessonPropPins, collectPinMeshes, matchesMesh, resolveSceneChoiceMesh, splitMeshes,
+  type PropPin,
+} from '../world/lesson-props.js';
+import type { PropFeedback } from '../world/world-engine.js';
+import {
   activityByLessonId, landmarkById, regionById, worldRegions,
 } from '../world/world-registry.js';
-import { useWorldScene, useWorldStage } from '../world/WorldViewport.js';
+import { WorldPropPins } from '../world/WorldPropPins.js';
+import { useWorldProps, useWorldScene, useWorldStage } from '../world/WorldViewport.js';
 
 type Feedback = { correct: boolean; expected?: string; recovered?: boolean };
 
@@ -65,22 +71,6 @@ const optionalNextActivity: Record<string, { lessonId: string; label: string }> 
   'hsk3-logic-3-3': { lessonId: 'hsk3-logic-3-4', label: 'Share impressions, hearsay and transformations' },
 };
 
-function sceneChoiceObject(sceneKey: string, choiceId: string, choices: readonly { id: string }[]) {
-  function prop(choice: string) {
-    if (sceneKey === 'notice') {
-      if (choice.startsWith('today-')) return 'CalendarLeft';
-      if (choice.startsWith('tomorrow-')) return 'CalendarRight';
-    }
-    if (sceneKey === 'stall') {
-      if (/Books?$/.test(choice)) return 'BookStock';
-      if (/Pens?$/.test(choice)) return 'PenStock';
-    }
-    return undefined;
-  }
-  const mesh = prop(choiceId);
-  return mesh && choices.filter((c) => prop(c.id) === mesh).length === 1 ? mesh : undefined;
-}
-
 export function JourneyLessonView(): React.JSX.Element {
   const { id } = useParams();
   const [search] = useSearchParams();
@@ -108,11 +98,17 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
   const [error, setError] = useState<string | null>(null);
   const [receiptNeeded, setReceiptNeeded] = useState(false);
   const [reload, setReload] = useState(0);
+  const [hoveredMesh, setHoveredMesh] = useState<string | null>(null);
+  const [playingMeshes, setPlayingMeshes] = useState<readonly string[]>([]);
+  const [propFeedback, setPropFeedback] = useState<PropFeedback | null>(null);
   const busy = useRef(false);
   const lifetime = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const writingModel = useRef<HTMLHeadingElement>(null);
   const lanternButtons = useRef<HTMLUListElement>(null);
+  const trayRef = useRef<HTMLElement>(null);
+  const playTimerRef = useRef<number | null>(null);
+  const feedbackTokenRef = useRef(0);
 
   const path = '/lesson-sessions/' + encodeURIComponent(id);
   const view = state.view;
@@ -136,10 +132,47 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
     panBounds: null,
     lockedBarriers: emptyBarriers,
     flightMs: 650,
+    onHoverMesh: setHoveredMesh,
     onLantern: courtyard ? (quantity: number) => {
       lanternButtons.current?.querySelector<HTMLButtonElement>(`[data-quantity="${quantity}"] button`)?.click();
     } : undefined,
   } : null, [view?.lessonId, region.glbUrl, courtyard]);
+
+  useEffect(() => () => {
+    if (playTimerRef.current !== null) window.clearTimeout(playTimerRef.current);
+  }, []);
+
+  function flashPlayingMeshes(meshes: readonly string[]): void {
+    if (!meshes.length) return;
+    setPlayingMeshes(meshes);
+    if (playTimerRef.current !== null) window.clearTimeout(playTimerRef.current);
+    playTimerRef.current = window.setTimeout(() => {
+      setPlayingMeshes([]);
+      playTimerRef.current = null;
+    }, 1100);
+  }
+
+  function triggerPropFeedback(submitted: Answer, correct: boolean): void {
+    const q = view?.step?.practice ?? view?.question;
+    let meshes: string[] = [];
+    if (submitted.kind === 'choice' && q) {
+      const spec = resolveSceneChoiceMesh(
+        activity?.sceneKey ?? 'practice',
+        submitted.choiceId,
+        q.choices,
+        activity?.choiceMeshes,
+      );
+      meshes = splitMeshes(spec);
+    }
+    if (!meshes.length && landmark?.mesh) meshes = [landmark.mesh];
+    if (!meshes.length) return;
+    feedbackTokenRef.current += 1;
+    setPropFeedback({
+      meshes,
+      kind: correct ? 'correct' : 'wrong',
+      token: feedbackTokenRef.current,
+    });
+  }
 
   function present(next: LessonSessionView, reset = true) {
     setState({ kind: 'ready', view: next });
@@ -152,6 +185,9 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
       setAudioReady(false);
       setPendingReferences(new Set());
       setReceiptNeeded(false);
+      setHoveredMesh(null);
+      setPlayingMeshes([]);
+      setPropFeedback(null);
     }
   }
 
@@ -228,6 +264,7 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
             setShowWritingModel(false);
           }
           setFeedback({ correct: result.correct, expected: result.expected });
+          triggerPropFeedback(submitted, result.correct);
         } catch {
           await refresh(signal, view, 'Could not check your practice answer.');
         }
@@ -242,6 +279,7 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
         if (signal.aborted) return;
         setShowWritingModel(false);
         setFeedback({ correct: result.correct, expected: result.expected });
+        triggerPropFeedback(submitted, result.correct);
       } catch {
         if (!signal.aborted) {
           setReceiptNeeded(true);
@@ -288,6 +326,107 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
 
   const backToRegionUrl = `/region/${encodeURIComponent(region.id)}${landmark ? '?stop=' + encodeURIComponent(landmark.id) : ''}`;
 
+  const pending = state.kind !== 'ready';
+  const phase = view?.phase ?? 'learn';
+  const step = view?.step ?? null;
+  const question = step?.practice ?? view?.question ?? null;
+  const audioQuestion = question?.presentation.startsWith('audio-');
+  const selfCheckWriting = question?.presentation === 'write-character';
+  const inputUnavailable = question?.presentation === 'write-character' && !writingAvailable();
+  const unavailable = inputUnavailable ? 'writing' : (view?.unavailable ?? null);
+  const validAnswer = answer && (answer.kind !== 'strokes' || (answer.strokes.length > 0 && !drawing));
+  const lockedAnswer = receiptNeeded || (!step && feedback !== null) || (selfCheckWriting && !!step?.practicePassed);
+  const sceneKey = activity?.sceneKey ?? 'practice';
+  const schoolDesk = sceneKey === 'school' && view?.lessonId !== 'introductions-1-1';
+  const inspectNotice = Boolean(activity?.inspectNotice || schoolDesk);
+  let messageObject = activity?.noticeObject;
+  if (schoolDesk && (step?.notice || question?.notice)) {
+    messageObject = { mesh: 'Student card|Student desk', label: 'Open family note' };
+  }
+  const speakers = activity?.speakers ?? {};
+
+  const questionDisabled = pending || lockedAnswer || showWritingModel || (!!audioQuestion && !audioReady);
+
+  const effectiveChoiceMeshes = useMemo(() => {
+    if (!question) return activity?.choiceMeshes;
+    const map: Record<string, string> = {};
+    for (const choice of question.choices) {
+      const mesh = resolveSceneChoiceMesh(sceneKey, choice.id, question.choices, activity?.choiceMeshes);
+      if (mesh) map[choice.id] = mesh;
+    }
+    return Object.keys(map).length ? map : undefined;
+  }, [question, sceneKey, activity?.choiceMeshes]);
+
+  const propPins = useMemo(() => {
+    if (!view || phase === 'passed' || unavailable) return [];
+    return buildLessonPropPins({
+      step,
+      question,
+      activity,
+      messageObject,
+      schoolDesk,
+      answer,
+      questionDisabled,
+    });
+  }, [view, phase, unavailable, step, question, activity, messageObject, schoolDesk, answer, questionDisabled]);
+
+  const propVisualState = useMemo(() => {
+    const activeMeshes = collectPinMeshes(
+      propPins,
+      courtyard ? ['Lantern_01', 'Lantern_02', 'Lantern_03'] : undefined,
+    );
+    const focusedMeshes = new Set<string>();
+    if (hoveredMesh) focusedMeshes.add(hoveredMesh);
+    for (const mesh of playingMeshes) focusedMeshes.add(mesh);
+    if (answer?.kind === 'choice' && question) {
+      const selectedSpec = resolveSceneChoiceMesh(sceneKey, answer.choiceId, question.choices, activity?.choiceMeshes);
+      for (const mesh of splitMeshes(selectedSpec)) focusedMeshes.add(mesh);
+    }
+    return { activeMeshes, focusedMeshes, feedback: propFeedback };
+  }, [propPins, courtyard, hoveredMesh, playingMeshes, answer, question, sceneKey, activity?.choiceMeshes, propFeedback]);
+
+  useWorldProps(propVisualState, [propVisualState]);
+
+  function handleActivatePin(pin: PropPin): void {
+    if (pin.kind === 'choice' && pin.choiceId && !pin.disabled) {
+      setAnswer({ kind: 'choice', choiceId: pin.choiceId });
+      if (step) setFeedback(null);
+      if (sceneKey === 'listen') {
+        const idx = ['n1', 'n2', 'n3'].indexOf(pin.choiceId);
+        if (idx !== -1) world.activateLantern(idx + 1);
+      }
+      flashPlayingMeshes(pin.meshes);
+      return;
+    }
+    const root = trayRef.current;
+    if (!root) return;
+    if (pin.kind === 'word' && pin.wordId) {
+      const item = root.querySelector<HTMLElement>(`[data-word-id="${CSS.escape(pin.wordId)}"]`);
+      item?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      item?.querySelector<HTMLButtonElement>('button:enabled')?.click();
+      flashPlayingMeshes(pin.meshes);
+      return;
+    }
+    if (pin.kind === 'speaker' && pin.lineId) {
+      const item = root.querySelector<HTMLElement>(`[data-line-id="${CSS.escape(pin.lineId)}"]`);
+      item?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      item?.querySelector<HTMLButtonElement>('button:enabled')?.click();
+      flashPlayingMeshes(pin.meshes);
+      return;
+    }
+    if (pin.kind === 'notice') {
+      const selector = pin.noticeIndex !== undefined
+        ? `[data-scene-notice-card="${pin.noticeIndex}"]`
+        : '[data-scene-notice="primary"]';
+      const details = root.querySelector<HTMLDetailsElement>(selector);
+      if (details) {
+        details.open = true;
+        details.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+      flashPlayingMeshes(pin.meshes);
+    }
+  }
+
   if (!view) {
     return (
       <main className="journey-hud-shell">
@@ -307,60 +446,54 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
     );
   }
 
-  const pending = state.kind !== 'ready';
-  const { phase, step } = view;
-  const question = step?.practice ?? view.question;
-  const audioQuestion = question?.presentation.startsWith('audio-');
-  const selfCheckWriting = question?.presentation === 'write-character';
-  const inputUnavailable = question?.presentation === 'write-character' && !writingAvailable();
-  const unavailable = inputUnavailable ? 'writing' : view.unavailable;
-  const validAnswer = answer && (answer.kind !== 'strokes' || (answer.strokes.length > 0 && !drawing));
-  const lockedAnswer = receiptNeeded || (!step && feedback !== null) || (selfCheckWriting && !!step?.practicePassed);
   const progress = step ? `Step ${view.stepIndex + 1} of ${view.learningTotal}`
     : view.question ? `Question ${view.answered + 1} of ${view.total}` : '';
   const activeStage = phase === 'correction-learn' || phase === 'correction-quiz' ? 'Correction'
     : phase === 'quiz' ? 'Quiz' : step?.kind === 'practice' ? 'Practice' : 'Learn';
   const stages = activeStage === 'Correction' ? ['Learn', 'Practice', 'Quiz', 'Correction'] : ['Learn', 'Practice', 'Quiz'];
-
-  const sceneKey = activity?.sceneKey ?? 'practice';
-  const schoolDesk = sceneKey === 'school' && view.lessonId !== 'introductions-1-1';
-  const inspectNotice = Boolean(activity?.inspectNotice || schoolDesk);
-  let messageObject = activity?.noticeObject;
-  if (schoolDesk && (step?.notice || question?.notice)) {
-    messageObject = { mesh: 'Student card|Student desk', label: 'Open family note' };
-  }
-  const gateSign = sceneKey === 'gate' && !!question?.notice;
-  const sceneActivity = Boolean(messageObject || schoolDesk);
-  const sceneQuestion = (gateSign || sceneActivity) ? question : null;
   const chapterComplete = view.chapterComplete ?? !view.nextLessonId;
-  const speakers = activity?.speakers ?? {};
   const optionalExtra = optionalNextActivity[view.lessonId];
 
   const dialogue = step?.lines && (
     <ol className="dialogue-lines" aria-label="Dialogue">
-      {step.lines.map((line, index) => (
-        <li key={line.id}>
-          <p lang="zh">{line.text}</p>
-          {view.version >= 2 || line.pinyin ? (
-            <details key={step.id}>
-              <summary>Show reading and meaning</summary>
-              {line.pinyin && <p lang="zh-Latn">{line.pinyin}</p>}
-              <p>{line.translation}</p>
-            </details>
-          ) : <p>{line.translation}</p>}
-          {line.audioUrl && (
-            <div data-world-object={speakers[line.id]}>
-              <SoundButton
-                key={step.id + line.id}
-                src={line.audioUrl}
-                slow
-                label={`Play line ${index + 1}`}
-                onPlayback={(ok) => reportPlayback(line.id, ok)}
-              />
-            </div>
-          )}
-        </li>
-      ))}
+      {step.lines.map((line, index) => {
+        const speakerSpec = speakers[line.id];
+        const speakerMeshes = splitMeshes(speakerSpec);
+        const primarySpeaker = speakerMeshes[0] ?? null;
+        const synced = matchesMesh(speakerSpec, hoveredMesh);
+        return (
+          <li
+            key={line.id}
+            data-line-id={line.id}
+            className={synced ? 'scene-synced' : undefined}
+            onMouseEnter={() => { if (primarySpeaker) setHoveredMesh(primarySpeaker); }}
+            onMouseLeave={() => { if (primarySpeaker) setHoveredMesh(null); }}
+          >
+            <p lang="zh">{line.text}</p>
+            {view.version >= 2 || line.pinyin ? (
+              <details key={step.id}>
+                <summary>Show reading and meaning</summary>
+                {line.pinyin && <p lang="zh-Latn">{line.pinyin}</p>}
+                <p>{line.translation}</p>
+              </details>
+            ) : <p>{line.translation}</p>}
+            {line.audioUrl && (
+              <div data-world-object={speakerSpec}>
+                <SoundButton
+                  key={step.id + line.id}
+                  src={line.audioUrl}
+                  slow
+                  label={`Play line ${index + 1}`}
+                  onPlayback={(ok) => {
+                    reportPlayback(line.id, ok);
+                    if (ok && speakerMeshes.length) flashPlayingMeshes(speakerMeshes);
+                  }}
+                />
+              </div>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 
@@ -377,9 +510,17 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
           data-quantity={courtyard ? item.quantity : undefined}
           data-world-anchor={courtyard ? 'Sound_' + item.quantity : undefined}
         >
-          {!courtyard && <p><strong>{item.quantity} · {item.label}</strong> <QuantityDots quantity={item.quantity} /></p>}
-          {item.character && <p className="lesson-reference-glyph" lang="zh">{item.character}</p>}
-          {item.pinyin && <p lang="zh-Latn">{item.pinyin}</p>}
+          {courtyard ? (
+            <span className="lantern-tag" aria-hidden="true">
+              {item.quantity}
+              {item.character ? ` · ${item.character}` : ''}
+              {item.pinyin ? ` · ${item.pinyin}` : ''}
+            </span>
+          ) : (
+            <p><strong>{item.quantity} · {item.label}</strong> <QuantityDots quantity={item.quantity} /></p>
+          )}
+          {!courtyard && item.character && <p className="lesson-reference-glyph" lang="zh">{item.character}</p>}
+          {!courtyard && item.pinyin && <p lang="zh-Latn">{item.pinyin}</p>}
           {item.audioUrl && (
             <SoundButton
               src={item.audioUrl}
@@ -387,7 +528,10 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
               visibleLabel={courtyard ? '▶' : undefined}
               slow
               onPlayback={(ok) => {
-                if (ok && courtyard) world.activateLantern(item.quantity);
+                if (ok && courtyard) {
+                  world.activateLantern(item.quantity);
+                  flashPlayingMeshes([`Lantern_0${item.quantity}`]);
+                }
                 reportPlayback(item.quantity, ok);
               }}
             />
@@ -419,8 +563,16 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
       {/* World-anchored lantern sound buttons for First Numbers listening */}
       {courtyard && references}
 
-      {/* Floating translucent lesson tray */}
-      <section className="lesson-floating-tray" aria-label={phase === 'passed' ? 'Lesson result' : 'Lesson activity'}>
+      {/* Phase-aware 3D prop pins synced with active lesson words, notices, speakers, and choices */}
+      <WorldPropPins
+        pins={propPins}
+        hoveredMesh={hoveredMesh}
+        onHoverMesh={setHoveredMesh}
+        onActivatePin={handleActivatePin}
+      />
+
+      {/* Docked side panel on desktop, compact bottom sheet on mobile */}
+      <section ref={trayRef} className="lesson-floating-tray" aria-label={phase === 'passed' ? 'Lesson result' : 'Lesson activity'}>
         {error && <p role="alert" className="tray-error">{error}</p>}
         {phase === 'passed' ? (
           <div className="tray-passed">
@@ -489,19 +641,35 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
             {step && (
               <>
                 <p className="tray-copy">{step.text}</p>
-                {step.vocabulary && <WordCards stepId={step.id} words={step.vocabulary} inScene />}
+                {step.vocabulary && (
+                  <WordCards
+                    stepId={step.id}
+                    words={step.vocabulary}
+                    inScene
+                    hoveredMesh={hoveredMesh}
+                    onHoverMesh={setHoveredMesh}
+                    onPlayMesh={flashPlayingMeshes}
+                  />
+                )}
                 {dialogue}
                 {step.reading && (
                   schoolDesk ? (
-                    <details key={step.id} className="scene-notice" data-world-object="Student card|Student desk">
+                    <details
+                      key={step.id}
+                      className={`visitor-note scene-notice${matchesMesh('Student card|Student desk', hoveredMesh) ? ' scene-synced' : ''}`}
+                      data-world-object="Student card|Student desk"
+                      data-scene-notice="primary"
+                      onMouseEnter={() => setHoveredMesh('Student card')}
+                      onMouseLeave={() => setHoveredMesh(null)}
+                    >
                       <summary>Open student card</summary>
                       <StudentCard {...step.reading} />
                     </details>
-                  ) : <StudentCard {...step.reading} />
+                  ) : <StudentCard {...step.reading} hoveredMesh={hoveredMesh} onHoverMesh={setHoveredMesh} />
                 )}
                 {step.notice && (
                   inspectNotice && messageObject ? (
-                    <SceneNotice key={step.id} notice={step.notice} object={messageObject} />
+                    <SceneNotice key={step.id} notice={step.notice} object={messageObject} hoveredMesh={hoveredMesh} onHoverMesh={setHoveredMesh} />
                   ) : sceneKey !== 'gate' ? <ClassNotice {...step.notice} /> : null
                 )}
                 {step.reviewVocabulary && (
@@ -548,64 +716,33 @@ function LessonOverlayRunner({ id, viewingResult }: { id: string; viewingResult:
 
             {question && !unavailable && (
               <div className="tray-question">
-                {sceneQuestion ? (
-                  <LessonQuestionInput
-                    key={question.repId ?? question.id}
-                    question={question}
-                    answer={answer}
-                    disabled={pending || lockedAnswer || showWritingModel}
-                    audioReady={audioReady}
-                    onPlayback={setAudioReady}
-                    selfCheck={selfCheckWriting}
-                    worldObjects={activity?.choiceMeshes}
-                    messageObject={messageObject}
-                    onAnswer={(next) => { setAnswer(next); if (step) setFeedback(null); }}
-                    onDrawingChange={setDrawing}
-                  />
-                ) : (
-                  <>
-                    <LessonQuestionInput
-                      key={question.repId ?? question.id}
-                      question={question}
-                      answer={answer}
-                      disabled={pending || lockedAnswer || showWritingModel}
-                      audioReady={audioReady}
-                      onPlayback={setAudioReady}
-                      selfCheck={selfCheckWriting}
-                      onAnswer={(next) => {
-                        setAnswer(next);
-                        if (step) setFeedback(null);
-                        if (sceneKey === 'listen' && next.kind === 'choice') {
-                          const idx = ['n1', 'n2', 'n3'].indexOf(next.choiceId);
-                          if (idx !== -1) world.activateLantern(idx + 1);
-                        }
-                      }}
-                      onDrawingChange={setDrawing}
-                    />
-                    {(sceneKey === 'notice' || sceneKey === 'stall') && question.choices.length > 0 && (
-                      <div className="scene-choice-bindings" aria-hidden="true">
-                        {question.choices.map((c) => {
-                          const mesh = sceneChoiceObject(sceneKey, c.id, question.choices);
-                          return mesh ? (
-                            <span key={c.id} data-world-object={mesh}>
-                              <button
-                                type="button"
-                                tabIndex={-1}
-                                disabled={pending || lockedAnswer || (!!audioQuestion && !audioReady)}
-                                onClick={() => { setAnswer({ kind: 'choice', choiceId: c.id }); setFeedback(null); }}
-                              >{c.label}</button>
-                            </span>
-                          ) : null;
-                        })}
-                      </div>
-                    )}
-                  </>
-                )}
+                <LessonQuestionInput
+                  key={question.repId ?? question.id}
+                  question={question}
+                  answer={answer}
+                  disabled={pending || lockedAnswer || showWritingModel}
+                  audioReady={audioReady}
+                  onPlayback={setAudioReady}
+                  selfCheck={selfCheckWriting}
+                  worldObjects={effectiveChoiceMeshes}
+                  messageObject={messageObject}
+                  hoveredMesh={hoveredMesh}
+                  onHoverMesh={setHoveredMesh}
+                  onAnswer={(next) => {
+                    setAnswer(next);
+                    if (step) setFeedback(null);
+                    if (sceneKey === 'listen' && next.kind === 'choice') {
+                      const idx = ['n1', 'n2', 'n3'].indexOf(next.choiceId);
+                      if (idx !== -1) world.activateLantern(idx + 1);
+                    }
+                  }}
+                  onDrawingChange={setDrawing}
+                />
               </div>
             )}
 
             {feedback && (
-              <div role="status" className="session-feedback">
+              <div role="status" className={`session-feedback${feedback.correct ? ' is-correct' : ' is-wrong'}`}>
                 <strong>{feedback.correct ? 'Correct' : 'Not quite'}</strong>
                 {feedback.recovered && <p>Result from the saved answer.</p>}
                 {feedback.expected && (!feedback.correct || !step) && (

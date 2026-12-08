@@ -27,7 +27,7 @@ import { loadFrontier } from '../graph/frontier-repo.js';
 import { loadGraph, loadMasteryLookup } from '../graph/graph-repo.js';
 import { promptEligibility } from '../graph/prompt-eligibility.js';
 import { ActiveSessionError, LessonError } from '../lesson/errors.js';
-import { getLessonQuestion } from '../lesson/catalog.js';
+import { getLessonIdForQuestion, getLessonQuestion } from '../lesson/catalog.js';
 import { lessonAudioUrl, lessonDrill, lessonQuestionView, questionAvailability, shuffledLessonChoices } from '../lesson/question-view.js';
 import { canOfferLessonReview, lessonPairKey, loadLessonReviewTemplates } from '../lesson/review-eligibility.js';
 import { hasUsableAudio } from '../media/routes.js';
@@ -309,6 +309,7 @@ async function toView(
     const drill = drillSchema.parse(rep.drill);
     const question = rep.lessonQuestionId ? getLessonQuestion(rep.lessonQuestionId) : undefined;
     if (rep.lessonQuestionId && !question) return null;
+    const lessonId = rep.lessonQuestionId ? getLessonIdForQuestion(rep.lessonQuestionId) : undefined;
     const lessonQuestion = question ? await lessonQuestionView(db, question, rep.id, rep.lessonChoiceOrder, audioDir) : undefined;
     if (lessonQuestion ? questionAvailability(lessonQuestion) !== null : !eligibleIds.has(atom.id)) return null;
     if (drill === 'assemble' && !(graph.edgesByParent.get(atom.id) ?? []).every(
@@ -326,6 +327,7 @@ async function toView(
       writing: lessonQuestion ? lessonQuestion.writing
         : rep.skill === 'write' || (atom.kind === 'stroke' && rep.skill === 'recognize')
           ? await resolveWritingPrompt(db, atom) : null,
+      ...(lessonId ? { lessonId } : {}),
       ...(lessonQuestion ? { lessonQuestion } : {}),
       skill: skillSchema.parse(rep.skill),
       drill,

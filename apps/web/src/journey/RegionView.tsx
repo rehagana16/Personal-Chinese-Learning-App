@@ -5,7 +5,7 @@ import {
   activityByLessonId, regionById, regionLandmarks, worldRegions,
   type LandmarkSpec, type RegionId,
 } from '../world/world-registry.js';
-import { useWorldScene } from '../world/WorldViewport.js';
+import { useWorldProps, useWorldScene } from '../world/WorldViewport.js';
 import { JourneyDrawers, type DrawerKind } from './JourneyDrawers.js';
 import { getLandmarkProgress, useJourneyData } from './use-journey-data.js';
 
@@ -76,6 +76,15 @@ export function RegionView(): React.JSX.Element {
     }
     return region.overview;
   }, [focusedLandmarkState, activeLesson, region.overview]);
+
+  const selectedMesh = focusedLandmarkState?.landmark.mesh;
+  const regionPropState = useMemo(() => ({
+    activeMeshes: new Set<string>(),
+    focusedMeshes: selectedMesh ? new Set([selectedMesh]) : new Set<string>(),
+    feedback: null,
+  }), [selectedMesh]);
+
+  useWorldProps(regionPropState, [selectedMesh]);
 
   useWorldScene({
     glbUrl: region.glbUrl,

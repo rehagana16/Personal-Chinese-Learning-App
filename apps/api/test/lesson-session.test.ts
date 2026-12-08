@@ -279,8 +279,9 @@ it('offers all nine taught pairs for review without granting graph mastery or sp
   expect(review.statusCode, review.body).toBe(201);
   const view = review.json();
   expect(view.reps).toHaveLength(9);
-  expect(view.reps.every((rep: { isNew: boolean; lessonQuestion?: unknown }) => !rep.isNew && rep.lessonQuestion)).toBe(true);
+  expect(view.reps.every((rep: { isNew: boolean; lessonId?: string; lessonQuestion?: unknown }) => !rep.isNew && rep.lessonId && rep.lessonQuestion)).toBe(true);
   const rep = view.reps.find((item: { skill: string }) => item.skill === 'hear');
+  expect(rep.lessonId).toBe(first);
   expect(rep.lessonQuestion.presentation).toBe('audio-quantity');
   const correct = pilotNumbers.find((word) => word.audioId === rep.atom.id)!.number;
   const wrong = correct === 1 ? 'n2' : 'n1';

@@ -87,6 +87,14 @@ const scoredQuestions = new Map(allVersions.flatMap((lesson) =>
   [...lesson.quiz, ...lesson.reviews, ...lesson.corrections.map(({ question }) => question)]
     .map((question) => [question.id, question] as const)));
 
+const questionLessonIds = new Map(allVersions.flatMap((lesson) =>
+  [...lesson.quiz, ...lesson.reviews, ...lesson.corrections.map(({ question }) => question)]
+    .map((question) => [question.id, lesson.id] as const)));
+
 export function getLessonQuestion(id: string): LessonQuestionDefinition | undefined {
   return scoredQuestions.get(id);
+}
+
+export function getLessonIdForQuestion(id: string): string | undefined {
+  return questionLessonIds.get(id);
 }

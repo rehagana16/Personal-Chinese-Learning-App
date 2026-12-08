@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, AnimationClip, AnimationMixer, Color, Group, LoopOnce, Mesh,
+  ACESFilmicToneMapping, AnimationClip, AnimationMixer, Box3, Color, Group, LoopOnce, Mesh,
   MeshStandardMaterial, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -10,6 +10,18 @@ import type { CameraPose } from './world-registry.js';
 
 type CachedModel = { scene: Group; animations: AnimationClip[] };
 
+export type PropFeedback = {
+  meshes: readonly string[];
+  kind: 'correct' | 'wrong';
+  token: number;
+};
+
+export type PropVisualState = {
+  activeMeshes: ReadonlySet<string>;
+  focusedMeshes: ReadonlySet<string>;
+  feedback?: PropFeedback | null;
+};
+
 export type WorldSceneConfig = {
   glbUrl: string;
   mode: 'cover' | 'map' | 'lesson';
@@ -19,7 +31,17 @@ export type WorldSceneConfig = {
   flightMs?: number;
   overlay: HTMLDivElement;
   onLantern?: (quantity: number) => void;
+  onHoverMesh?: (meshName: string | null) => void;
 };
+
+type SavedMaterial = {
+  mat: MeshStandardMaterial;
+  color: Color;
+  intensity: number;
+};
+
+const FEEDBACK_DURATION_MS = 950;
+const EMPTY_PROP_STATE: PropVisualState = { activeMeshes: new Set(), focusedMeshes: new Set(), feedback: null };
 
 function disposeGroup(group: Group): void {
   const materials = new Set<Material>();
@@ -43,18 +65,32 @@ export class WorldEngine {
   private readonly cache = new Map<string, Promise<CachedModel>>();
   private readonly raycaster = new Raycaster();
   private readonly projected = new Vector3();
+  private readonly tmpBox = new Box3();
+  private readonly tmpVec = new Vector3();
   private readonly observer: ResizeObserver;
   private readonly host: HTMLDivElement;
   private overlay: HTMLDivElement | null = null;
   private onLantern: ((quantity: number) => void) | undefined;
+  private onHoverMesh: ((meshName: string | null) => void) | undefined;
   private activeUrl: string | null = null;
   private activeModel: CachedModel | null = null;
   private mixer: AnimationMixer | null = null;
   private lanterns: Object3D[] = [];
   private anchors: [HTMLElement, Object3D][] = [];
+  private propAnchors: [HTMLElement, Object3D, Vector3][] = [];
+  private propTopOffsetCache = new WeakMap<Object3D, Vector3>();
   private actions = new Map<Object3D, HTMLElement>();
   private hovered: Object3D | null = null;
-  private hoveredOrig = new Map<MeshStandardMaterial, { color: Color; intensity: number }>();
+  private propState: PropVisualState = EMPTY_PROP_STATE;
+  private activeObjects = new Set<Object3D>();
+  private focusedObjects = new Set<Object3D>();
+  private feedbackObjects = new Set<Object3D>();
+  private feedbackKind: 'correct' | 'wrong' | null = null;
+  private feedbackUntil = 0;
+  private lastFeedbackToken = 0;
+  private animatedProps = new Set<Object3D>();
+  private propMaterials = new WeakMap<Object3D, SavedMaterial[]>();
+  private propBasePos = new WeakMap<Object3D, Vector3>();
   private pointerStart: { id: number; x: number; y: number } | undefined;
   private frame = 0;
   private lastTime = 0;
@@ -103,13 +139,15 @@ export class WorldEngine {
   async applyConfig(config: WorldSceneConfig): Promise<void> {
     this.overlay = config.overlay;
     this.onLantern = config.onLantern;
+    this.onHoverMesh = config.onHoverMesh;
     this.ambientMode = config.mode === 'cover' && !this.reducedMotion;
     this.rig.setMode(config.mode, config.panBounds);
     const token = ++this.loadToken;
     if (this.activeUrl !== config.glbUrl) {
       const loaded = await this.loadGlb(config.glbUrl);
       if (this.disposed || token !== this.loadToken) return;
-      this.clearHover();
+      this.resetAllPropVisuals();
+      this.setHovered(null);
       if (this.activeModel) this.scene.remove(this.activeModel.scene);
       if (this.mixer) this.mixer.stopAllAction();
       this.activeModel = loaded;
@@ -120,6 +158,7 @@ export class WorldEngine {
         .map((i) => loaded.scene.getObjectByName(`Lantern_0${i}`))
         .filter((item): item is Object3D => item !== undefined);
       this.rig.flyTo(config.camera, 0);
+      this.resolvePropState();
     } else {
       this.rig.flyTo(config.camera, config.flightMs ?? 650);
     }
@@ -130,6 +169,20 @@ export class WorldEngine {
     this.requestFrame();
   }
 
+  setPropState(state: PropVisualState): void {
+    this.propState = state;
+    if (state.feedback && state.feedback.token !== this.lastFeedbackToken) {
+      this.lastFeedbackToken = state.feedback.token;
+      this.feedbackKind = state.feedback.kind;
+      this.feedbackUntil = performance.now() + FEEDBACK_DURATION_MS;
+    } else if (!state.feedback) {
+      this.feedbackKind = null;
+      this.feedbackUntil = 0;
+    }
+    this.resolvePropState();
+    this.requestFrame();
+  }
+
   prefetch(glbUrl: string): void {
     void this.loadGlb(glbUrl).catch(() => {});
   }
@@ -137,16 +190,28 @@ export class WorldEngine {
   refreshBindings(): void {
     if (!this.activeModel || !this.overlay) return;
     this.anchors = [];
+    this.propAnchors = [];
     this.actions.clear();
     const root = this.activeModel.scene;
     for (const element of this.overlay.querySelectorAll<HTMLElement>('[data-world-anchor]')) {
       const target = root.getObjectByName(element.dataset.worldAnchor!);
       if (target) this.anchors.push([element, target]);
     }
+    for (const element of this.overlay.querySelectorAll<HTMLElement>('[data-world-prop-anchor]')) {
+      const names = element.dataset.worldPropAnchor!.split('|').map((s) => s.trim()).filter(Boolean);
+      const target = names.map((name) => root.getObjectByName(name)).find((obj): obj is Object3D => obj !== undefined);
+      if (target) {
+        this.propAnchors.push([element, target, this.getPropTopOffset(target)]);
+      } else {
+        element.style.visibility = 'hidden';
+      }
+    }
     for (const element of this.overlay.querySelectorAll<HTMLElement>('[data-world-object]')) {
       for (const name of element.dataset.worldObject!.split('|')) {
-        const target = root.getObjectByName(name);
-        if (target) this.actions.set(target, element);
+        const trimmed = name.trim();
+        if (!trimmed) continue;
+        const target = root.getObjectByName(trimmed);
+        if (target && !this.actions.has(target)) this.actions.set(target, element);
       }
     }
     // Preserve Market legacy visibility toggles while Region 3 uses fallback GLB.
@@ -181,7 +246,8 @@ export class WorldEngine {
     canvas.removeEventListener('pointerdown', this.handlePointerDown);
     canvas.removeEventListener('pointerup', this.handlePointerUp);
     canvas.removeEventListener('pointermove', this.handlePointerMove);
-    this.clearHover();
+    this.resetAllPropVisuals();
+    this.hovered = null;
     this.rig.dispose();
     this.atmosphere.dispose();
     this.draco.dispose();
@@ -192,6 +258,191 @@ export class WorldEngine {
     canvas.remove();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
+  }
+
+  private resolvePropState(): void {
+    this.activeObjects.clear();
+    this.focusedObjects.clear();
+    this.feedbackObjects.clear();
+    if (!this.activeModel) return;
+    const root = this.activeModel.scene;
+    for (const name of this.propState.activeMeshes) {
+      const obj = root.getObjectByName(name);
+      if (obj) {
+        this.activeObjects.add(obj);
+        this.animatedProps.add(obj);
+      }
+    }
+    for (const name of this.propState.focusedMeshes) {
+      const obj = root.getObjectByName(name);
+      if (obj) {
+        this.focusedObjects.add(obj);
+        this.animatedProps.add(obj);
+      }
+    }
+    if (this.propState.feedback) {
+      for (const name of this.propState.feedback.meshes) {
+        const obj = root.getObjectByName(name);
+        if (obj) {
+          this.feedbackObjects.add(obj);
+          this.animatedProps.add(obj);
+        }
+      }
+    }
+  }
+
+  private getPropTopOffset(obj: Object3D): Vector3 {
+    const cached = this.propTopOffsetCache.get(obj);
+    if (cached) return cached;
+    const basePos = this.propBasePos.get(obj);
+    const prevPos = obj.position.clone();
+    if (basePos) obj.position.copy(basePos);
+    obj.updateWorldMatrix(true, true);
+    this.tmpBox.setFromObject(obj);
+    obj.getWorldPosition(this.tmpVec);
+    const offset = this.tmpBox.isEmpty()
+      ? new Vector3(0, 0.35, 0)
+      : new Vector3(
+        (this.tmpBox.min.x + this.tmpBox.max.x) * 0.5 - this.tmpVec.x,
+        Math.max(0.22, this.tmpBox.max.y - this.tmpVec.y + 0.14),
+        (this.tmpBox.min.z + this.tmpBox.max.z) * 0.5 - this.tmpVec.z,
+      );
+    if (basePos) {
+      obj.position.copy(prevPos);
+      obj.updateWorldMatrix(true, true);
+    }
+    this.propTopOffsetCache.set(obj, offset);
+    return offset;
+  }
+
+  private ensurePropTracking(obj: Object3D): { materials: SavedMaterial[]; basePos: Vector3 } {
+    let basePos = this.propBasePos.get(obj);
+    if (!basePos) {
+      basePos = obj.position.clone();
+      this.propBasePos.set(obj, basePos);
+    }
+    let saved = this.propMaterials.get(obj);
+    if (!saved) {
+      saved = [];
+      obj.traverse((child) => {
+        if (!(child instanceof Mesh)) return;
+        const cloneOne = (mat: Material): Material => {
+          if (!(mat instanceof MeshStandardMaterial)) return mat;
+          const cloned = mat.userData.__propCloned ? mat : mat.clone();
+          cloned.userData.__propCloned = true;
+          saved!.push({ mat: cloned, color: cloned.emissive.clone(), intensity: cloned.emissiveIntensity });
+          return cloned;
+        };
+        if (Array.isArray(child.material)) {
+          child.material = child.material.map(cloneOne);
+        } else if (child.material) {
+          child.material = cloneOne(child.material);
+        }
+      });
+      this.propMaterials.set(obj, saved);
+    }
+    return { materials: saved, basePos };
+  }
+
+  private restoreProp(obj: Object3D): void {
+    const saved = this.propMaterials.get(obj);
+    if (saved) {
+      for (const entry of saved) {
+        entry.mat.emissive.copy(entry.color);
+        entry.mat.emissiveIntensity = entry.intensity;
+      }
+    }
+    const basePos = this.propBasePos.get(obj);
+    if (basePos) obj.position.copy(basePos);
+  }
+
+  private resetAllPropVisuals(): void {
+    for (const obj of this.animatedProps) {
+      this.restoreProp(obj);
+    }
+    this.animatedProps.clear();
+    this.activeObjects.clear();
+    this.focusedObjects.clear();
+    this.feedbackObjects.clear();
+  }
+
+  private updatePropVisuals(now: number): boolean {
+    if (!this.animatedProps.size) return false;
+    const feedbackActive = this.feedbackKind !== null && now < this.feedbackUntil && this.feedbackObjects.size > 0;
+    let keepRunning = feedbackActive;
+    const toRemove: Object3D[] = [];
+
+    for (const obj of this.animatedProps) {
+      const isFeedback = feedbackActive && this.feedbackObjects.has(obj);
+      const isFocused = this.focusedObjects.has(obj) || obj === this.hovered;
+      const isActive = this.activeObjects.has(obj);
+
+      if (!isFeedback && !isFocused && !isActive) {
+        this.restoreProp(obj);
+        toRemove.push(obj);
+        continue;
+      }
+
+      const { materials, basePos } = this.ensurePropTracking(obj);
+      let emissiveHex = 0xf2b44d;
+      let targetIntensity = 0;
+      let targetY = basePos.y;
+      let targetX = basePos.x;
+
+      if (isFeedback) {
+        const progress = Math.min(1, Math.max(0, 1 - (this.feedbackUntil - now) / FEEDBACK_DURATION_MS));
+        const env = Math.sin(progress * Math.PI);
+        if (this.feedbackKind === 'correct') {
+          emissiveHex = 0x4de0a4;
+          targetIntensity = 0.52 * env;
+          if (!this.reducedMotion) targetY = basePos.y + 0.16 * env;
+        } else {
+          emissiveHex = 0xf06558;
+          targetIntensity = 0.48 * env;
+          if (!this.reducedMotion) targetX = basePos.x + Math.sin(progress * Math.PI * 5) * 0.055 * (1 - progress);
+        }
+      } else if (isFocused) {
+        emissiveHex = 0xffc864;
+        targetIntensity = 0.38;
+        if (!this.reducedMotion) targetY = basePos.y + 0.09;
+      } else if (isActive) {
+        emissiveHex = 0xf2b44d;
+        if (this.reducedMotion) {
+          targetIntensity = 0.15;
+        } else {
+          targetIntensity = 0.10 + 0.09 * (0.5 + 0.5 * Math.sin(now * 0.0028));
+          keepRunning = true;
+        }
+      }
+
+      for (const entry of materials) {
+        entry.mat.emissive.setHex(emissiveHex);
+        entry.mat.emissiveIntensity = Math.max(entry.intensity, targetIntensity);
+      }
+
+      if (this.reducedMotion || isFeedback) {
+        obj.position.set(targetX, targetY, basePos.z);
+      } else {
+        const nextX = obj.position.x + (targetX - obj.position.x) * 0.24;
+        const nextY = obj.position.y + (targetY - obj.position.y) * 0.24;
+        obj.position.set(nextX, nextY, basePos.z);
+        if (Math.abs(targetY - nextY) > 0.002 || Math.abs(targetX - nextX) > 0.002) {
+          keepRunning = true;
+        }
+      }
+    }
+
+    for (const obj of toRemove) this.animatedProps.delete(obj);
+    return keepRunning;
+  }
+
+  private setHovered(nextTarget: Object3D | null): void {
+    if (nextTarget === this.hovered) return;
+    if (this.hovered) this.animatedProps.add(this.hovered);
+    this.hovered = nextTarget;
+    if (nextTarget) this.animatedProps.add(nextTarget);
+    this.onHoverMesh?.(nextTarget ? nextTarget.name : null);
+    this.requestFrame();
   }
 
   private loadGlb(url: string): Promise<CachedModel> {
@@ -230,10 +481,11 @@ export class WorldEngine {
     this.lastTime = time;
     if (this.mixer && time < this.activeUntil) this.mixer.update(dt);
     if (this.ambientMode) this.atmosphere.update(time / 1000);
+    const propsMoving = this.updatePropVisuals(time);
     const rigActive = this.rig.update(time, dt);
     this.renderer.render(this.scene, this.rig.camera);
     this.projectAnchors();
-    if (rigActive || time < this.activeUntil) {
+    if (rigActive || propsMoving || time < this.activeUntil) {
       this.requestFrame();
     } else {
       this.lastTime = 0;
@@ -252,6 +504,44 @@ export class WorldEngine {
       element.style.left = `${(this.projected.x * 0.5 + 0.5) * width}px`;
       element.style.top = `${(-this.projected.y * 0.5 + 0.5) * height}px`;
       element.style.visibility = visible ? 'visible' : 'hidden';
+    }
+
+    if (!this.propAnchors.length) return;
+    const bounds = this.rig.getStageBounds();
+    const placed: { x: number; y: number; w: number; h: number }[] = [];
+    for (const [element, object, topOffset] of this.propAnchors) {
+      object.getWorldPosition(this.projected).add(topOffset).project(this.rig.camera);
+      const inFront = this.projected.z >= -1 && this.projected.z <= 1;
+      if (!inFront) {
+        element.style.visibility = 'hidden';
+        continue;
+      }
+      const w = Math.max(element.offsetWidth || 120, 64);
+      const h = Math.max(element.offsetHeight || 40, 36);
+      const halfW = w * 0.5;
+      const minX = bounds.left + halfW + 4;
+      const maxX = Math.max(minX, bounds.right - halfW - 4);
+      const minY = bounds.top + h + 4;
+      const maxY = Math.max(minY, bounds.bottom - 6);
+      let x = Math.max(minX, Math.min(maxX, (this.projected.x * 0.5 + 0.5) * width));
+      let y = Math.max(minY, Math.min(maxY, (-this.projected.y * 0.5 + 0.5) * height));
+
+      // Candidate-row overlap solver so even 4+ horizontal props on 360px mobile never collide.
+      const stepY = h + 6;
+      const overlapsPlaced = (cy: number) => placed.some((p) =>
+        Math.abs(p.x - x) < (p.w + w) * 0.5 + 6 && Math.abs(p.y - cy) < (p.h + h) * 0.5 + 4,
+      );
+      if (overlapsPlaced(y)) {
+        const candidates = [
+          y - stepY, y + stepY, y - stepY * 2, y + stepY * 2, y - stepY * 3, y + stepY * 3,
+        ].filter((cy) => cy >= minY && cy <= maxY);
+        const free = candidates.find((cy) => !overlapsPlaced(cy));
+        if (free !== undefined) y = free;
+      }
+      placed.push({ x, y, w, h });
+      element.style.left = `${x}px`;
+      element.style.top = `${y}px`;
+      element.style.visibility = 'visible';
     }
   }
 
@@ -298,28 +588,6 @@ export class WorldEngine {
     const hit = this.raycastHit(event.clientX, event.clientY);
     const nextTarget = hit?.target ?? null;
     this.renderer.domElement.style.cursor = nextTarget ? 'pointer' : 'grab';
-    if (nextTarget === this.hovered) return;
-    this.clearHover();
-    if (!nextTarget) { this.requestFrame(); return; }
-    this.hovered = nextTarget;
-    nextTarget.traverse((child) => {
-      if (!(child instanceof Mesh)) return;
-      for (const mat of Array.isArray(child.material) ? child.material : [child.material]) {
-        if (!(mat instanceof MeshStandardMaterial) || this.hoveredOrig.has(mat)) continue;
-        this.hoveredOrig.set(mat, { color: mat.emissive.clone(), intensity: mat.emissiveIntensity });
-        mat.emissive.setHex(0xffb54d);
-        mat.emissiveIntensity = Math.max(mat.emissiveIntensity, 0.28);
-      }
-    });
-    this.requestFrame();
+    this.setHovered(nextTarget);
   };
-
-  private clearHover(): void {
-    for (const [mat, saved] of this.hoveredOrig) {
-      mat.emissive.copy(saved.color);
-      mat.emissiveIntensity = saved.intensity;
-    }
-    this.hoveredOrig.clear();
-    this.hovered = null;
-  }
 }

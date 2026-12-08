@@ -124,6 +124,7 @@ export const repViewSchema = z.object({
   drill: drillSchema,
   isNew: z.boolean(),
   guidedPhase: guidedPhaseSchema.optional(),
+  lessonId: z.string().min(1).optional(),
   lessonQuestion: lessonQuestionViewSchema.optional(),
   strokeContext: strokeContextSchema.nullable().optional(),
   exampleParts: z.array(contextAtomSchema).optional(),

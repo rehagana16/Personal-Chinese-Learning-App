@@ -2,11 +2,23 @@ import type { Answer, RepView } from '@app/contracts';
 import { RecognitionDrill } from './recognition.js';
 import { HearingDrill } from './hearing.js';
 import { AssemblyDrill } from './assembly.js';
-import { LessonQuestionInput } from './lesson-choice.js';
+import { LessonQuestionInput, type NoticeObject } from './lesson-choice.js';
 import { WritingDrill } from './writing.js';
 
-export type DrillProps = { rep: RepView; disabled: boolean; answer: Answer | null; onAnswer: (answer: Answer) => void; feedback: boolean; onDrawingChange?: (drawing: boolean) => void;
-  audioReady?: boolean; onPlayback?: (ok: boolean) => void; };
+export type DrillProps = {
+  rep: RepView;
+  disabled: boolean;
+  answer: Answer | null;
+  onAnswer: (answer: Answer) => void;
+  feedback: boolean;
+  onDrawingChange?: (drawing: boolean) => void;
+  audioReady?: boolean;
+  onPlayback?: (ok: boolean) => void;
+  worldObjects?: Readonly<Record<string, string>>;
+  messageObject?: NoticeObject;
+  hoveredMesh?: string | null;
+  onHoverMesh?: (mesh: string | null) => void;
+};
 
 export function supportsDrill(rep: RepView): boolean {
   return rep.lessonQuestion !== undefined || (rep.skill === 'recognize' && rep.drill === 'recognize-choice' && (rep.atom.kind !== 'stroke' || rep.writing !== null))

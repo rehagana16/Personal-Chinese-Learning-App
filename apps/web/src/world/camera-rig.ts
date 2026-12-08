@@ -9,6 +9,69 @@ export type PanBounds = {
   maxZ: number;
 };
 
+export type StageBounds = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
+export type LessonFraming = {
+  offsetX: number;
+  offsetY: number;
+  openWidthFrac: number;
+  openHeightFrac: number;
+  stageBounds: StageBounds;
+};
+
+const DESKTOP_SIDE_PANEL_BREAKPOINT = 900;
+
+export function computeLessonFraming(viewportWidth: number, viewportHeight: number): LessonFraming {
+  const width = Math.max(viewportWidth, 1);
+  const height = Math.max(viewportHeight, 1);
+
+  if (width >= DESKTOP_SIDE_PANEL_BREAKPOINT) {
+    const panelWidth = Math.min(width * 0.4, 464);
+    const reservedRight = panelWidth + 24;
+    const openWidth = Math.max(width * 0.45, width - reservedRight);
+    const openWidthFrac = openWidth / width;
+    const centerX = openWidth / 2;
+    const xNdc = (2 * centerX) / width - 1;
+    return {
+      offsetX: -xNdc / 2,
+      offsetY: 0,
+      openWidthFrac,
+      openHeightFrac: 1,
+      stageBounds: {
+        left: 20,
+        right: Math.max(120, width - reservedRight - 14),
+        top: 68,
+        bottom: Math.max(140, height - 20),
+      },
+    };
+  }
+
+  const topHud = 60;
+  const reservedBottom = Math.min(height * 0.46, 360);
+  const openBottom = Math.max(topHud + 120, height - reservedBottom);
+  const openHeight = Math.max(120, openBottom - topHud);
+  const openHeightFrac = Math.max(0.38, openHeight / height);
+  const centerY = (topHud + openBottom) / 2;
+  const yNdc = 1 - (2 * centerY) / height;
+  return {
+    offsetX: 0,
+    offsetY: yNdc / 2,
+    openWidthFrac: 1,
+    openHeightFrac,
+    stageBounds: {
+      left: 14,
+      right: Math.max(100, width - 14),
+      top: topHud + 4,
+      bottom: Math.max(topHud + 100, openBottom - 10),
+    },
+  };
+}
+
 type Flight = {
   startTime: number;
   duration: number;
@@ -28,6 +91,7 @@ function easeInOutCubic(t: number): number {
 export class CameraRig {
   readonly camera: OrthographicCamera;
   readonly orbit: OrbitControls;
+  private mode: 'cover' | 'map' | 'lesson' = 'cover';
   private span = 15;
   private nearMargin?: number;
   private flight: Flight | null = null;
@@ -61,7 +125,20 @@ export class CameraRig {
     this.applyFrustum();
   }
 
+  getStageBounds(): StageBounds {
+    if (this.mode === 'lesson') {
+      return computeLessonFraming(this.width, this.height).stageBounds;
+    }
+    return {
+      left: 16,
+      right: Math.max(100, this.width - 16),
+      top: 64,
+      bottom: Math.max(120, this.height - 16),
+    };
+  }
+
   setMode(mode: 'cover' | 'map' | 'lesson', bounds: PanBounds | null): void {
+    this.mode = mode;
     this.autoOrbit = mode === 'cover' && !this.reducedMotion;
     this.bounds = mode === 'map' ? bounds : null;
     this.orbit.enablePan = mode === 'map';
@@ -169,14 +246,27 @@ export class CameraRig {
 
   private applyFrustum(): void {
     const aspect = this.width / this.height;
-    const baseHeight = this.span / 1.55;
-    const minWidth = this.span * 1.05;
+    let baseHeight = this.span / 1.55;
+    let minWidth = this.span * 1.05;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (this.mode === 'lesson') {
+      const framing = computeLessonFraming(this.width, this.height);
+      const heightBoost = Math.min(1.42, 1 / framing.openHeightFrac);
+      const widthBoost = Math.min(1.55, 1 / framing.openWidthFrac);
+      baseHeight = (this.span / 1.55) * heightBoost;
+      minWidth = this.span * 0.94 * widthBoost;
+      offsetX = framing.offsetX;
+      offsetY = framing.offsetY;
+    }
+
     const height = Math.max(baseHeight, minWidth / aspect);
     const width = height * aspect;
-    this.camera.left = -width / 2;
-    this.camera.right = width / 2;
-    this.camera.top = height / 2;
-    this.camera.bottom = -height / 2;
+    this.camera.left = -width / 2 + offsetX * width;
+    this.camera.right = width / 2 + offsetX * width;
+    this.camera.top = height / 2 - offsetY * height;
+    this.camera.bottom = -height / 2 - offsetY * height;
     this.camera.updateProjectionMatrix();
   }
 }
